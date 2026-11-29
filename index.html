@@ -1508,6 +1508,7 @@ function checkTrap(t){
 function drawTraps(){
   const key=goKey(),now=performance.now()/1000;
   for(const t of TRAPS){if(t.key!==key)continue;const x=t.x,y=t.y;
+    if(V3GROUND){if(t.k==='tripwire'&&t.ping){ctx.strokeStyle=`rgba(255,211,90,${t.ping/6})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,20+(6-t.ping)*20,0,7);ctx.stroke()}continue}
     if(t.k==='plankbar'){ctx.fillStyle='#7a5a36';for(let i=0;i<3;i++)ctx.fillRect(x-14,y-18+i*9,28,6);ctx.fillStyle='#4a3420';ctx.fillRect(x-12,y-20,3,26);ctx.fillRect(x+9,y-20,3,26);
       ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-14,y+10,28*Math.max(0,t.life/25),3)}
     else if(t.k==='tripwire'){ctx.strokeStyle=t.ping?'#ffd35a':'rgba(220,210,180,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.stroke();ctx.fillStyle='#b9bcc2';ctx.fillRect(x-18,y-4,5,6);ctx.fillRect(x+13,y-4,5,6);
@@ -1970,7 +1971,7 @@ function raidTick(dt){
 }
 const nearDoor=()=>{if(!RAID||RAID.broken)return false;const d=doorTile();return hyp(P.x-(d.x+.5)*T,P.y-(d.y+.5)*T)<52};
 function drawRaid(){
-  if(!RAID||!inHome())return;const d=doorTile(),x=d.x*T,y=d.y*T,sh=RAID.q&&!RAID.broken?(Math.random()-.5)*3:0;
+  if(!RAID||!inHome()||V3GROUND)return;const d=doorTile(),x=d.x*T,y=d.y*T,sh=RAID.q&&!RAID.broken?(Math.random()-.5)*3:0;
   if(!RAID.broken){ctx.fillStyle='#7a5a36';for(let i=0;i<3;i++)ctx.fillRect(x-6+sh,y+2+i*9,T+12,6);ctx.fillStyle='#4a3420';ctx.fillRect(x-2+sh,y,4,T);ctx.fillRect(x+T-2+sh,y,4,T)}
   else{ctx.fillStyle='#5a4028';ctx.fillRect(x-4,y+20,10,4);ctx.fillRect(x+T-8,y+12,12,4)}
   const k=RAID.hp/RAID.max;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-20,y-16,T+40,8);ctx.fillStyle=k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(x-19,y-15,(T+38)*Math.max(0,k),6);
@@ -2872,10 +2873,39 @@ function v3props(){
 }
 // 3D: 아직 안 뒤진 것 위 반짝임(2D 층에 그린다)
 function v3contSparkle(){const now=performance.now();for(const c of conts){if(c.car||c.empty||Math.abs(c.x-P.x)>520||Math.abs(c.y-P.y)>420)continue;const h=(VOXC_H[c.type]||VOXC_H[c.look]||1)+.18,q=v3proj(c.x,c.y,h),s=.5+.5*Math.sin(now/300+c.x);ctx.fillStyle=`rgba(255,215,120,${.45+.5*s})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5+s,0,7);ctx.fill()}}
+/* 3D 설치물: 판자 막이·경보줄·깨진 병·쥐덫, 습격 때 방 문 바리케이드. V3.traps에 따로(자주 바뀌므로 v3props와 나눔) */
+const VOXT={
+  plankbar:[[-.44,0,-.06,.08,.88,.12,'#4a3420'],[.36,0,-.06,.08,.88,.12,'#4a3420'],[-.5,.12,-.02,1,.17,.08,'#7a5a36'],[-.5,.4,-.02,1,.17,.08,'#8a6a40'],[-.5,.66,-.02,1,.17,.08,'#7a5a36'],[-.4,.2,.06,.04,.04,.01,'#b0b4ba'],[.36,.48,.06,.04,.04,.01,'#b0b4ba']],
+  tripwire:[[-.54,0,-.03,.06,.24,.06,'#b9bcc2'],[.48,0,-.03,.06,.24,.06,'#b9bcc2'],[-.5,.14,-.006,1,.014,.014,'#e8dfc0'],[-.1,.04,-.04,.08,.08,.08,'#c9ccd2'],[.04,.03,-.04,.08,.08,.08,'#a8acb2']],
+  glass:[[-.3,0,-.1,.08,.02,.05,'#6f9a8a'],[-.12,0,.12,.06,.03,.08,'#a8d8c8'],[.08,0,-.18,.1,.02,.05,'#6f9a8a'],[.22,0,.06,.05,.04,.05,'#8ab8a8'],[-.05,0,-.02,.12,.05,.06,'#5a8a7a'],[.3,0,-.08,.06,.02,.06,'#a8d8c8'],[-.24,0,.16,.07,.02,.04,'#6f9a8a']],
+  rattrap:[[-.2,0,-.12,.4,.04,.24,'#8a6a44'],[-.18,.04,-.1,.36,.015,.02,'#c9ccd2'],[-.04,.04,-.02,.08,.03,.06,'#a0a4aa']]
+};
+const RAT3=[[-.12,.04,-.06,.22,.09,.12,'#5a4a40'],[.08,.06,-.03,.06,.06,.06,'#6a5a50'],[-.26,.05,-.01,.14,.015,.015,'#a08070']];
+let V3GROUND=false;
+function v3traps(){
+  const T3=V3.T;if(!V3.traps){V3.traps=new T3.Group();V3.stat.parent.add(V3.traps)}
+  const key=goKey(),list=TRAPS.filter(t=>t.key===key);
+  const sig=key+'|'+list.map(t=>t.k+(t.x|0)+','+(t.y|0)+(t.catch?'c':'')).join(';')+'|'+(RAID&&inHome()?(RAID.broken?'b':'w'):'');
+  if(V3.tkey===sig)return;V3.tkey=sig;
+  const g=V3.traps;for(const o of [...g.children]){g.remove(o);o.geometry.dispose();o.material.dispose()}
+  const boxes=[],put=(parts,ax,az)=>{for(const p of parts)boxes.push({x:ax+p[0],y:p[1],z:az+p[2],w:p[3],h:p[4],d:p[5],c:p[6]})};
+  for(const t of list){const m=VOXT[t.k];if(!m)continue;put(m,t.x/T,t.y/T);if(t.k==='rattrap'&&t.catch)put(RAT3,t.x/T,t.y/T)}
+  if(RAID&&inHome()){const d=doorTile(),x=d.x,z=d.y;
+    if(!RAID.broken)put([[-.08,0,.05,.12,1.2,.14,'#4a3420'],[.96,0,.05,.12,1.2,.14,'#4a3420'],[-.2,.15,.1,1.4,.2,.09,'#7a5a36'],[-.2,.5,.1,1.4,.2,.09,'#8a6a40'],[-.2,.85,.1,1.4,.2,.09,'#7a5a36'],[.1,.3,.02,.9,.12,.08,'#6a4a2e']],x,z);
+    else put([[-.1,0,-.5,.7,.05,.16,'#5a4028'],[.5,0,-.8,.6,.05,.14,'#6a4a2e'],[.2,0,-.3,.4,.04,.12,'#4a3420'],[-.08,0,.05,.12,.6,.14,'#4a3420'],[.96,0,.05,.12,.4,.14,'#4a3420']],x,z)}
+  if(!boxes.length)return;
+  const im=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),new T3.MeshLambertMaterial({color:0xffffff}),boxes.length),M=new T3.Matrix4(),col=new T3.Color();
+  boxes.forEach((b,i)=>{M.makeScale(b.w,b.h,b.d);M.setPosition(b.x+b.w/2,b.y+b.h/2,b.z+b.d/2);im.setMatrixAt(i,M);col.set(b.c);im.setColorAt(i,col)});
+  im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;g.add(im);
+}
+// 3D 겹침: 쥐덫에 걸린 쥐 「!」, 판자 막이 남은 내구
+function v3trapMarks(){const key=goKey();for(const t of TRAPS){if(t.key!==key||Math.abs(t.x-P.x)>520||Math.abs(t.y-P.y)>420)continue;
+  if(t.k==='rattrap'&&t.catch){const q=v3proj(t.x,t.y,.5);ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd35a';ctx.fillText('!',q.x,q.y)}
+  if(t.k==='plankbar'){const q=v3proj(t.x,t.y,1.05);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-15,q.y,30,4);ctx.fillStyle='#e6b94c';ctx.fillRect(q.x-15,q.y,30*Math.max(0,t.life/25),4)}}}
 function render3D(){
   const T3=V3.T,day=G.t<NIGHT,nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area&&G.t<NIGHT-20?.55:.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
   if(V3.cv.style.display==='none')V3.cv.style.display='block';
-  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();
+  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();v3traps();
   cam.x=P.x;cam.y=P.y;
   // 카메라: 남쪽 위에서 내려다봄
   const tx=P.x/T,tz=P.y/T,dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(inHome()?.62:1),pit=.95,sx=(R()-.5)*shake*.02,sy=(R()-.5)*shake*.02;
@@ -2898,8 +2928,8 @@ function render3D(){
   for(const d of decals){if(d.k){if(ART[d.k])drawProp(d.k,d.x,d.y);continue}ctx.fillStyle='rgba(90,10,8,.6)';ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.6,d.a,0,7);ctx.fill()}
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle='rgba(230,185,76,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.5*(1-k)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r*Math.min(1,k*1.6),0,7);ctx.stroke()}
-  drawFinal();drawGoalMark();drawDrop();drawDoors();drawTraps();drawCritters();drawNests();drawGo();
-  drawHomeFurn();
+  V3GROUND=true;drawFinal();drawGoalMark();drawDrop();drawDoors();drawTraps();drawCritters();drawNests();drawGo();
+  drawHomeFurn();V3GROUND=false;
   for(const f of thrown)drawFire(f);
   ctx=mctx;V3.gtex.needsUpdate=true;}
   // 앞을 가리는 건물은 반투명
@@ -2922,8 +2952,8 @@ function render3D(){
     else{ctx.fillStyle=f.k==='blood'?`rgba(140,20,18,${a})`:f.col;ctx.globalAlpha=f.k==='blood'?1:a;ctx.fillRect(q.x-2,q.y-2,4,4);ctx.globalAlpha=1}}
   v3signsDraw();
   if(!G.area){const now=performance.now()/1000,et=enterTarget();for(const d of doorList()){const dist=hyp(d.x-P.x,d.y-P.y);if(dist>520)continue;const on=et&&(et.home?d.home:et.b===d.b),q=v3proj(d.x,d.y,1.5+.15*Math.sin(now*3+d.x*.01));if(q.x<-20||q.x>W+20||q.y<-20||q.y>H+20)continue;const r=on?15:11;ctx.globalAlpha=dist<260||on?1:.65;ctx.fillStyle=on?'rgba(107,74,26,.95)':'rgba(30,22,10,.8)';ctx.strokeStyle=d.home?'#ffd76a':'#ffbe5a';ctx.lineWidth=on?2.5:1.5;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();ctx.stroke();ctx.font=`${on?16:12}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(d.home?'★':'🚪',q.x,q.y+1);ctx.textBaseline='alphabetic';ctx.beginPath();ctx.moveTo(q.x-4,q.y+r);ctx.lineTo(q.x+4,q.y+r);ctx.lineTo(q.x,q.y+r+6);ctx.closePath();ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.globalAlpha=1}}
-  v3contSparkle();
-  if(RAID&&inHome()){const d=doorTile(),q=v3proj((d.x+.5)*T,(d.y+.5)*T,1.6),k=Math.max(0,RAID.hp/RAID.max),tx=`🚨 습격 ${Math.max(0,Math.ceil(RAID.dur-RAID.t))}초 · 남은 좀비 ${RAID.n-RAID.arr+RAID.q+Z.length}`;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(q.x-42,q.y,84,9);ctx.fillStyle=RAID.broken?'#555':k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(q.x-41,q.y+1,82*k,7);ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(tx,q.x+1,q.y-5);ctx.fillStyle=RAID.broken?'#ff8070':'#ffd0c0';ctx.fillText(RAID.broken?'바리케이드 뚫림! · '+tx:tx,q.x,q.y-6)}
+  v3contSparkle();v3trapMarks();
+  if(RAID&&inHome()){const d=doorTile(),q=v3proj((d.x+.5)*T,(d.y+.5)*T,1.6),k=Math.max(0,RAID.hp/RAID.max),tx=`🚨 습격 ${Math.max(0,Math.ceil(RAID.dur-RAID.t))}초 · 남은 좀비 ${RAID.n-RAID.arr+RAID.q+Z.length}`;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(q.x-42,q.y,84,9);ctx.fillStyle=RAID.broken?'#555':k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(q.x-41,q.y+1,82*k,7);ctx.font='bold 13px sans-serif';ctx.textAlign='center';const tt=RAID.broken?'바리케이드 뚫림! · '+tx:tx;ctx.fillStyle='#000';ctx.fillText(tt,q.x+1,q.y-5);ctx.fillStyle=RAID.broken?'#ff8070':'#ffd0c0';ctx.fillText(tt,q.x,q.y-6)}
   {const q=v3proj(P.x,P.y,-.15),SX=q.x,SY=q.y+6;if(P.sta<99||P.sneak){const k=P.sta/100;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(SX-16,SY,32,4);ctx.fillStyle=P.tired?'#e0574d':k<.3?'#e6b94c':'#8fd3ff';ctx.fillRect(SX-16,SY,32*k,4);if(P.sneak){ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#cfe8ff';ctx.fillText('살금살금',SX,SY+15)}}}
   if(P.search){const k=P.search.t/(P.search.dur||searchTime()),q=v3proj(P.x,P.y,2.4);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-22,q.y,44,6);ctx.fillStyle='#e6b94c';ctx.fillRect(q.x-22,q.y,44*k,6)}
   if(P.hurt>0||P.hp<30){const a=P.hurt>0?P.hurt*1.2:.15+.1*Math.sin(performance.now()/300);const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,'rgba(150,0,0,0)');gr.addColorStop(1,`rgba(150,0,0,${a})`);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
