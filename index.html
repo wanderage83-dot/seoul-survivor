@@ -106,6 +106,7 @@ body.touch #btns{display:grid;position:fixed;right:14px;bottom:calc(18px + env(s
 .dots{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.dots i{width:8px;height:8px;border-radius:50%;background:#444;cursor:pointer}.dots i.on{background:var(--accent)}
 #fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
 #goal{pointer-events:auto;align-self:flex-start;max-width:min(330px,92vw);background:rgba(8,8,12,.84);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:11px;line-height:1.55;cursor:pointer}
+#goal .tk{color:#ffd98a;font-weight:700;margin-bottom:3px;padding-bottom:3px;border-bottom:1px solid rgba(255,217,138,.25)}
 #goal .gh{font-weight:700;color:var(--accent);font-size:12px}#goal .gh small{color:var(--dim);font-weight:400}
 #goal .done{color:#7d9a74;text-decoration:line-through}#goal .cur{color:#fff}#goal div:not(.gh):not(.cur):not(.done){color:var(--dim)}#goal .td{color:#ffd79a;margin-top:2px}#goal .sv{color:#9fd7ff}
 @media (max-height:500px){#goal{font-size:10px;max-width:300px}
@@ -621,7 +622,7 @@ const crew=()=>SURV_ORDER.filter(id=>G.surv&&G.surv[id]&&G.surv[id].st!=='lost')
 const hinted=id=>SURV_ORDER.indexOf(id)<G.day+(G.furn&&G.furn.radio?1:0);
 const survBuilding=s=>(G.zone!=='gangnam'?(ZC.gangnam?ZC.gangnam.buildings:[]):G.area?STREET.buildings:buildings).find(b=>b.x===s.bx&&b.y===s.by);
 const bagCap=()=>BAG_CAP+((ALLY&&ALLY.id==='doyun')||(G.state==='base'&&G.follow==='doyun')?6:0);
-const searchTime=()=>ALLY&&ALLY.id==='yuna'?.87:1.3;
+const searchTime=()=>(ALLY&&ALLY.id==='yuna'?.87:1.3)*(1-.08*skLv('search'));
 function placeNpcs(L){
   NPCS=[];if(!G.area)return;
   for(const id of SURV_ORDER){const s=G.surv[id];if(s.st!=='lost'||s.bx!==G.area.b.x||s.by!==G.area.b.y||s.f!==G.area.f)continue;
@@ -1027,7 +1028,7 @@ function lootTake(id){
   while(c.loot.includes(id)&&canCarry(id)){c.loot.splice(c.loot.indexOf(id),1);addTo(P.bag,id);n++}
   if(c.loot.includes(id)&&sortInv('size'))while(c.loot.includes(id)&&canCarry(id)){c.loot.splice(c.loot.indexOf(id),1);addTo(P.bag,id);n++}
   if(c.loot.includes(id))toast('가방 칸이 모자라다. 버리거나 정리하자','red','heavy');
-  if(n)toast(`${ITEMS[id].n} ${n}개 획득`,'green');renderLoot();
+  if(n){toast(`${ITEMS[id].n} ${n}개 획득`,'green');sfx('pick')}renderLoot();
 }
 function lootAll(){for(const [id] of groupList(LOOTC.loot))lootTake(id);if(!LOOTC.loot.length)closeLoot()}
 function closeLoot(){if(LOOTC&&!LOOTC.loot.length)LOOTC.empty=true;LOOTC=null;$('#modal').classList.remove('on');if(G.state==='loot'){G.state='field';last=performance.now()}}
@@ -1133,7 +1134,7 @@ function lightTick(dt,dark){
 let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
 function newGame(){
-  G={day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},kills:0,spT:0,tab:'stat',floors:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
+  G={day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},kills:0,spT:0,tab:'stat',floors:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'pipe',dur:22},bag:{water:1,can:1,knife:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
   Z=[];noises=[];fx=[];thrown=[];alarms=[];HORDE=[];NEST={};G.nest={};
@@ -1212,6 +1213,7 @@ function noise(x,y,r,show,col){
   }
 }
 function scream(z){
+  sfx('scream',{x:z.x,y:z.y,r:900});
   noise(z.x,z.y,430,1,'190,130,255');
   for(let i=0;i<10;i++)fx.push({k:'spark',x:z.x,y:z.y-22,vx:(R()-.5)*90,vy:-R()*80,t:0,life:.6,col:'#c9a6ff'});
   if(onScreen(z.x,z.y))toast('비명꾼이 소리를 질렀다! 주변 좀비가 몰려온다','red','scream');
@@ -1503,6 +1505,86 @@ function spawnDogs(){
 }
 const nearWater=()=>{if(G.area)return false;const cx=P.x/T|0,cy=P.y/T|0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(tile[(cy+j)*MW+cx+i]===11)return true;return false};
 
+/* ───────── 숙련(하면 오른다) ─────────
+   근접 전투·뒤지기·요리·손재주·은신 5가지. G.sk[이름]=경험치(저장), 단계 0~5(SK_XP). 단계가 오르면 알림·소리. */
+const SKILLS={melee:{n:'근접 전투',ic:'⚔',eff:l=>`피해 +${l*6}%`},search:{n:'뒤지기',ic:'🔍',eff:l=>`뒤지기 ${l*8}% 빠르게`},cook:{n:'요리',ic:'🍳',eff:l=>`${l*20}% 확률로 한 그릇 더`},craft:{n:'손재주',ic:'🔨',eff:l=>`${l*12}% 확률로 재료 하나 아낌 · 수리 +${l*4}`},sneak:{n:'은신',ic:'🥷',eff:l=>`걷는 소리 −${l*10}% · 기습 피해 +${l*15}%`}};
+const SK_XP=[0,10,30,60,100,160];
+function skLv(k){const x=(G&&G.sk&&G.sk[k])||0;let l=0;while(l<5&&x>=SK_XP[l+1])l++;return l}
+function skGain(k,n){if(!G)return;G.sk=G.sk||{};const l0=skLv(k);G.sk[k]=(G.sk[k]||0)+n;const l1=skLv(k);if(l1>l0){toast(`⬆ ${SKILLS[k].ic} ${SKILLS[k].n} ${l1}단계 — ${SKILLS[k].eff(l1)}`,'gold','sk'+k);sfx('level')}}
+function skRows(){return Object.keys(SKILLS).map(k=>{const l=skLv(k),x=(G.sk&&G.sk[k])||0,a=SK_XP[l],b=SK_XP[Math.min(5,l+1)],pc=l>=5?100:(x-a)/(b-a)*100;return `<div class="stat"><span>${SKILLS[k].ic} ${SKILLS[k].n}</span>${bar(pc,'#c9a0ff')}<b>${l}</b></div>`}).join('')+`<p style="color:var(--dim);font-size:11px;margin:2px 0 0">${Object.keys(SKILLS).filter(k=>skLv(k)).map(k=>SKILLS[k].eff(skLv(k))).join(' · ')||'싸우고·뒤지고·요리하고·만들고·몰래 치면 숙련이 오른다'}</p>`}
+
+/* ───────── 첫날 할 일 ─────────
+   다섯 가지를 차례로. 끝낼 때마다 보상(가방에 자리가 없으면 창고). G.task=끝낸 수(저장), G.cnt=셈(뒤지기·손질). 목표 칸 위에 보인다. */
+const TASKS=[
+  {t:'가게·상자 하나 뒤지기 (상자 앞에서 ✋)',ok:()=>(G.cnt&&G.cnt.search)>=1,r:{wood:2}},
+  {t:'쥐나 비둘기를 잡아 식칼로 손질하기 (가방 → 🔨 만들기)',ok:()=>(G.cnt&&G.cnt.butcher)>=1,r:{scrap:2}},
+  {t:'★ 거점(청운 오피스텔 옥탑방)으로 돌아가기',ok:()=>inHome(),r:{can:1}},
+  {t:'작업대 만들기 (창고 상자 → 제작 → 🪑 가구)',ok:()=>hasF('workbench'),r:{tape:1,nail:2}},
+  {t:'침낭에서 자고 2일차 아침 맞기',ok:()=>G.day>=2,r:{bandage:1}}
+];
+function taskTick(){
+  if(!G||G.task==null||G.task>=TASKS.length||G.state==='over')return;const k=TASKS[G.task];if(!k.ok())return;
+  const got=[];for(const id in k.r){let n=k.r[id];while(n-->0){const st=!inHome()&&canCarry(id)?P.bag:G.stash;addTo(st,id)}got.push(`${ITEMS[id].n} ${k.r[id]}`)}
+  G.task++;toast(`✔ 할 일 완료 · 보상 ${got.join(', ')}${G.task>=TASKS.length?' — 이제 남산을 향해!':''}`,'gold','task');sfx('done');
+}
+
+/* ───────── 소리(코드로 합성, 파일 없음) ─────────
+   Web Audio. 첫 누르기·키 입력 때 켜진다(브라우저 규칙). sfx(이름,{x,y,vol})는 주인공과의 거리로 작아지고 좌우로 갈린다.
+   소리 끄기: 일시정지 「소리」(localStorage seoul-survivor-sound). 비·심장 박동·밤의 낮은 소리는 sndTick이 이어서 낸다. */
+const SND={on:(()=>{try{return localStorage.getItem('seoul-survivor-sound')!=='0'}catch(e){return true}})(),ac:null,mg:null,nb:null,rain:null,hb:0,amb:0};
+function sndInit(){
+  if(SND.ac||!SND.on)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ac=new A();}catch(e){return}
+  const ac=SND.ac;SND.mg=ac.createGain();SND.mg.gain.value=.55;SND.mg.connect(ac.destination);
+  const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;SND.nb=nb;
+}
+addEventListener('pointerdown',()=>{sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume()},{passive:true});
+addEventListener('keydown',()=>{sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume()});
+function setSound(on){SND.on=on;try{localStorage.setItem('seoul-survivor-sound',on?'1':'0')}catch(e){}if(on)sndInit();if(SND.mg)SND.mg.gain.value=on?.55:0}
+// 위치 → 크기·좌우
+function sndAt(o){if(!o||o.x==null||!P)return{g:1,p:0};const dx=o.x-P.x,dy=o.y-P.y,d=hyp(dx,dy),R=o.r||520;return{g:Math.max(0,1-d/R)**1.3,p:clamp(dx/300,-1,1)}}
+function sndOut(g,p){const ac=SND.ac,G2=ac.createGain();G2.gain.value=g;let n=G2;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=p;G2.connect(pn);pn.connect(SND.mg)}else G2.connect(SND.mg);return n}
+function env(gn,t,a,peak,dec){gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(peak,t+a);gn.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
+function nz(out,t,dur,f,q,peak,type){const ac=SND.ac,s=ac.createBufferSource();s.buffer=SND.nb;s.playbackRate.value=.7+Math.random()*.6;const fl=ac.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;fl.Q.value=q||1;const g=ac.createGain();env(g,t,.005,peak,dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+dur+.05);return fl}
+function osc(out,t,type,f0,f1,dur,peak,a){const ac=SND.ac,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=ac.createGain();env(g,t,a||.01,peak,dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05);return o}
+function sfx(name,o){
+  if(!SND.on||!SND.ac||SND.ac.state!=='running')return;const {g,p}=sndAt(o);const vol=(o&&o.vol!=null?o.vol:1)*g;if(vol<.02)return;
+  const ac=SND.ac,t=ac.currentTime,out=sndOut(vol,p);
+  switch(name){
+    case 'step':nz(out,t,.07,o&&o.run?900:600,1,o&&o.run?.35:.18);break;
+    case 'swing':{const f=nz(out,t,.16,1800,2,.25,'bandpass');f.frequency.exponentialRampToValueAtTime(500,t+.15);break}
+    case 'hit':osc(out,t,'sine',140,45,.18,.9);nz(out,t,.06,2500,1,.5);break;
+    case 'kill':osc(out,t,'sine',110,35,.3,.9);nz(out,t,.2,700,1,.5);break;
+    case 'groan':{const b=90+Math.random()*50,os=osc(out,t,'sawtooth',b,b*.75,.9+Math.random()*.6,.22,.15);const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=500;os.disconnect();const g2=ac.createGain();env(g2,t,.2,.25,1);os.connect(lf);lf.connect(g2);g2.connect(out);break}
+    case 'zhurt':osc(out,t,'sawtooth',220,90,.25,.3);break;
+    case 'scream':{const os=osc(out,t,'sawtooth',700,1500,.9,.35,.05);osc(out,t,'square',710,1400,.9,.12,.05);nz(out,t,.9,3000,.7,.15,'highpass');break}
+    case 'alarm':for(let i=0;i<4;i++)osc(out,t+i*.25,'square',i%2?880:660,0,.22,.18,.005);break;
+    case 'boom':osc(out,t,'sine',90,25,1.1,1);nz(out,t,1.1,900,.7,.9);break;
+    case 'fire':for(let i=0;i<4;i++)nz(out,t+i*.07,.05,3000,1,.35,'highpass');break;
+    case 'crackle':for(let i=0;i<6;i++)nz(out,t+Math.random()*.4,.03,2400,1,.25,'highpass');break;
+    case 'door':{const os=osc(out,t,'sawtooth',180,120,.35,.12,.05);nz(out,t+.3,.12,300,1,.5);break}
+    case 'pick':osc(out,t,'triangle',660,990,.09,.25);break;
+    case 'craft':for(let i=0;i<3;i++){osc(out,t+i*.13,'square',800+i*90,500,.05,.18);nz(out,t+i*.13,.04,4000,1,.25,'highpass')}break;
+    case 'eat':for(let i=0;i<3;i++)nz(out,t+i*.12,.05,1200,2,.25,'bandpass');break;
+    case 'hurt':osc(out,t,'sine',160,60,.25,.8);nz(out,t,.12,900,1,.4);break;
+    case 'heart':osc(out,t,'sine',60,40,.12,.7);osc(out,t+.18,'sine',55,38,.12,.5);break;
+    case 'sms':osc(out,t,'sine',1046,0,.12,.25);osc(out,t+.14,'sine',1318,0,.18,.25);break;
+    case 'level':[523,659,784,1046].forEach((f,i)=>osc(out,t+i*.09,'triangle',f,0,.16,.25));break;
+    case 'done':[784,1046].forEach((f,i)=>osc(out,t+i*.1,'triangle',f,0,.2,.25));break;
+    case 'bang':osc(out,t,'sine',75,40,.25,1);nz(out,t,.15,400,1,.8);break;
+    case 'night':{const os=osc(out,t,'sine',55,50,3.5,.35,1.2);osc(out,t,'sine',82,78,3.5,.18,1.2);break}
+    case 'splash':nz(out,t,.35,1500,1,.4,'bandpass');break;
+  }
+}
+// 이어지는 소리: 비, 체력 낮을 때 심장, 가까운 좀비 신음
+function sndTick(dt){
+  if(!SND.on||!SND.ac||SND.ac.state!=='running'||!G)return;const ac=SND.ac;
+  const want=G.state!=='over'&&raining()?.18:0;
+  if(want&&!SND.rain){const s=ac.createBufferSource();s.buffer=SND.nb;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.6;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(SND.mg);s.start();SND.rain={s,g}}
+  if(SND.rain){SND.rain.g.gain.value+=(want-SND.rain.g.gain.value)*Math.min(1,dt*2);if(!want&&SND.rain.g.gain.value<.005){SND.rain.s.stop();SND.rain=null}}
+  if(P.hp<30&&G.state==='field'){SND.hb-=dt;if(SND.hb<=0){SND.hb=P.hp<15?.7:1;sfx('heart',{vol:.8})}}
+  SND.amb-=dt;if(SND.amb<=0){SND.amb=.6+Math.random()*1.2;let best=null,bd=1e9;for(const z of Z){if(z.type==='dog')continue;const d=hyp(z.x-P.x,z.y-P.y);if(d<bd&&d<480&&Math.random()<(z.state==='chase'?.8:.35)){bd=d;best=z}}if(best)sfx('groan',{x:best.x,y:best.y,vol:best.state==='chase'?1:.6})}
+}
+
 /* ───────── 가구·소품 도트 그림(코드로 그림) ─────────
    작은 캔버스(1칸 = 16점)에 점·사각형으로 그리고 자동으로 1점 외곽선을 둘러 도트 그림을 만든다. 화면엔 2배로 그린다.
    FART[id]={w,h,draw(r)}: r(x,y,w,h,색). furnArt(id)가 캔버스를 만들어 둔다. 3D에서는 같은 그림을 세운 판으로 쓴다. */
@@ -1591,6 +1673,7 @@ function enterHome(silent){
 }
 // 방에서 거리로(잠잘 때는 조용히 바꿨다가 다시 들어온다)
 function homeOut(silent){
+  if(RAID){const d=doorTile();solid[d.y*MW+d.x]=0;RAID=null}
   const b=G.area.b;tile.set(STREET.tile);solid.set(STREET.solid);sightB.set(STREET.sightB);mk.set(STREET.mk);
   ({buildings,cars,trees,conts,decals,exits,Z}=STREET);STREET=null;noises=[];thrown=[];alarms=[];G.area=null;flowD=null;flowT=0;HOMECREW=[];
   if(silent)return;
@@ -1604,7 +1687,7 @@ function homeSleep(){
   if(G.state==='over')return;enterHome(true);P.x=px;P.y=py;
 }
 function sleepAsk(){
-  G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${hasF('bed2')?'매트리스 침대':'침낭'}</h2><small>${G.day}일차 · ${clockText()}</small></div></div><div class="wbody"><p class="desc">잠들면 하루가 지나고 ${G.day+1}일차 아침이 된다. 배고픔·갈증이 줄고 체력이 회복된다.${G.day%3===0?'<br><b class="no">오늘 밤 습격이 온다!</b>':''}</p></div><div class="wfoot"><button onclick="talkEnd()">아직</button><button class="pri" onclick="G.state='base';homeSleep()">잠자기 → ${G.day+1}일차</button></div></div>`;$('#modal').classList.add('on');
+  G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${hasF('bed2')?'매트리스 침대':'침낭'}</h2><small>${G.day}일차 · ${clockText()}</small></div></div><div class="wbody"><p class="desc">잠들면 하루가 지나고 ${G.day+1}일차 아침이 된다. 배고픔·갈증이 줄고 체력이 회복된다.${raidNight()?'<br><b class="no">오늘 밤 습격이 온다!</b> 「습격 막기」를 고르면 문 앞 바리케이드를 직접 지킨다(45초). 막으면 아무것도 잃지 않고 무리의 물건을 얻는다.':G.raidWon===G.day?'<br>🛡 오늘 밤 습격은 막아냈다.':''}</p></div><div class="wfoot"><button onclick="talkEnd()">아직</button>${raidNight()?`<button onclick="G.state='base';homeSleep()">그냥 잔다 (바리케이드에 맡김)</button><button class="pri" onclick="raidStart()">🛡 습격 막기 (방어전)</button>`:`<button class="pri" onclick="G.state='base';homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;$('#modal').classList.add('on');
 }
 const nearFurn=()=>{if(!inHome())return null;let b=null,bd=1e9;for(const id of furnList()){const r=furnRect(id),cx=clamp(P.x,r.x,r.x+r.w),cy=clamp(P.y,r.y,r.y+r.h),d=hyp(P.x-cx,P.y-cy);if(d<30&&d<bd){bd=d;b=id}}return b};
 function useFurn(id){
@@ -1614,7 +1697,7 @@ function useFurn(id){
   openBase();G.tab=u==='cook'||u==='craft'?'craft':u==='ally'?'ally':u==='pack'?'pack':'stat';if(u==='cook')G.ccat='food';if(u==='craft')G.ccat=G.ccat==='food'||G.ccat==='prep'||!G.ccat?'tool':G.ccat;renderBase();
 }
 function drawHomeFurn(){
-  if(!inHome())return;
+  if(!inHome())return;drawRaid();
   for(const p of roomProps())if(p.flat)drawFArt(p.id,(HR.x+p.at[0])*T,(HR.y+p.at[1])*T+26,2);
   for(const id of furnList()){const f=FURN[id],r=furnRect(id);
     if(id==='lamp'){const g=ctx.createRadialGradient(r.x+r.w/2,r.y,2,r.x+r.w/2,r.y,110);g.addColorStop(0,'rgba(255,240,180,.35)');g.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(r.x+r.w/2,r.y,110,0,7);ctx.fill()}
@@ -1637,11 +1720,48 @@ function homeCrew(){HOMECREW=crew().map((id,i)=>({id,x:(HR.x+4+i*2.2)*T,y:(HR.y+
 RCAT.push(['furn','🪑 가구']);
 for(const id in FURN)if(FURN[id].need)RECIPES.push({c:'furn',n:FURN[id].ic+' '+FURN[id].n,need:FURN[id].need,furn:id,d:FURN[id].d});
 
+/* ───────── 밤 습격 방어전 ─────────
+   3일마다 오는 습격 밤, 침낭에서 「습격 막기」를 고르면 옥탑방 문(출구)에 바리케이드가 서고 좀비가 하나씩 몰려와 두드린다(45초).
+   바리케이드 체력 = 50 + 바리케이드 단계×70 (+강석 40). 문 앞에서 ✋로 나무판 1개를 써 고친다(+45). 뚫리면 안으로 들어온다.
+   버티거나 다 쓰러뜨리면 G.raidWon=오늘 → 잠잘 때 손실 없음. 방 안 동료들이 가까운 좀비를 친다. 「그냥 잔다」는 예전처럼 단계 비교. */
+let RAID=null;
+const raidNight=()=>G.day%3===0&&G.raidWon!==G.day;
+const doorTile=()=>({x:HR.x+(HR.w>>1),y:HR.y+HR.h});
+function raidStart(){
+  $('#modal').classList.remove('on');G.state='field';const s=Math.ceil(G.day/3),d=doorTile();
+  const max=50+(G.fac.barr||0)*70+(crew().includes('gangseok')?40:0);
+  RAID={t:0,dur:45,n:5+3*s,arr:0,q:0,hp:max,max,broken:false,spT:0,bang:0,crewT:0};
+  solid[d.y*MW+d.x]=1;Z=[];
+  toast('🚨 습격! 문 앞 바리케이드를 지켜라 — 문 앞에서 ✋ 나무판으로 고친다','red','raid');sfx('alarm');
+}
+function raidTick(dt){
+  const R0=RAID;if(!R0||!inHome())return;const d=doorTile(),dx=(d.x+.5)*T,dy=(d.y+.5)*T;
+  R0.t+=dt;
+  const every=R0.dur*.8/R0.n;while(R0.arr<R0.n&&R0.t>=R0.arr*every){R0.arr++;R0.q++}
+  if(!R0.broken){
+    if(R0.q>0){R0.hp-=Math.min(R0.q,5)*1.6*(1+G.day*.05)*dt;R0.bang-=dt;if(R0.bang<=0){R0.bang=.55;sfx('bang',{vol:.9});shake=Math.max(shake,2)}}
+    if(R0.hp<=0){R0.broken=true;R0.hp=0;solid[d.y*MW+d.x]=0;flowD=null;toast('바리케이드가 뚫렸다! 들어온다!','red','raid');sfx('boom',{vol:.6})}
+  }else if(R0.q>0){R0.spT-=dt;if(R0.spT<=0){R0.spT=.7;R0.q--;const s=Math.ceil(G.day/3),r=R();spawnZ(dx+(R()-.5)*10,dy-8,r<.15+s*.05?'runner':r>.92?'screamer':'walker');const z=Z[Z.length-1];z.state='chase';z.lost=0;z.lx=P.x;z.ly=P.y;z.horde=1}}
+  // 방 안 동료가 가까운 좀비를 친다
+  R0.crewT-=dt;if(R0.crewT<=0){R0.crewT=1.4;for(const c of HOMECREW){let b=null,bd=130;for(const z of Z){const e=hyp(z.x-c.x,z.y-c.y);if(e<bd){bd=e;b=z}}if(b){b.hp-=c.id==='gangseok'?16:10;b.hitT=.15;fx.push({k:'txt',x:b.x,y:b.y-30,vx:0,vy:-40,t:0,life:.6,txt:SURV[c.id].n.slice(-2),col:'#9fd7ff'});sfx('hit',{x:b.x,y:b.y,vol:.6});if(b.hp<=0){killZ(b);Z=Z.filter(z=>z!==b)}}}}
+  const held=!R0.broken&&R0.t>=R0.dur,cleared=R0.broken&&R0.arr>=R0.n&&R0.q===0&&Z.length===0;
+  if(held||cleared){G.raidWon=G.day;solid[d.y*MW+d.x]=0;RAID=null;skGain('melee',5);toast(held?'🛡 바리케이드가 버텼다! 무리가 물러갔다 — 이제 침낭에서 자자':'🛡 습격을 막아냈다! — 이제 침낭에서 자자','gold','raid');sfx('done')}
+}
+const nearDoor=()=>{if(!RAID||RAID.broken)return false;const d=doorTile();return hyp(P.x-(d.x+.5)*T,P.y-(d.y+.5)*T)<52};
+function drawRaid(){
+  if(!RAID||!inHome())return;const d=doorTile(),x=d.x*T,y=d.y*T,sh=RAID.q&&!RAID.broken?(Math.random()-.5)*3:0;
+  if(!RAID.broken){ctx.fillStyle='#7a5a36';for(let i=0;i<3;i++)ctx.fillRect(x-6+sh,y+2+i*9,T+12,6);ctx.fillStyle='#4a3420';ctx.fillRect(x-2+sh,y,4,T);ctx.fillRect(x+T-2+sh,y,4,T)}
+  else{ctx.fillStyle='#5a4028';ctx.fillRect(x-4,y+20,10,4);ctx.fillRect(x+T-8,y+12,12,4)}
+  const k=RAID.hp/RAID.max;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(x-20,y-16,T+40,8);ctx.fillStyle=k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(x-19,y-15,(T+38)*Math.max(0,k),6);
+  ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(`🚨 습격 ${Math.max(0,Math.ceil(RAID.dur-RAID.t))}초 · 남은 좀비 ${RAID.n-RAID.arr+RAID.q+Z.length}`,x+T/2+1,y-21);ctx.fillStyle='#ffb0a0';ctx.fillText(`🚨 습격 ${Math.max(0,Math.ceil(RAID.dur-RAID.t))}초 · 남은 좀비 ${RAID.n-RAID.arr+RAID.q+Z.length}`,x+T/2,y-22);
+}
+
 /* ───────── 들어가고 나가는 연출 ─────────
    건물 문: 문 쪽으로 걸어 들어가며 흐려짐(.4초) → 화면이 어두워지며 이름(.25초) → 바꾸기 → 밝아짐(.35초).
    거리로 나올 때는 문에서 한 걸음 걸어 나온다(out). 계단은 짧게(quick). 동작 줄이기 설정·테스트(window.__noAnim)면 바로 바꾼다. */
 let TR=null;var ANIM_ON=!window.__noAnim&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function doTrans(o){
+  sfx('door');
   if(!ANIM_ON||!G){o.fn();return}
   if(TR)return;P.search=null;GO=null;
   TR=Object.assign({ph:o.walk?'walk':'dark',t:0,x0:P.x,y0:P.y},o);G.state='trans';
@@ -1673,8 +1793,8 @@ function attack(){
     const dx=z.x-P.x,dy=z.y-P.y,d=hyp(dx,dy);
     if(d>w.reach+z.r)continue;
     if(Math.abs(angdiff(fa,Math.atan2(dy,dx)))>1.1&&d>z.r+P.r+4)continue;
-    let dmg=w.dmg*(.85+R()*.3);const sneak=z.state!=='chase';if(sneak)dmg*=1.6;
-    z.hp-=dmg;z.hitT=.15;hit++;
+    let dmg=w.dmg*(.85+R()*.3)*(1+.06*skLv('melee'));const sneak=z.state!=='chase';if(sneak){dmg*=1.6+.15*skLv('sneak');skGain('sneak',2)}skGain('melee',1);
+    z.hp-=dmg;z.hitT=.15;hit++;if(z.hp>0&&R()<.5)sfx('zhurt',{x:z.x,y:z.y});
     const l=d||1;move(z,dx/l*16,dy/l*16);
     if(z.state!=='chase'){z.state='chase';z.lost=0;if(z.type==='screamer'&&z.hp>0)scream(z)}
     fx.push({k:'txt',x:z.x,y:z.y-30,vx:0,vy:-40,t:0,life:.7,txt:(sneak?'기습 ':'')+Math.round(dmg),col:sneak?'#ffe19a':'#fff'});
@@ -1684,10 +1804,12 @@ function attack(){
   for(const z of Z)if(z.hp<=0)killZ(z);
   Z=Z.filter(z=>z.hp>0);
   if(hit&&P.weapon.id!=='fist'){P.weapon.dur--;if(P.weapon.dur<=0){toast(`${w.n}이(가) 부러졌다!`,'red');P.weapon={id:'fist',dur:Infinity}}}
-  noise(P.x,P.y,hit?95:35,0);
+  noise(P.x,P.y,hit?95:35,0);sfx(hit?'hit':'swing');
   if(hit)shake=Math.max(shake,3);
 }
 function killZ(z){
+  skGain('melee',2);
+  sfx('kill',{x:z.x,y:z.y});
   G.kills++;decals.push({x:z.x,y:z.y,r:12+R()*8,a:R()*6});
   if(z.type==='dog'){if(canCarry('dog')){addTo(P.bag,'dog');seenMark();fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:1,txt:'+들개',col:'#c6efb8'})}else toast('가방이 꽉 차 들개를 못 챙겼다','red','full');return}
   if(z.horde&&R()<.4){const id=['parts','tape','anti','battery','fire','can','water','bandage'][R()*8|0];if(canCarry(id)){addTo(P.bag,id);fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:1,txt:'+'+ITEMS[id].n,col:'#ffd27a'})}return}
@@ -1698,7 +1820,7 @@ function nearCont(){let b=null,bd=1e9;for(const c of conts){const d=hyp(c.x-P.x,
 function interact(){
   if(P.search)return;
   const tr=nearTrap();if(tr){checkTrap(tr);return}
-  if(G.area){if(inHome()){const f=nearFurn();if(f){useFurn(f);return}}const n=nearNpc();if(n){talkTo(n);return}const t=inTile();if(t){const {b,f}=G.area;doTrans({label:t===10?'거리':`${b.name} ${t===8?f+1:f-1}층`,out:t===10,quick:t!==10,fn:()=>useStairs(t)});return}}
+  if(G.area){if(inHome()){if(nearDoor()){if(!G.stash.wood){toast('나무판이 없다 — 창고에 나무판이 있어야 고친다','red');return}P.search={repair:1,t:0,dur:1};return}if(RAID&&inTile()===10){toast('습격 중에는 나갈 수 없다','red');return}const f=nearFurn();if(f){useFurn(f);return}}const n=nearNpc();if(n){talkTo(n);return}const t=inTile();if(t){const {b,f}=G.area;doTrans({label:t===10?'거리':`${b.name} ${t===8?f+1:f-1}층`,out:t===10,quick:t!==10,fn:()=>useStairs(t)});return}}
   else{if(nearHome()){doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});return}const l=nearLink();if(l){if(l.to==='final')travel(l);else doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return}const db=doorBuilding();if(db){doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)});return}}
   const c=nearCont();
   if(!c&&nearWater()){if(!P.bag.rod){toast('낚싯대가 있으면 붕어를 낚을 수 있다');return}P.search={fish:1,t:0,dur:6};noise(P.x,P.y,25,0);return}
@@ -1708,9 +1830,10 @@ function interact(){
 }
 function finishSearch(){
   const sr=P.search;P.search=null;
+  if(sr.repair){if(RAID&&G.stash.wood){take(G.stash,'wood');RAID.hp=Math.min(RAID.max,RAID.hp+45);skGain('craft',1);sfx('craft');toast('바리케이드를 고쳤다 (+45)','green')}return}
   if(sr.fish){if(R()<.65){if(canCarry('fish')){addTo(P.bag,'fish');seenMark();toast('붕어를 낚았다!','green')}else toast('가방이 꽉 찼다','red')}else toast('입질이 없다… 다시 던져 보자');return}
   if(sr.door){if(canCarry('cardoor')){addTo(P.bag,'cardoor');sr.door.car.doorless=1;seenMark();toast('차 문짝을 뜯었다 (바리케이드 재료)','green')}else toast('문짝(2×3칸)이 가방에 안 들어간다','red');noise(P.x,P.y,140,1);return}
-  const c=sr.c;
+  const c=sr.c;skGain('search',1);(G.cnt=G.cnt||{}).search=(G.cnt.search||0)+1;
   if(!c.loot)c.loot=rollLoot(c.type,c.tx!==undefined?FLOOR_LOOT:1);
   if(c.car&&c.car.alarm&&!c.car.fired){c.car.fired=true;alarm(c.car)}
   if(!c.loot.length){c.empty=true;toast(`${LOOT[c.type].n}: 쓸 만한 게 없다`);return}
@@ -1749,9 +1872,10 @@ function useItem(id,s){
   if(it.water)P.water=clamp(P.water+it.water,0,100);
   if(it.hp)P.hp=clamp(P.hp+it.hp,0,100);
   if(it.inf)P.inf=clamp(P.inf+it.inf,0,100);
-  take(s,id);if(id==='soju')addTo(s,'bottle');toast(`${it.n} 사용`,'green');
+  take(s,id);if(id==='soju')addTo(s,'bottle');if(it.food||it.water)sfx('eat');toast(`${it.n} 사용`,'green');
 }
 function hurtPlayer(z){
+  sfx('hurt');
   const t=ZT[z.type];P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef());P.hurt=.35;shake=7;
   if(z.type!=='dog'&&R()<.33*(1-gearBite())){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
   for(let i=0;i<6;i++)fx.push({k:'blood',x:P.x,y:P.y-12,vx:(R()-.5)*120,vy:(R()-.5)*120,t:0,life:.5});
@@ -1775,7 +1899,7 @@ function update(dt){
     const weak=P.food<=0||P.water<=0;
     const load=bagWeight()/capKg(),spd=(run?150:95)*(weak?.75:1)*(0.5+.5*mag)*(1-.25*clamp((load-.6)/.4,0,1));
     move(P,ux*spd*dt,uy*spd*dt);P.ph+=dt*spd*.12;
-    P.stepT-=dt;if(P.stepT<=0){P.stepT=run?.35:.6;noise(P.x,P.y,run?150:42,run?1:0,'255,255,255')}
+    P.stepT-=dt;if(P.stepT<=0){P.stepT=run?.35:.6;noise(P.x,P.y,run?150:42*(1-.1*skLv('sneak')),run?1:0,'255,255,255');sfx('step',{run})}
   }
   P.food=Math.max(0,P.food-.085*dt);P.water=Math.max(0,P.water-(run?.19:.11)*(raining()?.5:1)*dt);
   if(P.food<=0||P.water<=0)P.hp-=.6*dt;
@@ -1785,7 +1909,7 @@ function update(dt){
   // 좀비
   for(const z of Z)updateZ(z,dt,night);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);critterTick(dt);trapTick(dt);
+  allyUpdate(dt);finalTick(dt);nestTick(dt);critterTick(dt);trapTick(dt);raidTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
@@ -1800,13 +1924,13 @@ function update(dt){
     if(f.st==='fly'){
       const k=Math.pow(.05,dt);f.vx*=k;f.vy*=k;
       if(!move(f,f.vx*dt,f.vy*dt)){f.vx*=-.3;f.vy*=-.3}
-      if(f.kind==='molotov'&&f.t>.5){f.st='burn';f.t=0;f.life=4.5;f.k=0;noise(f.x,f.y,260,1,'255,140,60');shake=Math.max(shake,4);toast('화염병이 깨지며 불길이 번진다','gold','molo');continue}
+      if(f.kind==='molotov'&&f.t>.5){f.st='burn';f.t=0;f.life=4.5;f.k=0;noise(f.x,f.y,260,1,'255,140,60');sfx('splash',{x:f.x,y:f.y});sfx('crackle',{x:f.x,y:f.y});shake=Math.max(shake,4);toast('화염병이 깨지며 불길이 번진다','gold','molo');continue}
       if(f.kind==='bomb'&&f.t>.6){f.st='fuse';f.t=0;f.life=1.5;continue}
       if(f.t>.6){f.st='burn';f.t=0;toast('폭죽이 터진다 — 좀비가 그쪽으로 몰린다','gold','fire')}
     }else if(f.kind==='bomb'){
       f.life-=dt;if(R()<.5)fx.push({k:'spark',x:f.x,y:f.y-8,vx:(R()-.5)*40,vy:-R()*60,t:0,life:.3,col:'#ffd76a'});
       if(f.life<=0){const BR=100;areaHurt(f.x,f.y,BR,70,26);const pd=hyp(P.x-f.x,P.y-f.y);if(pd<BR){P.hp-=25*(1-pd/BR);P.hurt=.4;toast('폭발에 휘말렸다!','red')}
-        noise(f.x,f.y,460,1,'255,120,60');shake=Math.max(shake,12);for(const c of CR)if(hyp(c.x-f.x,c.y-f.y)<BR)c.dead=1;CR=CR.filter(c=>!c.dead);
+        noise(f.x,f.y,460,1,'255,120,60');sfx('boom',{x:f.x,y:f.y,r:1400});shake=Math.max(shake,12);for(const c of CR)if(hyp(c.x-f.x,c.y-f.y)<BR)c.dead=1;CR=CR.filter(c=>!c.dead);
         for(let i=0;i<40;i++){const a=R()*7,v=60+R()*240;fx.push({k:'spark',x:f.x,y:f.y-8,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:0,life:.5+R()*.4,col:R()<.5?'#ffd76a':R()<.5?'#ff7a3a':'#9a9a9a'})}
         fx.push({k:'boom',x:f.x,y:f.y,vx:0,vy:0,t:0,life:.45});decals.push({x:f.x,y:f.y,r:30,a:0});f.gone=1}
     }else if(f.kind==='molotov'){
@@ -1814,18 +1938,18 @@ function update(dt){
       for(let i=0;i<3;i++){const a=R()*7,r=R()*50;fx.push({k:'spark',x:f.x+Math.cos(a)*r,y:f.y+Math.sin(a)*r*.6,vx:(R()-.5)*20,vy:-40-R()*60,t:0,life:.45,col:R()<.6?'#ff8a3a':'#ffd76a'})}
     }else{
       f.life-=dt;f.k-=dt;
-      if(f.k<=0){f.k=.7;noise(f.x,f.y,400,1,'255,200,90')}
+      if(f.k<=0){f.k=.7;noise(f.x,f.y,400,1,'255,200,90');sfx('fire',{x:f.x,y:f.y,r:900})}
       for(let i=0;i<2;i++)fx.push({k:'spark',x:f.x,y:f.y-4,vx:(R()-.5)*140,vy:-R()*140,t:0,life:.4,col:R()<.5?'#ffd76a':'#ff7a4a'});
     }
   }
   thrown=thrown.filter(f=>!f.gone&&(f.st==='fly'||f.life>0));
-  for(const a of alarms){a.t-=dt;a.k-=dt;if(a.k<=0){a.k=1;noise(a.x,a.y,540,1,'255,90,80')}}
+  for(const a of alarms){a.t-=dt;a.k-=dt;if(a.k<=0){a.k=1;noise(a.x,a.y,540,1,'255,90,80');sfx('alarm',{x:a.x,y:a.y,r:1200})}}
   alarms=alarms.filter(a=>a.t>0);
   for(const f of fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='blood'){f.vx*=.9;f.vy*=.9}}
   fx=fx.filter(f=>f.t<f.life);
   // 밤 증원
   if(night&&!G.area){G.spT-=dt;if(G.spT<=0){G.spT=4.5;if(Z.length<44+G.day*9)spawnNear()}}
-  if(G.t>NIGHT&&!G.warned){G.warned=1;toast('해가 졌다. 어둠 속에서 좀비가 늘어난다','red')}
+  if(G.t>NIGHT&&!G.warned){G.warned=1;toast('해가 졌다. 어둠 속에서 좀비가 늘어난다','red');sfx('night')}
   if(G.t>NIGHT-30&&!G.warn0){G.warn0=1;sms('urgent','강남구청','일몰이 임박했습니다. 야간에는 감염자 활동이 크게 늘어납니다. 즉시 실내로 대피하십시오.')}
   shake=Math.max(0,shake-dt*30);
   G.saveT=(G.saveT||15)-dt;if(G.saveT<=0)saveGame();
@@ -1888,7 +2012,7 @@ function updateZ(z,dt,night){
 }
 
 /* ───────── 거점 ───────── */
-function pause(){G.state='pause';showScreen(`<div class="win big"><h1>일시정지</h1><p>${G.day}일차 · ${clockText()}</p><div class="keys">이동 WASD·방향키 · 달리기 Shift · 지도 M<br>공격 Space·클릭 · 뒤지기/거점 E<br>폭죽 F·우클릭 · 아이템 1~5</div><button class="btn pri" onclick="resume()">계속하기</button><button class="btn" onclick="openHelp(false)">게임 방법</button><button class="btn" onclick="toggleLook()">화면: ${LOOK_NAME[VLOOK]} (바꾸기)</button><button class="btn" onclick="set3D(!V3.want);pause()">화면: ${V3.want?'3D':'2D'} (바꾸기)</button><button class="btn" onclick="saveGame();titleScreen()">저장하고 처음 화면으로</button></div>`)}
+function pause(){G.state='pause';showScreen(`<div class="win big"><h1>일시정지</h1><p>${G.day}일차 · ${clockText()}</p><div class="keys">이동 WASD·방향키 · 달리기 Shift · 지도 M<br>공격 Space·클릭 · 뒤지기/거점 E<br>폭죽 F·우클릭 · 아이템 1~5</div><button class="btn pri" onclick="resume()">계속하기</button><button class="btn" onclick="openHelp(false)">게임 방법</button><button class="btn" onclick="toggleLook()">화면: ${LOOK_NAME[VLOOK]} (바꾸기)</button><button class="btn" onclick="setSound(!SND.on);pause()">소리: ${SND.on?'켜짐':'꺼짐'} (바꾸기)</button><button class="btn" onclick="set3D(!V3.want);pause()">화면: ${V3.want?'3D':'2D'} (바꾸기)</button><button class="btn" onclick="saveGame();titleScreen()">저장하고 처음 화면으로</button></div>`)}
 function resume(){G.state='field';closeScreen();last=performance.now()}
 function openBase(){
   G.state='base';P.search=null;ALLY=null;
@@ -1920,7 +2044,7 @@ function renderBase(){
     body=`<div class="stat"><span>❤ 체력</span>${bar(P.hp,'#e0574d')}<b>${P.hp|0}</b></div>
     <div class="stat"><span>🍚 배고픔</span>${bar(P.food,'#e6b94c')}<b>${P.food|0}</b></div>
     <div class="stat"><span>💧 갈증</span>${bar(P.water,'#5aa7e0')}<b>${P.water|0}</b></div>
-    <div class="stat"><span>☣ 감염</span>${bar(P.inf,'#9be05a')}<b>${P.inf|0}</b></div>
+    <div class="stat"><span>☣ 감염</span>${bar(P.inf,'#9be05a')}<b>${P.inf|0}</b></div><div style="margin-top:6px">${skRows()}</div>
     <div class="list" style="margin-top:8px">
       <div class="it"><div class="nm">🍚 먹기<small>${fd?ITEMS[fd].n+' · 창고 '+G.stash[fd]:'창고에 먹을 것이 없다'}</small></div><button ${fd?'':'disabled'} onclick="useItem(bestFood(G.stash),G.stash);renderBase()">먹기</button></div>
       <div class="it"><div class="nm">💧 마시기<small>생수 · 창고 ${G.stash.water||0}</small></div><button ${G.stash.water?'':'disabled'} onclick="useItem('water',G.stash);renderBase()">마시기</button></div>
@@ -1978,17 +2102,20 @@ function craftWhy(r,field){
 }
 function craft(i,field){
   const r=RECIPES[i],st=field?P.bag:G.stash;if(craftWhy(r,field))return;
-  if(r.furn){for(const k in r.need)take(st,k,r.need[k]);G.furn=G.furn||{};G.furn[r.furn]=1;toast(`${FURN[r.furn].n} 설치 — ${FURN[r.furn].d}`,'gold');if(inHome()){homeLayout();freeSpot(P)}renderBase();return}
-  if(r.act==='repair')P.weapon.dur=Math.min(WEAP[P.weapon.id].dur,P.weapon.dur+15);
+  if(r.furn){for(const k in r.need)take(st,k,r.need[k]);G.furn=G.furn||{};G.furn[r.furn]=1;skGain('craft',3);sfx('craft');toast(`${FURN[r.furn].n} 설치 — ${FURN[r.furn].d}`,'gold');if(inHome()){homeLayout();freeSpot(P)}renderBase();return}
+  if(r.act==='repair')P.weapon.dur=Math.min(WEAP[P.weapon.id].dur,P.weapon.dur+15+4*skLv('craft'));
   for(const k in r.need)take(st,k,r.need[k]);
   if(r.fire)useFuel(st,field);
   if(r.out)for(const k in r.out)addTo(st,k,r.out[k]);
+  if(r.fire){skGain('cook',2);if(r.out&&R()<.2*skLv('cook')){const k0=Object.keys(r.out)[0];addTo(st,k0);toast(`요리 숙련 — ${ITEMS[k0].n} 하나 더!`,'gold')}}
+  else if(r.c==='tool'||r.c==='def'||r.c==='med'){skGain('craft',2);if(R()<.12*skLv('craft')){const k0=Object.keys(r.need)[0];addTo(st,k0);toast(`손재주 — ${ITEMS[k0].n} 하나 아꼈다`,'gold')}}
+  if(r.c==='prep'){(G.cnt=G.cnt||{}).butcher=(G.cnt.butcher||0)+1}
   if(r.out&&r.out.ssukddeok&&!field&&crew().includes('malsun'))addTo(st,'ssukddeok');
   if(r.out&&r.out.bosin&&!field&&crew().includes('malsun'))addTo(st,'bosin');
   if(r.n==='들개 손질'&&field)noise(P.x,P.y,120,1,'200,60,60');
   crewReact(r,field);
   if(field){if(r.fire){noise(P.x,P.y,90,1,'255,170,80');for(let k=0;k<6;k++)fx.push({k:'spark',x:P.x,y:P.y-10,vx:(R()-.5)*50,vy:-40-R()*40,t:0,life:.6,col:'#ffb060'})}else noise(P.x,P.y,30,0)}
-  toast(`${r.n} 완료${r.fire&&field?' · 불 냄새가 퍼진다':''}`,'green');seenMark();
+  toast(`${r.n} 완료${r.fire&&field?' · 불 냄새가 퍼진다':''}`,'green');seenMark();sfx(r.fire?'crackle':'craft');
   if(field)renderInv();else renderBase();
 }
 function craftList(field){
@@ -2040,7 +2167,8 @@ function sleep(){
   if(P.water<0){P.hp+=P.water;P.water=0;log.push('<span class="no">목이 말라 체력이 깎였다</span>')}
   const heal=15+(fed.has('jisu')?10:0)+(hasF('bed2')?10:0);P.hp=Math.min(100,P.hp+heal);
   if(P.inf>0){const inc=fed.has('jisu')?1:5;P.inf=Math.min(100,P.inf+inc);log.push(`감염이 조금 더 퍼졌다 (+${inc})${inc<5?' · 한지수가 치료했다':''}`)}
-  if(day%3===0){
+  if(day%3===0&&G.raidWon===day)log.push('🛡 습격을 막아냈다 — 밤새 조용했다');
+  else if(day%3===0){
     const s=Math.ceil(day/3);
     if(G.fac.barr+(fed.has('gangseok')?1:0)>=s)log.push(`🛡 밤사이 좀비 무리가 1층을 두드렸지만 바리케이드가 버텼다`);
     else{
@@ -2087,7 +2215,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,surv:G.surv,follow:G.follow||null,zone:G.zone,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{}},
+      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,surv:G.surv,follow:G.follow||null,zone:G.zone,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{}},
       P:{x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -2098,7 +2226,7 @@ function loadGame(){
   newGame();
   const zones=d.v===1?{gangnam:{conts:d.conts,cars:d.cars}}:d.zones;
   Object.assign(G,d.G,{floors:{},area:null,floorSave:d.floors||{},zoneSave:zones||{},saveT:15,zone:'gangnam',final:null});
-  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};
+  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
   ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();
   Object.assign(P,d.P,{bag:d.P.bag||{},search:null,eq:Object.assign({head:null,body:null,pack:null,light:'light'},d.P.eq||{}),bat:d.P.bat??70,lightOn:false,lightManual:false});
   if(P.weapon.id==='fist')P.weapon.dur=Infinity;
@@ -2133,6 +2261,7 @@ const HELP=[
  ['🔊 소리와 좀비','걷기·달리기·공격·뒤지기 모두 <b>소리</b>를 낸다. 소리를 들은 좀비가 확인하러 온다.<br>눈치채지 못한 좀비를 치면 기습 피해. <b>비명꾼</b>은 다른 좀비를 부르니 먼저 잡자. 깜박이는 차 트렁크는 경보가 울린다.<br><b style="color:#ff6a5a">⚠ 소굴</b>(빨간 원) 안에서 좀비에게 들키거나 뛰면 좀비 무리가 쏟아져 나온다. 살금살금 지나가거나, 각오하고 싸우면 무리는 좋은 물건을 떨어뜨린다. 폭죽(5)을 던져 좀비를 끌어낼 수 있다.'],
  ['🎒 뒤지기와 가방','상자·가게·차 트렁크 앞에서 [E/✋] → 전리품 창에서 줍는다.<br>가방은 <b>칸</b>으로 찬다. 끌어서 옮기고, 「정렬」·「정리」로 빈칸을 만든다. 무기·헬멧·조끼·배낭·손전등은 장비 칸에 끼운다.'],
  ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(제작 → 🪑 가구)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.'],
+ ['📈 숙련·습격','하면 할수록 오른다. <b>근접 전투</b>(때리기) · <b>뒤지기</b>(빨라짐) · <b>요리</b>(한 그릇 더) · <b>제작</b>(재료 아낌) · <b>은신</b>(발소리 줄고 기습 강해짐). 거점 상태 탭에 막대로 나온다.<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
  ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·문·계단·사람을 누르면 가서 쓴다(누른 채 끌면 계속 따라감)<br><b>PC</b> 이동 WASD · 달리기 Shift · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 오른쪽 ⚔ 공격 · ✋ 뒤지기/들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
 ];
 let HELPI=0,HELPBACK=null,HELPSMS=false;
@@ -2156,6 +2285,7 @@ function gameOver(k){
 const SMSQ=[];let smsT=null;
 function sms(kind,from,text){SMSQ.push({kind,from,text});if(!smsT)smsNext()}
 function smsNext(){
+  if(SMSQ.length)sfx('sms');
   const el=$('#sms'),m=SMSQ.shift();clearTimeout(smsT);
   if(!m){el.classList.remove('on');smsT=null;return}
   el.className=m.kind==='safe'?'safe':'';el.innerHTML=`<div class="sh">${m.kind==='safe'?'⚠ 안전안내문자':'🚨 긴급재난문자'}<small>${G?`${G.day}일차 ${clockText()}`:''}</small></div><div class="sb">[${m.from}] ${m.text}</div>`;
@@ -2221,7 +2351,8 @@ function drawGoalMark(){
 }
 function goalHud(){
   const el=$('#goal');if(!el||!G)return;const st=goalSteps(),cur=st.find(x=>!x.d)||st[st.length-1],found=SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length;
-  const h=`<div class="gh">🎯 목표 <small>${GOALOPEN?'▲':'▼'}</small></div>`+(GOALOPEN?st.map(x=>`<div class="${x.d?'done':x===cur?'cur':''}">${x.d?'✔':x===cur?'▶':'·'} ${x.t}</div>`).join(''):`<div class="cur">▶ ${cur.t}</div>`)+`<div class="td">${goalToday()}</div>`+(GOALOPEN?`<div class="sv">👥 생존자 ${found}/5 구출 (선택)</div>`:'');
+  const tk=G.task!=null&&G.task<TASKS.length?`<div class="tk">📋 첫날 할 일 ${G.task}/${TASKS.length} · ${TASKS[G.task].t}</div>`:'';
+  const h=tk+`<div class="gh">🎯 목표 <small>${GOALOPEN?'▲':'▼'}</small></div>`+(GOALOPEN?st.map(x=>`<div class="${x.d?'done':x===cur?'cur':''}">${x.d?'✔':x===cur?'▶':'·'} ${x.t}</div>`).join(''):`<div class="cur">▶ ${cur.t}</div>`)+`<div class="td">${goalToday()}</div>`+(GOALOPEN?`<div class="sv">👥 생존자 ${found}/5 구출 (선택)</div>`:'');
   if(el._h!==h){el.innerHTML=h;el._h=h}
 }
 function hud(){
@@ -2240,7 +2371,8 @@ function hud(){
   goalHud();
   let p='';
   if(G.state==='field'){
-    if(P.search)p=P.search.fish?'낚시 중… 움직이면 멈춘다':P.search.door?'문짝 뜯는 중… 시끄럽다!':`뒤지는 중… 움직이면 멈춘다`;
+    if(nearDoor())p=`[E/✋] 바리케이드 고치기 · 나무판 ${G.stash.wood||0}개`;
+    else if(P.search)p=P.search.repair?'고치는 중…':P.search.fish?'낚시 중… 움직이면 멈춘다':P.search.door?'문짝 뜯는 중… 시끄럽다!':`뒤지는 중… 움직이면 멈춘다`;
     else if(nearTrap()){const t=nearTrap();p=t.catch?`[E/✋] 쥐덫 확인 · 쥐 ${t.catch}마리`:`쥐덫 · 기다리는 중 (${Math.ceil(t.wait)}초)`}
     else if(!G.area&&nearHome())p=`[E/✋] 청운 오피스텔 옥탑방 거점으로 들어가기`;
     else if(nearLink()){const l=nearLink();p=`[E/✋] ${l.label}`}
@@ -2502,6 +2634,7 @@ function render3D(){
     else if(f.k==='txt'){ctx.globalAlpha=a;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(f.txt,q.x+1,q.y+1);ctx.fillStyle=f.col;ctx.fillText(f.txt,q.x,q.y);ctx.globalAlpha=1}
     else{ctx.fillStyle=f.k==='blood'?`rgba(140,20,18,${a})`:f.col;ctx.globalAlpha=f.k==='blood'?1:a;ctx.fillRect(q.x-2,q.y-2,4,4);ctx.globalAlpha=1}}
   v3signsDraw();
+  if(RAID&&inHome()){const d=doorTile(),q=v3proj((d.x+.5)*T,(d.y+.5)*T,1.6),k=Math.max(0,RAID.hp/RAID.max),tx=`🚨 습격 ${Math.max(0,Math.ceil(RAID.dur-RAID.t))}초 · 남은 좀비 ${RAID.n-RAID.arr+RAID.q+Z.length}`;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(q.x-42,q.y,84,9);ctx.fillStyle=RAID.broken?'#555':k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(q.x-41,q.y+1,82*k,7);ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(tx,q.x+1,q.y-5);ctx.fillStyle=RAID.broken?'#ff8070':'#ffd0c0';ctx.fillText(RAID.broken?'바리케이드 뚫림! · '+tx:tx,q.x,q.y-6)}
   if(P.search){const k=P.search.t/(P.search.dur||searchTime()),q=v3proj(P.x,P.y,2.4);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-22,q.y,44,6);ctx.fillStyle='#e6b94c';ctx.fillRect(q.x-22,q.y,44*k,6)}
   if(P.hurt>0||P.hp<30){const a=P.hurt>0?P.hurt*1.2:.15+.1*Math.sin(performance.now()/300);const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,'rgba(150,0,0,0)');gr.addColorStop(1,`rgba(150,0,0,${a})`);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
   {const g2=goalTarget();if(g2)edgeArrow(g2.x,g2.y,'🎯 '+g2.lab.replace(/^[▼📡] /,''),'#ff9a6a',18)}
@@ -2940,6 +3073,8 @@ function loop(now){
   const dt=clamp((now-last)/1000,0,.05);last=Math.max(last,now);
   try{
     if(G&&G.state==='field')update(dt);else if(G&&G.state==='trans'&&TR)transTick(dt);
+    if(G)sndTick(dt);
+    if(G&&G.state==='field'){G._tk=(G._tk||0)-dt;if(G._tk<=0){G._tk=.4;taskTick()}}
     render();
     hudT-=dt;if(G&&hudT<=0){hudT=.1;hud()}
   }catch(e){console.error(e)}

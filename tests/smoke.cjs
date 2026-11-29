@@ -206,6 +206,22 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       return r});
      ok(Object.values(hm).every(Boolean),`${vp.w}: 거점 방·작업대·가구·침대 ${JSON.stringify(hm)}`)}
     ok(await p.evaluate(()=>{const all=Object.keys(FART).every(id=>{const c=furnArt(id);return c&&c.width>4&&c.height>4});G.stash.water=0;const a=roomProps().some(p=>p.id==='jugs');G.stash.water=5;const b=roomProps().some(p=>p.id==='jugs');return all&&!a&&b}),`${vp.w}: 가구·소품 도트 그림, 창고에 따라 보이는 소품`);
+    {const nw=await p.evaluate(async()=>{const r={};
+      // 소리: 꺼진 상태에서도 오류 없이, 켜고 끄기 기억
+      try{for(const n of['step','hit','kill','groan','boom','bang','door','level','done','sms','heart','splash'])sfx(n,{x:P.x,y:P.y});sndTick(.1);r.sfx=true}catch(e){r.sfx=false}
+      setSound(true);r.on=localStorage.getItem('seoul-survivor-sound')!=='0';setSound(false);r.off=localStorage.getItem('seoul-survivor-sound')==='0';
+      // 숙련
+      const g0=G.sk;G.sk={};skGain('search',35);r.lv=skLv('search')===2;const st0=searchTime({kind:'shelf'}),k=G.sk;G.sk={};const st1=searchTime({kind:'shelf'});G.sk=k;r.fast=st0<st1;r.rows=skRows().includes('뒤지기');G.sk=g0;
+      // 할 일
+      const tk=G.task,cnt=G.cnt;G.task=0;G.cnt={search:1};const w0=(P.bag.wood||0)+(G.stash.wood||0);taskTick();r.task=G.task===1&&(P.bag.wood||0)+(G.stash.wood||0)>=w0+2;goalHud();r.hud=$('#goal').innerHTML.includes('첫날 할 일');G.task=tk;G.cnt=cnt;
+      // 습격 방어전
+      const d0=G.day;G.day=3;G.raidWon=0;enterHome(true);const fd=G.fac.barr;G.fac.barr=1;Object.assign(G.stash,{wood:5});
+      sleepAsk();r.ask=$('#modal').innerHTML.includes('습격 막기');raidStart();r.start=!!RAID&&G.state==='field'&&RAID.max===120;
+      for(let i=0;i<60;i++)raidTick(.25);r.bang=RAID&&RAID.hp<RAID.max;const h=RAID.hp;const dd=doorTile();P.x=(dd.x+.5)*T;P.y=(dd.y-.5)*T;r.near=nearDoor();P.search={repair:1,t:0,dur:1};finishSearch();r.fix=RAID.hp>h||RAID.hp===RAID.max;
+      RAID.hp=1e9;RAID.max=1e9;for(let i=0;i<200&&RAID;i++)raidTick(.25);r.won=!RAID&&G.raidWon===3;
+      const P0={food:P.food,water:P.water};P.food=P.water=100;const s0=JSON.stringify(G.stash);G.state='base';homeSleep();r.noLoss=G.day===4;G.fac.barr=fd;G.day=d0;$('#modal').classList.remove('on');G.state='field';if(inHome())homeOut(true);G.rain=false;Z=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;
+      return r});
+     ok(Object.values(nw).every(Boolean),`${vp.w}: 효과음·숙련·첫날 할 일·습격 방어전 ${JSON.stringify(nw)}`)}
     // 지도 연결성: 거점에서 모든 뒤질 것까지 갈 수 있다
     ok(await p.evaluate(()=>{const D=bfs((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T);return conts.every(c=>{const tx=c.x/T|0,ty=c.y/T|0;if(c.car){for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[2,0],[0,2],[-1,1],[1,-1]])if(D[(c.car.y+j)*MW+c.car.x+i]>=0)return true;return false}return D[ty*MW+tx]>=0})}),`${vp.w}: 모든 뒤질 것에 갈 수 있다`);
     // 걷기
