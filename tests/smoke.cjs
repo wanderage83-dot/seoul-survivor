@@ -256,6 +256,13 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;hud();r.home=$('#enterBtn').textContent.includes('거점');{const sx=P.x,sy=P.y;for(let ty=2;ty<MH-2;ty++){let done=0;for(let tx=2;tx<MW-2;tx++){const x=(tx+.5)*T,y=(ty+.5)*T;if(walk(tx,ty)&&doorList().every(d=>hyp(d.x-x,d.y-y)>80)){P.x=x;P.y=y;done=1;break}}if(done)break}hud();r.away=!$('#enterBtn').classList.contains('on');P.x=sx;P.y=sy}
       return r});
      ok(Object.values(en).every(Boolean),`${vp.w}: 건물 들어가기 단추·입구 강조 ${JSON.stringify(en)}`)}
+    {const st=await p.evaluate(()=>{const r={};r.ch=!!(G.chap&&G.chap.gangnam);const n0=(G.notes||[]).length,R0=R;R=()=>0;noteTry();R=R0;r.note=(G.notes||[]).length===n0+1;SMSQ.length=0;smsNext();
+      r.pevData=Object.keys(PEV).length===5&&SURV_ORDER.every(id=>PEV[id]);r.notes=NOTE_IDS.length>=24;
+      const k0=crew();r.endB=endingKind()==='B'||k0.length>=3;
+      const log=[];G.surv.malsun.st=G.surv.malsun.st==='lost'?'base':G.surv.malsun.st;nightTalk(log);r.talk=log.length===1&&log[0].startsWith('💬');
+      G.state='field';openBase();G.tab='log';renderBase();const w=$('#modal .win').getBoundingClientRect();r.log=$('#modal').textContent.includes('쪽지')&&w.bottom<=innerHeight+1;$('#modal').classList.remove('on');G.state='field';G.tab='stat';
+      r.ends=['A','B','C'].every(k=>ENDINGS[k]&&ENDINGS[k][1].length>40);return r});
+     ok(Object.values(st).every(Boolean),`${vp.w}: 이야기(장 카드·쪽지·사연·밤 대화·기록·엔딩) ${JSON.stringify(st)}`)}
     // 지도 연결성: 거점에서 모든 뒤질 것까지 갈 수 있다
     ok(await p.evaluate(()=>{const D=bfs((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T);return conts.every(c=>{const tx=c.x/T|0,ty=c.y/T|0;if(c.car){for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[2,0],[0,2],[-1,1],[1,-1]])if(D[(c.car.y+j)*MW+c.car.x+i]>=0)return true;return false}return D[ty*MW+tx]>=0})}),`${vp.w}: 모든 뒤질 것에 갈 수 있다`);
     // 걷기
@@ -370,7 +377,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       go('bridge');r.bridge=G.zone==='bridge';r.bReach=reach();
       go('namsan');r.nam=G.zone==='namsan';r.nReach=reach();
       saveGame();r.savedZone=readSave().G.zone==='namsan';
-      const tx=links.find(l=>l.to==='final');P.x=(tx.x+.5)*T;P.y=(tx.y+.5)*T;P.bag={};interact();r.need=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
+      const tx=links.find(l=>l.to==='final');P.x=(tx.x+.5)*T;P.y=(tx.y+.5)*T;P.bag={};G.metHa=0;interact();r.meet=G.state==='talk'&&$('#modal').textContent.includes('서하늘');talkEnd();r.met=G.metHa===1&&!!haneul();interact();r.need=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
       P.bag=Object.assign({},finalNeed());interact();$('#modal .pri').click();r.start=!!G.final&&!P.bag.parts;
       G.final.p=.995;for(let i=0;i<90&&G.state!=='over';i++){P.hp=100;update(1/30)}
       r.win=G.state==='over'&&$('#screen').textContent.includes('구조 신호')&&!readSave();
