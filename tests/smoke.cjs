@@ -177,10 +177,14 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     const three=require('path').join(__dirname,'three.min.js');
     if(require('fs').existsSync(three)){
       await p.route('**/three.min.js',r=>r.fulfill({path:three,contentType:'application/javascript'}));
-      await p.evaluate(()=>set3D(true));await p.waitForFunction(()=>V3.ready,null,{timeout:15000}).catch(()=>{});await p.waitForTimeout(600);
+      await p.evaluate(()=>set3D(true));await p.waitForFunction(()=>V3.ready&&ART.room_bed2&&ART.room_sofa&&V3.bmeshes?.length,null,{timeout:15000}).catch(()=>{});
       const v3=await p.evaluate(()=>{const r={ready:V3.ready&&v3on(),meshes:V3.bmeshes&&V3.bmeshes.length>20};const a=toScreen(P.x,P.y),w=toWorld(a.x,a.y);r.proj=hyp(w.x-P.x,w.y-P.y)<8;return r});
       Object.assign(v3,await p.evaluate(async()=>{const r={};const n=conts.filter(c=>!c.car).length;await new Promise(res=>setTimeout(res,200));const cnt=()=>V3.props?V3.props.children.reduce((a,m)=>a+(m.isInstancedMesh?m.count:0),0):0;r.conts=n>0&&cnt()>=n*2;
-        const fx=P.x,fy=P.y;G.furn={workbench:1,sofa:1,bed2:1};enterHome(true);await new Promise(res=>setTimeout(res,400));const boards=V3.props.children.filter(m=>m.userData.roomProp).map(m=>m.userData.roomProp);r.furn=boards.includes('bed2')&&boards.includes('sofa')&&furnList().every(id=>boards.includes(id)||VOXF[id]);
+        const fx=P.x,fy=P.y;G.furn={workbench:1,sofa:1,bed2:1};enterHome(true);
+        const propertyIds=()=>V3.props.children.filter(m=>m.userData.roomProp).map(m=>m.userData.roomProp);
+        const boardDeadline=performance.now()+5000;
+        while(!propertyIds().includes('bed2')&&performance.now()<boardDeadline)await new Promise(requestAnimationFrame);
+        const boards=propertyIds();r.furn=boards.includes('bed2')&&boards.includes('sofa')&&furnList().every(id=>boards.includes(id)||VOXF[id]);
         homeOut(true);P.x=fx;P.y=fy;G.furn={};
         const K=goKey(),n0=TRAPS.length;TRAPS.push({k:'tripwire',key:K,x:P.x+40,y:P.y},{k:'glass',key:K,x:P.x-40,y:P.y},{k:'rattrap',key:K,x:P.x,y:P.y+40,catch:1});await new Promise(res=>setTimeout(res,300));
         const tc=V3.traps?V3.traps.children.reduce((a,m)=>a+m.count,0):0;{let det=0,neo=0;V3.stat.traverse(o=>{if(o.isMesh&&o.material&&o.material.vertexColors){if(o.material.userData.nb)neo++;else det++}});r.bdetail=det>buildings.length*.6&&neo>5}r.lots=LOTS.length>=6&&['park','parking','lot'].every(k=>LOTS.some(l=>l.k===k))&&LOTS.every(l=>!buildings.some(b=>b.x===l.x&&b.y===l.y));{const t0=G.t;G.t=NIGHT+60;await new Promise(res=>setTimeout(res,300));const LL=V3.lampList||[],nl=decorList().filter(d=>d.id==='lamp').length,px=P.x,py=P.y;if(LL[0]){P.x=LL[0].x*T;P.y=LL[0].z*T}let lp=false;for(let k=0;k<10&&!lp;k++){await new Promise(res=>setTimeout(res,120));lp=V3.pls.some(l=>l.intensity>0)}r.lamps=LL.length>0&&LL.length<nl*.4&&!!V3.poolMesh&&lp;P.x=px;P.y=py;G.t=t0}const dl=decorList();await new Promise(res=>setTimeout(res,200));r.decor=dl.length>40&&dl.some(d=>d.id==='lamp')&&V3.decor&&V3.decor.children.reduce((a,m)=>a+m.count,0)>dl.length;r.traps=tc>=VOXT.tripwire.length+VOXT.glass.length+VOXT.rattrap.length+RAT3.length;TRAPS.length=n0;return r}));
