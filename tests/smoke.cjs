@@ -183,7 +183,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
         const fx=P.x,fy=P.y;G.furn={workbench:1,sofa:1,bed2:1};enterHome(true);await new Promise(res=>setTimeout(res,400));r.furn=cnt()>=furnList().reduce((a,id)=>a+(VOXF[id]?VOXF[id].length:0),0)&&furnList().every(id=>VOXF[id]);
         homeOut(true);P.x=fx;P.y=fy;G.furn={};
         const K=goKey(),n0=TRAPS.length;TRAPS.push({k:'tripwire',key:K,x:P.x+40,y:P.y},{k:'glass',key:K,x:P.x-40,y:P.y},{k:'rattrap',key:K,x:P.x,y:P.y+40,catch:1});await new Promise(res=>setTimeout(res,300));
-        const tc=V3.traps?V3.traps.children.reduce((a,m)=>a+m.count,0):0;const dl=decorList();await new Promise(res=>setTimeout(res,200));r.decor=dl.length>40&&dl.some(d=>d.id==='lamp')&&V3.decor&&V3.decor.children.reduce((a,m)=>a+m.count,0)>dl.length;r.traps=tc>=VOXT.tripwire.length+VOXT.glass.length+VOXT.rattrap.length+RAT3.length;TRAPS.length=n0;return r}));
+        const tc=V3.traps?V3.traps.children.reduce((a,m)=>a+m.count,0):0;{let det=0,neo=0;V3.stat.traverse(o=>{if(o.isMesh&&o.material&&o.material.vertexColors){if(o.material.userData.nb)neo++;else det++}});r.bdetail=det>buildings.length*.6&&neo>5}const dl=decorList();await new Promise(res=>setTimeout(res,200));r.decor=dl.length>40&&dl.some(d=>d.id==='lamp')&&V3.decor&&V3.decor.children.reduce((a,m)=>a+m.count,0)>dl.length;r.traps=tc>=VOXT.tripwire.length+VOXT.glass.length+VOXT.rattrap.length+RAT3.length;TRAPS.length=n0;return r}));
       await p.evaluate(()=>set3D(false));await p.waitForTimeout(200);v3.off=await p.evaluate(()=>!v3on()&&$('#cv3').style.display==='none');
       ok(Object.values(v3).every(Boolean),`${vp.w}: 3D 보기 켜고 끄기 ${JSON.stringify(v3)}`);
     }
