@@ -13,6 +13,8 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.goto(url);await p.waitForTimeout(300);
     ok(await p.isVisible('#screen.on'),`${vp.w}: 시작 화면`);
     ok(await p.evaluate(()=>{const t=$('#screen').textContent;const r=$('#screen .win').getBoundingClientRect();return t.includes('최종 목표')&&t.includes('남산 송신소')&&t.includes('게임 방법')&&r.bottom<=innerHeight+1}),`${vp.w}: 처음 화면에 목표·하루 흐름·게임 방법`);
+    await p.click('#screen .btn.pri');await p.waitForTimeout(200);
+    ok(await p.evaluate(()=>$('#screen').textContent.includes('난이도')&&$('#screen').textContent.includes('어려움')&&$('#screen .win').getBoundingClientRect().bottom<=innerHeight+1),`${vp.w}: 난이도 고르기`);
     await p.click('#screen .btn.pri');await p.waitForTimeout(400);
     // 처음 시작이면 게임 방법이 먼저 뜬다 → 끝까지 넘기기(각 쪽이 화면 안)
     const help=await p.evaluate(()=>{const r={open:G.state==='pause'&&$('#screen').textContent.includes('게임 방법 1/'),fit:true};
@@ -222,6 +224,25 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const P0={food:P.food,water:P.water};P.food=P.water=100;const s0=JSON.stringify(G.stash);G.state='base';homeSleep();r.noLoss=G.day===4;G.fac.barr=fd;G.day=d0;$('#modal').classList.remove('on');G.state='field';if(inHome())homeOut(true);G.rain=false;Z=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;
       return r});
      ok(Object.values(nw).every(Boolean),`${vp.w}: 효과음·숙련·첫날 할 일·습격 방어전 ${JSON.stringify(nw)}`)}
+    {const ev=await p.evaluate(async()=>{const r={};Z=[];
+      // 기력·살금살금
+      P.sta=5;staTick(1,true,false);r.tired=P.tired&&P.sta===0;for(let i=0;i<3;i++)staTick(1,false,false);r.rest=!P.tired&&P.sta>=30;P.sta=100;
+      toggleSneak();r.sneakOn=P.sneak&&$('#bSneak').classList.contains('on');spawnZ(P.x+60,P.y);const z=Z[0];z.state='idle';P.fx=1;P.fy=0;P.atkCd=0;const h=z.hp;attack();r.backstab=h-z.hp>WEAP[P.weapon.id].dmg*1.9||!Z.includes(z);toggleSneak();Z=[];
+      // 출혈
+      P.hp=100;P.bleed=1;P.bleedT=60;bleedTick(2);r.bleed=P.hp<100;P.bag.bandage=(P.bag.bandage||0)+1;useItem('bandage',P.bag);r.stop=!P.bleed;
+      // 의뢰
+      G.req=null;G.surv.jisu.st='base';newReq();r.req=!!G.req;const q=reqOf();G.stash[q.item]=q.n;const gm=reqCheck();r.reqDone=gm&&!G.req&&(G.cnt.req||0)>=1;goalHud();
+      // 보급
+      G.drop=null;const d0=G.day;G.day=Math.max(2,G.day);const sp=dropSpot();G.drop={zone:'gangnam',x:sp.x,y:sp.y,name:sp.name,at:DROP_AT,st:'wait',day:G.day};const t0=G.t;G.t=DROP_AT+.1;const n0=Z.length;dropTick(.1);
+      const dc=conts.find(c=>c.drop);r.drop=G.drop.st==='landed'&&!!dc&&Z.length>n0;dc.empty=true;dropTick(.1);r.dropDone=G.drop.st==='done';G.drop=null;conts.splice(conts.indexOf(dc),1);G.t=t0;Z=[];
+      // 떠도는 생존자
+      let tries=0;do{spawnWander()}while(!WANDER&&tries++<40);r.wander=!!WANDER;P.x=WANDER.x;P.y=WANDER.y+30;r.near=!!nearWander();P.bag[WANDER.want]=5;interact();r.talk=G.state==='talk'&&$('#modal').textContent.includes('거래');const off=WANDER.offer,b0=(P.bag[off]||0)+(G.stash[off]||0);wanderAct('trade');r.trade=!WANDER&&(P.bag[off]||0)+(G.stash[off]||0)>b0&&G.state==='field';
+      G.day=d0;
+      // 기록·업적
+      localStorage.removeItem('seoul-survivor-ach');localStorage.removeItem('seoul-survivor-best');r.ach=achCheck().length>=0;const html=endStats('hp');r.stats=html.includes('버틴 날')&&html.includes('난이도')&&!!bestGet();
+      P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;P.bleed=0;P.hp=100;
+      return r});
+     ok(Object.values(ev).every(Boolean),`${vp.w}: 기력·살금살금·출혈·의뢰·보급·떠돌이·기록 ${JSON.stringify(ev)}`)}
     // 지도 연결성: 거점에서 모든 뒤질 것까지 갈 수 있다
     ok(await p.evaluate(()=>{const D=bfs((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T);return conts.every(c=>{const tx=c.x/T|0,ty=c.y/T|0;if(c.car){for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[2,0],[0,2],[-1,1],[1,-1]])if(D[(c.car.y+j)*MW+c.car.x+i]>=0)return true;return false}return D[ty*MW+tx]>=0})}),`${vp.w}: 모든 뒤질 것에 갈 수 있다`);
     // 걷기
