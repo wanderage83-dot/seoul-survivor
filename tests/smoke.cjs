@@ -90,7 +90,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
         for(let j=0;j<=6;j++)for(let i=-6;i<=6;i++){const tx=cx+i,ty=cy+j,d=D[ty*MW+tx];if(!walk(tx,ty)||d<3||d>7)continue;const px=(tx+.5)*T,py=(ty+.5)*T,sx=(c.x-px)*zoom+W/2,sy=(c.y-py+18)*zoom+H/2;
           if(sx>W*.1&&sx<W*.9&&sy>H*.22&&sy<H*.5){P.x=px;P.y=py;window.__c=c;return {x:c.x,y:c.y}}}}return null});
     await p.waitForTimeout(100);
-    if(ct){await p.evaluate(()=>{Z=[]});await tapAt(await scr(ct.x,ct.y));await p.waitForTimeout(6000);tm.cont=await p.evaluate(()=>G.state==='loot'||(P.search&&P.search.c===window.__c)||window.__c.loot!=null);await p.evaluate(()=>{if(G.state==='loot')closeLoot();P.search=null})}else tm.cont=false;
+    if(ct){await p.evaluate(()=>{Z=[]});await tapAt(await scr(ct.x,ct.y));await p.waitForFunction(()=>G.state==='loot'||(P.search&&P.search.c===window.__c)||window.__c.loot!=null,null,{timeout:9000}).catch(()=>{});tm.cont=await p.evaluate(()=>G.state==='loot'||(P.search&&P.search.c===window.__c)||window.__c.loot!=null);await p.evaluate(()=>{if(G.state==='loot')closeLoot();P.search=null})}else tm.cont=false;
     tm.cancel=await p.evaluate(()=>{const ok=goTo(W*.75,H*.3);keys.KeyD=true;update(.016);keys.KeyD=false;return ok?GO===null:true});
     await p.evaluate(()=>{GO=null;Z=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T});
     ok(Object.values(tm).every(Boolean),`${vp.w}: 눌러서 가기(땅·좀비·상자·키 취소) ${JSON.stringify(tm)}`);
@@ -119,7 +119,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.evaluate(()=>{Z=[];HORDE=[];G.nest={};P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T});
     // 2·3단계: 바리케이드 5단계·시설·기분 반응
     const st23=await p.evaluate(()=>{const r={},ix=n=>RECIPES.findIndex(q=>q.n===n);
-      G.fac.barr=0;Object.assign(G.stash,{wood:20,zip:9,nail:9,cardoor:1,scrap:9,fence:9,sandbag:4});
+      G.furn={workbench:1};G.fac.barr=0;Object.assign(G.stash,{wood:20,zip:9,nail:9,cardoor:1,scrap:9,fence:9,sandbag:4});
       for(let i=0;i<5;i++)build('barr');r.barr5=G.fac.barr===5&&!G.stash.sandbag&&!G.stash.cardoor;
       Object.assign(G.stash,{cloth:3,rat:2});build('smoke');build('ratfarm');r.fac=G.fac.smoke===1&&G.fac.ratfarm===1;
       G.surv.yuna.st='base';G.surv.malsun.st='base';G.mood={};Object.assign(G.stash,{dogmeat:4,jang:2,water:4,veg:1,knife:1,butane:2});
@@ -144,7 +144,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(fld).every(Boolean),`${vp.w}: 길에서 만들기·쥐·비둘기 ${JSON.stringify(fld)}`);
     // 각목창·화염병·부탄가스 폭탄
     const wpn=await p.evaluate(()=>{const r={},ix=n=>RECIPES.findIndex(q=>q.n===n);Z=[];GO=null;const keep=P.bag,kw=P.weapon;
-      Object.assign(G.stash,{wood:3,knife:1,tape:3});G.seen=[...(G.seen||[]),'knife','soju','butane'];craft(ix('각목창'));r.spear=G.stash.spear===1&&WEAP.spear.reach>WEAP.pipe.reach;
+      G.furn={workbench:1};Object.assign(G.stash,{wood:3,knife:1,tape:3});G.seen=[...(G.seen||[]),'knife','soju','butane'];craft(ix('각목창'));r.spear=G.stash.spear===1&&WEAP.spear.reach>WEAP.pipe.reach;
       P.bag={soju:1,cloth:1,butane:2,tape:1,nail:2};craft(ix('화염병'),1);craft(ix('부탄가스 폭탄'),1);r.made=P.bag.molotov===1&&P.bag.bomb===1;
       P.throwSel='molotov';P.fx=1;P.fy=0;const x0=P.x;for(let i=0;i<4;i++)spawnZ(P.x+140+i*6,P.y,'walker');Z.forEach(z=>z.hp=30);
       throwFire();r.thr=thrown.some(f=>f.kind==='molotov');const f=thrown.find(f=>f.kind==='molotov');f.st='burn';f.t=0;f.life=4.5;f.k=0;f.x=P.x+140;f.y=P.y;
@@ -191,6 +191,20 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
      await p.evaluate(()=>{let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact()});await p.waitForTimeout(1500);
      const out=await p.evaluate(()=>{const r={out:!G.area,field:G.state==='field'};ANIM_ON=false;P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;return r});
      const all=Object.assign({},st,mid,end,{out:out.out,field2:out.field});ok(Object.values(all).every(Boolean),`${vp.w}: 건물 들어가고 나오는 연출 ${JSON.stringify(all)}`)}
+    // 거점 방: 걸어 들어가 가구 쓰기, 작업대가 있어야 도구 제작, 가구 만들기, 침대에서 자기, 저장·이어하기
+    {const hm=await p.evaluate(()=>{const r={};Z=[];if(G.area)exitToStreet();G.furn={};P.bag={can:1};
+      P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;interact();r.room=inHome()&&G.state==='field'&&!P.bag.can&&G.stash.can>=1;
+      r.walk=!hitsSolid(P.x,P.y,P.r)&&furnList().length===3;
+      const ix=n=>RECIPES.findIndex(q=>q.n===n);r.locked=craftWhy(RECIPES[ix('쇠파이프')],false)==='작업대 필요';
+      Object.assign(G.stash,{wood:10,scrap:10,cloth:10,nail:5});craft(ix('🛠 작업대'));r.bench=hasF('workbench')&&furnList().includes('workbench')&&craftWhy(RECIPES[ix('쇠파이프')],false)!=='작업대 필요';
+      craft(ix('🛌 매트리스 침대'));r.bed2=hasF('bed2')&&!furnList().includes('bed');
+      $('#modal').classList.remove('on');G.state='field';
+      const rb=furnRect('workbench');P.x=rb.x+rb.w/2;P.y=rb.y+rb.h+16;freeSpot(P);interact();r.useBench=G.state==='base'&&G.tab==='craft';leaveBase();r.back=inHome()&&G.state==='field';
+      const d0=G.day,hp0=(P.hp=50);homeSleep();G.rain=false;r.slept=G.day===d0+1&&inHome()&&P.hp>=75;$('#modal').classList.remove('on');G.state='field';
+      saveGame();r.saveArea=readSave().area&&readSave().area.f===0;
+      let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();r.out=!inHome()&&!G.area&&!hitsSolid(P.x,P.y,P.r);
+      return r});
+     ok(Object.values(hm).every(Boolean),`${vp.w}: 거점 방·작업대·가구·침대 ${JSON.stringify(hm)}`)}
     // 지도 연결성: 거점에서 모든 뒤질 것까지 갈 수 있다
     ok(await p.evaluate(()=>{const D=bfs((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T);return conts.every(c=>{const tx=c.x/T|0,ty=c.y/T|0;if(c.car){for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[2,0],[0,2],[-1,1],[1,-1]])if(D[(c.car.y+j)*MW+c.car.x+i]>=0)return true;return false}return D[ty*MW+tx]>=0})}),`${vp.w}: 모든 뒤질 것에 갈 수 있다`);
     // 걷기
@@ -247,14 +261,14 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const D=bfs((G.area?P.x:0),P.y);r.npcReach=D[(NPCS[0].y/T|0)*MW+(NPCS[0].x/T|0)]>=0;
       P.bag={};P.x=NPCS[0].x+30;P.y=NPCS[0].y;interact();r.talk=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
       P.bag={can:1};interact();$('#modal .pri').click();r.recruit=G.surv.gangseok.st==='base'&&!P.bag.can&&NPCS.length===0;
-      exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;Z=[];interact();
+      exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;Z=[];interact();openBase();
       G.tab='ally';renderBase();r.tab=$('#modal').textContent.includes('최강석');
-      G.follow='gangseok';leaveBase();r.follow=!!ALLY&&ALLY.id==='gangseok';
+      G.follow='gangseok';leaveBase();homeOut();r.follow=!!ALLY&&ALLY.id==='gangseok';
       Z=[];spawnZ(P.x+60,P.y+40,'walker');Z[0].state='chase';const z0=Z[0];
       for(let i=0;i<300&&Z.includes(z0);i++){P.hp=100;update(1/60)}
       r.fight=!Z.includes(z0);
       G.surv.doyun.st='base';G.stash={can:5,water:5};const m0=['scrap','cloth','wood','tape','parts'].reduce((a,k)=>a+(G.stash[k]||0),0);
-      P.bag={};interact();sleep();const m1=['scrap','cloth','wood','tape','parts'].reduce((a,k)=>a+(G.stash[k]||0),0);
+      P.bag={};interact();homeSleep();G.rain=false;const m1=['scrap','cloth','wood','tape','parts'].reduce((a,k)=>a+(G.stash[k]||0),0);
       r.morning=m1===m0+2&&G.stash.can===3&&G.stash.water===3;
       saveGame();r.saved=readSave().G.surv.gangseok.st==='base';
       return r});
@@ -264,7 +278,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.evaluate(()=>{G.t=NIGHT+40});await p.waitForTimeout(300);
     if(out)await p.screenshot({path:`${out}/night-${vp.w}.png`});
     // 거점
-    await p.evaluate(()=>{Z=[];thrown=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;G.stash.wood=20;G.stash.scrap=20;G.stash.cloth=20;G.stash.tape=5;G.stash.parts=3;interact()});
+    await p.evaluate(()=>{Z=[];thrown=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;G.stash.wood=20;G.stash.scrap=20;G.stash.cloth=20;G.stash.tape=5;G.stash.parts=3;G.furn={workbench:1};interact();openBase()});
     ok(await p.evaluate(()=>G.state==='base'&&$('#modal').classList.contains('on')),`${vp.w}: 거점 열림`);
     for(const t of ['stat','craft','fac','pack']){
       await p.evaluate(t=>{G.tab=t;renderBase()},t);
@@ -288,6 +302,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       return r});
     ok(Object.values(food).every(Boolean),`${vp.w}: 음식 제작·연료·상함 ${JSON.stringify(food)}`);
 
+    await p.evaluate(()=>{$('#modal').classList.remove('on');if(inHome())homeOut();G.state='field'});
     // 며칠 지나도 끝나지 않는다(승리는 남산 송신)
     ok(await p.evaluate(()=>{const d0=G.day;for(let i=0;i<7;i++){P.food=P.water=100;P.hp=100;P.inf=0;G.fac.barr=3;sleep()}return G.state!=='over'&&G.day===d0+7}),`${vp.w}: 7일이 지나도 계속된다`);
     // 구역: 강남 → 지하 → 한남대교 → 남산 → 송신 → 구조
