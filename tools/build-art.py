@@ -19,8 +19,28 @@ def pop(f,name):
     # 사람·좀비는 어두운 거리에서 보이도록 밝기·대비·채도를 올린다
     im=Image.open(f).convert('RGB');im=ImageEnhance.Brightness(im).enhance(1.3);im=ImageEnhance.Contrast(im).enhance(1.25);im=ImageEnhance.Color(im).enhance(1.35)
     t=f'/tmp/_pop_{name}.png';im.save(t);return t
-for c in CHARS:
-    # art/raw/..<이름>_tall.png 이 있으면 8등신(키 큰) 시트로: 논리 키 48px, 칸을 세로로 길게
+MOOD_CHARACTERS=CHARS+['z_dog','haneul','wanderer']
+
+def mood_character(name, source):
+    height=20 if name=='z_dog' else 48
+    frames=sheet(source,3,4,height,tight=True)
+    if height<48:
+        # 들개도 같은 52px 행을 쓰되, 낮은 키와 발 높이를 유지한다.
+        padded=Image.new('RGBA',(frames.width,52*4))
+        row_height=height+4
+        for row in range(4):
+            padded.paste(frames.crop((0,row*row_height,frames.width,(row+1)*row_height)),
+                         (0,(row+1)*52-row_height))
+        frames=padded
+    return frames.quantize(colors=128,method=Image.Quantize.FASTOCTREE,dither=Image.Dither.NONE)
+
+for c in MOOD_CHARACTERS:
+    fm=raw(c+'_mood')
+    if fm:
+        mood_character(c,fm).save(f'{OUT}/{c}.png',optimize=True)
+        done.append(c+'(감성 도트)')
+        continue
+    # 이전 인물 그림도 같은 배포 시트로 변환할 수 있다.
     ft=raw(c+'_tall');f=raw(c)
     if ft:
         tall = sheet(pop(ft,c),3,4,48,tight=True)
