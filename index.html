@@ -1412,7 +1412,7 @@ if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 let GO=null;
 const goKey=()=>G.zone+'|'+(G.area?G.area.b.x+','+G.area.b.y+','+G.area.f:'');
 function pickTarget(w){
-  if(v3on()&&V3.tap){let z=null,zd=34;for(const q of Z){const p=v3proj(q.x,q.y,1);const d=hyp(p.x-V3.tap.sx,p.y-V3.tap.sy);if(d<zd){zd=d;z=q}}if(z)return {kind:'z',z,x:z.x,y:z.y};
+  if(v3on()&&V3.tap){let z=null,zd=34;for(const q of Z){const p=v3proj(q.x,q.y,v3CharacterHeight(3,q)*.5);const d=hyp(p.x-V3.tap.sx,p.y-V3.tap.sy);if(d<zd){zd=d;z=q}}if(z)return {kind:'z',z,x:z.x,y:z.y};
     if(!G.area){let c=null,cd=26;for(const q of CR){if(q.fly)continue;const p=v3proj(q.x,q.y,.2);const d=hyp(p.x-V3.tap.sx,p.y-V3.tap.sy);if(d<cd){cd=d;c=q}}if(c)return {kind:'z',z:c,cr:1,x:c.x,y:c.y}}}
   let z=null,zd=30;for(const q of Z){const d=hyp(q.x-w.x,q.y-14-w.y);if(d<zd){zd=d;z=q}}
   if(z)return {kind:'z',z,x:z.x,y:z.y};
@@ -2865,7 +2865,7 @@ const TCOL=[['#2f3236','#2c2f33','#33363a'],['#6d6961','#68645c','#726e66'],['#3
    작게 그린 뒤 각지게 키워 도트 느낌. 판정·좀비·저장은 2D 그대로이고 그림만 바뀐다. 못 불러오면 2D로 돌아간다.
    기본으로 켜짐. 주소 ?view=2d 또는 일시정지 「화면: 3D/2D」로 끈다(localStorage seoul-survivor-view2). */
 // 기본은 3D(2026-11-28). 주소 ?view=2d 또는 일시정지에서 끄면 2D. 예전 키(seoul-survivor-view)는 무시하고 새 키로 기억
-var V3={want:/[?&]view=3d/.test(location.search)||!/[?&]view=2d/.test(location.search)&&(()=>{try{return localStorage.getItem('seoul-survivor-view2')!=='2d'}catch(e){return true}})(),ready:false,loading:false,key:null,sprites:[],tap:null};
+var V3={want:/[?&]view=3d/.test(location.search)||!/[?&]view=2d/.test(location.search)&&(()=>{try{return localStorage.getItem('seoul-survivor-view2')!=='2d'}catch(e){return true}})(),ready:false,loading:false,key:null,sprites:[],tap:null,characterYScale:1};
 const V3_URL='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
 const v3on=()=>V3.want&&V3.ready&&!!G;
 function load3D(){
@@ -3129,6 +3129,14 @@ function v3signsDraw(){
 }
 function hashF(a,b){const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)}
 // 2D와 3D가 같은 작은 도트 시트와 걷기 프레임을 쓴다.
+const V3_CHARACTER_HEIGHT=2.06;
+function characterArt(k,o){
+  return k===4?'player':k===3?'z_'+o.type:k===7||k===8?'ally_'+o.id:k===12?wanderArt(o):'';
+}
+function v3CharacterHeight(k,o){
+  const h=o.type==='dog'?.98:2.2;
+  return ART[characterArt(k,o)]?h*V3.characterYScale:1.2;
+}
 function v3sprite(i){
   if(V3.sprites[i])return V3.sprites[i];
   const T3=V3.T,c=document.createElement('canvas');c.width=64;c.height=52;
@@ -3136,15 +3144,14 @@ function v3sprite(i){
   const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;t.colorSpace=T3.SRGBColorSpace;
   const geo=new T3.PlaneGeometry(1,1);geo.translate(0,.5,0);
   const mat=lam({map:t,emissive:0xffe7d8,emissiveMap:t,emissiveIntensity:.58,alphaTest:.35,side:T3.DoubleSide});
-  const sp=new T3.Mesh(geo,mat);sp.scale.set(2.54,2.06,1);sp.castShadow=true;sp.customDepthMaterial=new T3.MeshDepthMaterial({map:t,alphaTest:.35,depthPacking:T3.RGBADepthPacking,side:T3.DoubleSide});
+  const sp=new T3.Mesh(geo,mat);sp.scale.set(2.54,V3_CHARACTER_HEIGHT,1);sp.castShadow=true;sp.customDepthMaterial=new T3.MeshDepthMaterial({map:t,alphaTest:.35,depthPacking:T3.RGBADepthPacking,side:T3.DoubleSide});
   V3.scene.add(sp);
   const sprite={c,x,t,sp};V3.sprites[i]=sprite;return sprite;
 }
 function v3characters(ents,dt,nk){
   let used=0;const fallback=[];
   for(const [k,o] of ents){
-    const name=k===4?'player':k===3?'z_'+o.type:k===7||k===8?'ally_'+o.id:k===12?wanderArt(o):'';
-    const im=ART[name];
+    const im=ART[characterArt(k,o)];
     if(!im){fallback.push([k,o]);continue}
     const moving=o===P?(!!GO||joy.on||G.state==='trans'||MOVE_KEYS.some(key=>keys[key])):k===3?o.state!=='idle'||!!o.wander:!!o.moving;
     const frame=walkFrame(o,moving),fw=im.width/3,fh=im.height/4,sprite=v3sprite(used++);
@@ -3156,6 +3163,7 @@ function v3characters(ents,dt,nk){
     const flash=k===3&&o.hitT>0||o===P&&P.hurt>0;
     sprite.sp.material.emissiveIntensity=flash?1.22:.54+nk*.34;
     sprite.sp.position.set(o.x/T,.01,o.y/T);
+    sprite.sp.scale.y=V3_CHARACTER_HEIGHT*V3.characterYScale;
     sprite.sp.rotation.y=inHome()?0:-.16;
     sprite.sp.visible=true;
   }
@@ -3445,7 +3453,7 @@ function v3chars(ents,dt){
 }
 function v3charMarks(ents){
   ctx.textAlign='center';
-  for(const [k,o] of ents){const q=v3proj(o.x,o.y,o.type==='dog'?.98:2.2);if(q.x<-30||q.x>W+30||q.y<-30||q.y>H+30)continue;
+  for(const [k,o] of ents){const q=v3proj(o.x,o.y,v3CharacterHeight(k,o));if(q.x<-30||q.x>W+30||q.y<-30||q.y>H+30)continue;
     if(k===3){if(o.hp<o.max){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-12,q.y,24,3);ctx.fillStyle='#d9534a';ctx.fillRect(q.x-12,q.y,24*o.hp/o.max,3)}if(o.state!=='idle'){ctx.font='bold 14px sans-serif';ctx.fillStyle=o.state==='chase'?'#ff5a4a':'#ffd76a';ctx.fillText(o.state==='chase'?'!':'?',q.x,q.y-4)}continue}
     let name=null,badge=null,hp=null;
     if(k===7){name=SURV[o.id]?SURV[o.id].n:'';if(o===ALLY)hp=[o.hp,SURV[o.id].hp]}else if(k===8){name=SURV[o.id].n;badge='!'}else if(k===12){name=o.n;badge=o.badge||'?'}
@@ -3461,6 +3469,10 @@ function render3D(){
   // 카메라: 남쪽 위에서 내려다봄
   const tx=P.x/T,tz=P.y/T,dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(inHome()?.62:1),pit=inHome()?.92:.79,sx=(R()-.5)*shake*.02,sy=(R()-.5)*shake*.02;
   V3.cam.position.set(tx+(inHome()?0:-.12*dist)+sx,Math.sin(pit)*dist,tz+Math.cos(pit)*dist+sy);V3.cam.lookAt(tx,.15,tz-.6);V3.cam.updateMatrixWorld();
+  // 수직 도트판이 내려다보는 각도에 눌려 보이지 않도록 보정한다.
+  const offset=V3.cam.position;
+  const level=hyp(offset.x-tx,offset.z-tz+.6);
+  V3.characterYScale=hyp(level,offset.y-.15)/level;
   // 빛
   const dayK=1-nk,dusk=inDark?0:clamp((G.t-NIGHT+47)/38,0,1)*dayK;
   V3.sun.intensity=(wet?.46:1.22)*dayK;V3.hemi.intensity=.43+.60*dayK;
