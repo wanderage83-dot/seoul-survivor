@@ -461,7 +461,30 @@ function gen(seed){
   HOME_TILE={x:home.door.x,y:home.door.y};
   const seen=new Set();
   conts=conts.filter(c=>{if(c.car)return true;const k=(c.y/T|0)*MW+(c.x/T|0);if(solid[k]||seen.has(k)||c.type==='none')return false;seen.add(k);return hyp(c.x-(HOME_TILE.x+.5)*T,c.y-(HOME_TILE.y+.5)*T)>3*T});
+  makeLots(seed);
 }
+/* ───────── 공터(주차장·작은 공원·빈 공터) ─────────
+   gen 끝에서 일반 건물 약 20%를 별도 난수(seed^0x10ade)로 골라 비운다. 원래 난수 흐름을 건드리지 않아 다른 건물·차·상자 자리는 그대로.
+   문 앞 상자는 지우지 않고 종류만 바꿔 저장된 상자 순서가 어긋나지 않게 한다. 주차장 차는 cars·conts 끝에 붙인다.
+   LOTS=[{x,y,w,h,k:'park'|'parking'|'lot'}] → decorList가 꾸밈(주차선·벤치·분수·잔해·공사 펜스 등)을 붙인다. */
+let LOTS=[];
+function makeLots(seed){
+  LOTS=[];const LR=mulberry32((seed^0x10ade)>>>0);
+  const cand=buildings.filter(b=>!b.lm&&!b.home&&b.kind!=='tower'&&b.kind!=='cinema'&&b.w>=3&&b.h>=3&&hyp(b.door.x-HOME_TILE.x,b.door.y-HOME_TILE.y)>7);
+  const NAMES={park:'근린공원',parking:'공영 주차장',lot:'공터'};
+  for(const b of cand){if(LR()>.22)continue;const k=b.w>=4&&b.h>=4&&LR()<.4?'park':LR()<.5?'parking':'lot';
+    buildings.splice(buildings.indexOf(b),1);
+    for(let j=b.y;j<b.y+b.h;j++)for(let i=b.x;i<b.x+b.w;i++){const q=j*MW+i;solid[q]=0;sightB[q]=0;tile[q]=k==='park'?2:3}
+    for(const c of conts)if(!c.car&&c.label===b.name&&Math.abs(c.y/T-b.door.y-.5)<1&&Math.abs(c.x/T-b.door.x-.5)<2){c.type=k==='lot'?'parcel':'bin';delete c.look;c.label=NAMES[k]}
+    const L={x:b.x,y:b.y,w:b.w,h:b.h,k};LOTS.push(L);
+    ZLABELS.push({x:b.x+b.w/2,y:b.y+b.h-.5,t:NAMES[k],s:10,c:'rgba(235,235,225,.35)'});
+    if(k==='parking'){for(const row of b.h>=5?[b.y+1,b.y+b.h-2]:[b.y+1])for(let x=b.x;x+2<=b.x+b.w;x+=3){if(LR()<.3)continue;
+      const c={x,y:row,w:2,h:1,horiz:true,col:['#5a6470','#7a4b45','#8c8c88','#3f4752','#c9c4b8','#d18a2c'][LR()*6|0],alarm:LR()<.25,fired:false};
+      cars.push(c);setSolid(x,row,2,1,0);conts.push({x:(x+1)*T,y:(row+.5)*T,type:'trunk',car:c,loot:null,empty:false,reach:46})}}
+    else if(k==='park'){for(let n=0;n<Math.min(4,(b.w*b.h)/5|0);n++){const tx=b.x+(LR()*b.w|0),ty=b.y+(LR()*(b.h-1)|0);if(Math.abs(tx-(b.x+b.w/2))<1.2)continue;const q=ty*MW+tx;if(solid[q])continue;trees.push({x:(tx+.5)*T,y:(ty+.5)*T,s:.75+LR()*.35});solid[q]=1}}
+  }
+}
+
 function addBuilding(x,y,w,h,front,pickChain,pickAlley,pickOffice){
   const b={x,y,w,h,front,door:{x:x+(w>>1),y:y+h}};
   let s;
@@ -1277,7 +1300,7 @@ const joyEnd=e=>{if(e.pointerId!==joy.id)return;joy.on=false;joy.x=joy.y=0;kn.st
 jz.addEventListener('pointerup',joyEnd);jz.addEventListener('pointercancel',joyEnd);
 function joyMove(e){if(hyp(e.clientX-joy.sx,e.clientY-joy.sy)>12)joy.far=1;let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const l=hyp(dx,dy),m=46;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;kn.style.transform=`translate(${dx}px,${dy}px)`}
 const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(G&&G.state==='field')f()});
-tap('#bAtk',()=>attack());$('#bZoom').addEventListener('pointerdown',e=>{e.preventDefault();if(G&&(G.state==='field'||G.state==='trans'))zoomCycle()});tap('#bUse',()=>interact(true));tap('#enterBtn',()=>enterNow());tap('#bThrow',()=>throwFire());
+tap('#bAtk',()=>attack());$('#bZoom').addEventListener('pointerdown',e=>{e.preventDefault();if(G&&(G.state==='field'||G.state==='trans'))zoomCycle()});tap('#bUse',()=>interact(true));tap('#enterBtn',()=>{const el=$('#enterBtn');if(performance.now()-(el._t0||0)>450)enterNow()});tap('#bThrow',()=>throwFire());
 tap('#bRun',()=>{runToggle=!runToggle;$('#bRun').classList.toggle('on',runToggle);if(runToggle&&P&&P.sneak)toggleSneak()});tap('#bSneak',()=>toggleSneak());
 const TAPD={id:null,x:0,y:0,t:0,hold:0,drag:0,lt:0,lx:0,ly:0};
 // 누르기: 짧게 누르면 그곳으로, 같은 곳을 빨리 두 번 누르면 달려서, 누른 채 끌면 손가락·마우스를 따라감
@@ -1923,7 +1946,7 @@ function enterBtnTick(){
   const el=$('#enterBtn');if(!el)return;const t=enterTarget();
   if(!t){if(el._on){el.classList.remove('on');el._on=0}return}
   const h=`<span>🚪</span><b>${t.name}</b> 들어가기`;if(el._h!==h){el.innerHTML=h;el._h=h}
-  if(!el._on){el.classList.add('on');el._on=1}
+  if(!el._on){el.classList.add('on');el._on=1;el._t0=performance.now()}
 }
 function doorList(){const o=[];if(G.zone==='gangnam'&&!G.area){o.push({x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T,name:'★ 거점',home:1});for(const b of buildings)if(b.floors)o.push({x:(b.door.x+.5)*T,y:(b.door.y+.5)*T,name:b.name,b})}return o}
 function drawDoors(){
@@ -2452,7 +2475,7 @@ function loadGame(){
   const zones=d.v===1?{gangnam:{conts:d.conts,cars:d.cars}}:d.zones;
   Object.assign(G,d.G,{floors:{},area:null,floorSave:d.floors||{},zoneSave:zones||{},saveT:15,zone:'gangnam',final:null});
   G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
-  ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();
+  ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();else for(const id of SURV_ORDER){const s=G.surv[id];if(s&&s.st==='lost'&&!buildings.some(b=>b.x===s.bx&&b.y===s.by)){const c=buildings.filter(b=>b.floors>=2&&!b.home);const b=c[Math.random()*c.length|0];if(b)Object.assign(s,{bx:b.x,by:b.y,f:2+(Math.random()*(b.floors-1)|0)})}}
   Object.assign(P,d.P,{sta:100,tired:false,sneak:false,bag:d.P.bag||{},search:null,eq:Object.assign({head:null,body:null,pack:null,light:'light'},d.P.eq||{}),bat:d.P.bat??70,lightOn:false,lightManual:false});
   if(P.weapon.id==='fist')P.weapon.dur=Infinity;
   const zid=d.G.zone||'gangnam';
@@ -2973,6 +2996,16 @@ const DECO={
   rock:[[-.26,0,-.2,.52,.24,.4,'#7a7a72'],[-.12,.2,-.1,.26,.12,.22,'#8a8a82']],
   stonelamp:[[-.12,0,-.12,.24,.12,.24,'#8a8a80'],[-.05,.12,-.05,.1,.55,.1,'#8a8a80'],[-.14,.67,-.14,.28,.2,.28,'#9a9a90'],[-.08,.7,-.08,.16,.13,.16,'#ffcf7a',1],[-.17,.87,-.17,.34,.06,.34,'#7a7a70']],
   locks:[[-.5,0,-.03,.06,.6,.06,'#6a6e74'],[.44,0,-.03,.06,.6,.06,'#6a6e74'],[-.5,.5,-.02,1,.04,.04,'#6a6e74'],[-.5,.25,-.02,1,.03,.03,'#6a6e74'],[-.4,.44,.02,.06,.07,.03,'#e83a6a'],[-.25,.2,.02,.06,.07,.03,'#f0c020'],[-.1,.44,.02,.06,.07,.03,'#3a8ac8'],[.08,.2,.02,.06,.07,.03,'#e83a6a'],[.22,.44,.02,.06,.07,.03,'#6ac040'],[.34,.2,.02,.06,.07,.03,'#f08a2a']],
+  pline:[[-.03,0,-.5,.06,.005,1,'#e8e8e0']],
+  pbooth:[[-.3,0,-.3,.6,1,.6,'#c8c4b8'],[-.25,.45,.3,.5,.4,.01,'#5a7a9a'],[-.34,1,-.34,.68,.06,.68,'#3a5a8a']],
+  barrier:[[-.9,0,-.08,.14,.4,.16,'#e0e0e0'],[-.76,.32,-.03,1.5,.07,.06,'#e83a3a'],[-.4,.32,-.035,.18,.07,.07,'#f0f0f0'],[.1,.32,-.035,.18,.07,.07,'#f0f0f0']],
+  fountain:[[-.7,0,-.7,1.4,.25,1.4,'#9a9a92'],[-.6,.05,-.6,1.2,.22,1.2,'#4a7ab0'],[-.12,.25,-.12,.24,.45,.24,'#a8a8a0'],[-.25,.7,-.25,.5,.06,.5,'#a8a8a0'],[-.06,.76,-.06,.12,.2,.12,'#8ac8f0',1]],
+  pfence:[[-.5,0,-.03,1,.35,.06,'#3a6a3a'],[-.5,.3,-.04,1,.04,.08,'#4a7a4a']],
+  cfence:[[-.5,0,-.03,1,.9,.05,'#c8c8c0'],[-.5,.3,-.035,1,.12,.06,'#2a6ab0'],[-.5,.84,-.035,1,.04,.06,'#8a8a84']],
+  rubble:[[-.3,0,-.2,.6,.12,.4,'#8a8278'],[-.15,.12,-.1,.3,.1,.25,'#9a9288'],[.1,0,.1,.2,.08,.18,'#6a6258'],[-.25,.05,.15,.08,.03,.3,'#7a5a3a']],
+  tires:[[-.2,0,-.2,.4,.12,.4,'#1e1e1e'],[-.18,.12,-.18,.36,.12,.36,'#2a2a2a'],[-.08,.24,-.08,.16,.01,.16,'#3a3a3a']],
+  dumpster:[[-.55,0,-.3,1.1,.6,.6,'#2a6a4a'],[-.57,.6,-.32,1.14,.05,.64,'#1e5038'],[-.5,.2,.3,1,.06,.01,'#e0c040']],
+  puddle:[[-.45,0,-.3,.9,.006,.6,'#3a4a5a']],
   luggage:[[-.15,0,-.1,.3,.42,.2,'#5a3a6a'],[-.05,.42,-.02,.1,.08,.04,'#2a2a2a'],[-.15,0,-.1,.3,.03,.2,'#2a2a2a']]
 };
 let DECO_C=null;
@@ -2982,6 +3015,7 @@ function decorList(){
   const bad=new Set(),ban=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)bad.add((y+j)*MW+x+i)};
   for(const c of conts)ban(c.x/T|0,c.y/T|0,1);for(const b of buildings)if(b.door)ban(b.door.x,b.door.y,1);for(const l of links)ban(l.x,l.y,2);for(const e of exits)ban(e.x,e.y,2);
   if(!G.area&&G.zone==='gangnam')ban(HOME_TILE.x,HOME_TILE.y,2);if(!G.area)for(const n of nests())ban(n.x/T|0,n.y/T|0,1);
+  if(!G.area&&G.zone==='gangnam')for(const L of LOTS)for(let j=L.y-1;j<=L.y+L.h;j++)for(let i=L.x;i<L.x+L.w;i++)bad.add(j*MW+i);
   const roadDir=(x,y,rt)=>{const r=v=>rt.includes(v);return r(at(x,y+1))?0:r(at(x-1,y))?1:r(at(x,y-1))?2:r(at(x+1,y))?3:-1};
   const cell=new Map(),spaced=(id,x,y,g)=>{const k=id+(x/g|0)+','+(y/g|0);if(cell.has(k))return false;cell.set(k,1);return true};
   const add=(id,x,y,r)=>{o.push({id,x:x+.5,y:y+.5,r:r||0});bad.add(y*MW+x)};
@@ -2999,7 +3033,12 @@ function decorList(){
     else if(G.zone==='subway'){if(t===5&&(sd(x,y-1)||at(x,y+1)===13||at(x,y-1)===13)){if(h<.06&&spaced('b',x,y,5))add('bench',x,y,at(x,y-1)===13?2:0);else if(h<.09)add(sd(x,y-1)?'adboard':'trash',x,y);else if(h<.12)add('papers',x,y)}}
     else if(G.zone==='bridge'){const rl=roadDir(x,y,[15]);if(rl>=0&&h<.3&&spaced('L',x,y,7))add('lamp',x,y,(rl+2)%4);else if(t===0&&h<.012)add(h2<.5?'cone':'luggage',x,y);else if(t===0&&h<.016)add('barricade',x,y)}
     else if(G.zone==='namsan'){if(t===2){if(h<.05)add('shrub',x,y);else if(h<.065)add('rock',x,y)}else if(t===1){const g=roadDir(x,y,[2]);if(g>=0&&h<.2&&spaced('t',x,y,7))add('stonelamp',x,y);else if(g>=0&&h<.24&&spaced('k',x,y,9))add('bench',x,y,g);else if(h<.03&&spaced('f',x,y,10))add('locks',x,y,h2*2|0)}}}
+  if(!G.area&&G.zone==='gangnam')for(const L of LOTS){const cx=L.x+L.w/2,cy=L.y+L.h/2,lh=(a,b)=>hashF(L.x*3+a,L.y*5+b);
+    if(L.k==='parking'){for(let x=L.x;x<=L.x+L.w;x+=3)for(const row of L.h>=5?[L.y+1,L.y+L.h-2]:[L.y+1])o.push({id:'pline',x:x,y:row+.5,r:0});o.push({id:'pbooth',x:L.x+L.w-.6,y:L.y+L.h-.6,r:0});o.push({id:'barrier',x:cx,y:L.y+L.h-.15,r:0})}
+    else if(L.k==='park'){if(L.w>=4&&L.h>=4)o.push({id:'fountain',x:cx,y:cy,r:0});o.push({id:'bench',x:L.x+.8,y:L.y+L.h-1.2,r:0},{id:'bench',x:L.x+L.w-.8,y:L.y+L.h-1.2,r:0},{id:'pfence',x:cx,y:L.y+.15,r:0,sx:L.w});if(lh(1,2)<.6)o.push({id:'stonelamp',x:L.x+.6,y:L.y+.8,r:0});if(lh(3,4)<.5)o.push({id:'shrub',x:L.x+L.w-.6,y:L.y+.8,r:0})}
+    else{o.push({id:'cfence',x:cx,y:L.y+.15,r:0,sx:L.w});for(let n=0;n<3+(L.w*L.h/6|0);n++){const a=lh(n,1),b2=lh(n,2);o.push({id:['rubble','rubble','tires','dumpster','puddle','cardboard','rubble'][lh(n,3)*7|0],x:L.x+.6+a*(L.w-1.2),y:L.y+.8+b2*(L.h-1.4),r:lh(n,4)*4|0})}}}
   for(const d of decals)if(d.k&&DECO[d.k])o.push({id:d.k,x:d.x/T,y:d.y/T-.2,r:hashF(d.x,d.y)*4|0});
+  for(const d of o)if(d.id==='lamp'){const h=hashF(d.x*9.1,d.y*3.7);if(h<.18){d.lit=1;d.s=hashF(d.y,d.x)}}
   DECO_C={key,list:o};return o;
 }
 function rotPart(p,k){if(!k)return p;let x0=p[0],x1=p[0]+p[3],z0=p[2],z1=p[2]+p[5];const pts=[[x0,z0],[x1,z1]].map(([x,z])=>k===1?[-z,x]:k===2?[-x,-z]:[z,-x]);
@@ -3009,16 +3048,38 @@ function v3decor(){
   const list=decorList();if(V3.dkey===DECO_C.key)return;V3.dkey=DECO_C.key;
   const g=V3.decor;for(const o of [...g.children]){g.remove(o);o.geometry.dispose();o.material.dispose()}
   const boxes=[],glow=[];
-  for(const d of list){const m=DECO[d.id];if(!m)continue;for(const p0 of m){const p=rotPart(p0,d.r);(p[7]?glow:boxes).push({x:d.x+p[0],y:p[1],z:d.y+p[2],w:p[3],h:p[4],d:p[5],c:p[6]})}}
+  const lampG=[],LL=[];
+  for(const d of list){const m=DECO[d.id];if(!m)continue;const sx=d.sx||1;for(const p0 of m){const p=rotPart(p0,d.r),q={x:d.x+p[0]*sx,y:p[1],z:d.y+p[2],w:p[3]*sx,h:p[4],d:p[5],c:p[6]};
+      if(d.id==='lamp'&&p[7]){if(d.lit){q.li=LL.length;lampG.push(q)}else{q.c='#4a4a46';boxes.push(q)}}else(p[7]?glow:boxes).push(q)}
+    if(d.id==='lamp'&&d.lit){const hd=rotPart([0,0,.5,0,0,0],d.r);LL.push({x:d.x+hd[0],z:d.y+hd[2],s:d.s})}}
+  V3.lampList=LL;
   const mk=(list,mat,shadow)=>{if(!list.length)return;const im=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),mat,list.length),M=new T3.Matrix4(),col=new T3.Color();
     list.forEach((b,i)=>{M.makeScale(b.w,b.h,b.d);M.setPosition(b.x+b.w/2,b.y+b.h/2,b.z+b.d/2);im.setMatrixAt(i,M);col.set(b.c);im.setColorAt(i,col)});
     im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.castShadow=shadow;im.receiveShadow=true;g.add(im)};
   mk(boxes,new T3.MeshLambertMaterial({color:0xffffff}),true);mk(glow,new T3.MeshBasicMaterial({color:0xffffff,toneMapped:false}),false);
+  V3.lampGlow=null;if(lampG.length){mk(lampG,new T3.MeshBasicMaterial({color:0xffffff,toneMapped:false}),false);V3.lampGlow=g.children[g.children.length-1];lampG.forEach((q,i)=>{LL[q.li].gi=i})}
+}
+/* 밤 가로등: 대부분 꺼져 있고 일부(약 18%)만 깜빡이며 켜진다. 켜진 등은 바닥에 빛 웅덩이(더하기 섞기 판, InstancedMesh)와 가까운 셋은 실제 점광원.
+   깜빡임 lampFlick(t,s): 거의 켜져 있다가 가끔 떨리는 등 / 거의 꺼져 있다가 가끔 번쩍이는 등 두 가지. */
+function lampFlick(t,s){const ph=(t*.23+s*7.3)%1;
+  if(s<.55){if(ph<.16)return Math.sin(t*47+s*90)>.1?1:.08;return .92+.08*Math.sin(t*3+s*20)}
+  if(ph<.22)return Math.sin(t*31+s*50)>-.2?1:.05;return Math.sin(t*1.3+s*40)>.985?.7:.04}
+function v3lamps(nk){
+  const T3=V3.T,LL=V3.lampList||[];
+  if(!V3.pool){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+    V3.poolTex=new T3.CanvasTexture(c);V3.pls=[0,1,2].map(()=>{const l=new T3.PointLight(0xffc87a,0,7,1.6);V3.scene.add(l);return l});V3.pool=1}
+  if(V3.poolKey!==V3.dkey){V3.poolKey=V3.dkey;if(V3.poolMesh){V3.scene.remove(V3.poolMesh);V3.poolMesh.geometry.dispose();V3.poolMesh.material.dispose();V3.poolMesh=null}
+    if(LL.length){const ge=new T3.PlaneGeometry(1,1);ge.rotateX(-Math.PI/2);const im=new T3.InstancedMesh(ge,new T3.MeshBasicMaterial({map:V3.poolTex,transparent:true,depthWrite:false,blending:T3.AdditiveBlending,toneMapped:false}),LL.length),M=new T3.Matrix4();
+      LL.forEach((l,i)=>{M.makeScale(5.2,1,5.2);M.setPosition(l.x,.04,l.z);im.setMatrixAt(i,M);im.setColorAt(i,new T3.Color(0,0,0))});im.renderOrder=2;V3.scene.add(im);V3.poolMesh=im}}
+  const t=performance.now()/1000,col=new T3.Color(),on=G.area?0:nk;
+  if(V3.poolMesh){LL.forEach((l,i)=>{const f=on*lampFlick(t,l.s);col.setRGB(f*.75,f*.55,f*.3);V3.poolMesh.setColorAt(i,col);if(V3.lampGlow&&l.gi!=null){col.setRGB(.3+f*.7,.3+f*.65,.28+f*.45);V3.lampGlow.setColorAt(l.gi,col)}});V3.poolMesh.instanceColor.needsUpdate=true;if(V3.lampGlow)V3.lampGlow.instanceColor.needsUpdate=true}
+  const near=on>.05?LL.map(l=>[l,hyp(l.x-P.x/T,l.z-P.y/T)]).filter(a=>a[1]<14).sort((a,b)=>a[1]-b[1]).slice(0,3):[];
+  V3.pls.forEach((pl,i)=>{const n=near[i];if(!n){pl.intensity=0;return}pl.position.set(n[0].x,1.9,n[0].z);pl.intensity=2.4*on*lampFlick(t,n[0].s)});
 }
 function render3D(){
   const T3=V3.T,day=G.t<NIGHT,nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area&&G.t<NIGHT-20?.55:.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
   if(V3.cv.style.display==='none')V3.cv.style.display='block';
-  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();v3traps();v3decor();
+  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();v3traps();v3decor();v3lamps(nk);
   cam.x=P.x;cam.y=P.y;
   // 카메라: 남쪽 위에서 내려다봄
   const tx=P.x/T,tz=P.y/T,dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(inHome()?.62:1),pit=.95,sx=(R()-.5)*shake*.02,sy=(R()-.5)*shake*.02;
@@ -3259,7 +3320,7 @@ function drawGround(tx0,ty0,tx1,ty1){
   }
   if(G.area)return;
   drawLinks();
-  if(G.zone!=='gangnam'){drawZLabels();return}
+  drawZLabels();if(G.zone!=='gangnam')return;
   // 길 이름·역 이름
   ctx.textAlign='center';
   for(const r of ROADS){if(!r.n)continue;
