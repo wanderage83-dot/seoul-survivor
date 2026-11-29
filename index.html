@@ -2721,7 +2721,7 @@ function build3D(){
     const tr=add(new T3.Mesh(new T3.CylinderGeometry(.09,.12,.9,5),trunkM));tr.position.set(x,.45,z);
     const cn=add(new T3.Mesh(new T3.IcosahedronGeometry(.75*s,0),leaf[G.zone==='gangnam'&&hashF(t.x,t.y)<.35?1:hashF(t.y,t.x)<.5?0:2]));cn.position.set(x,1.35*s,z);cn.rotation.y=hashF(t.x,t.y)*6}
   // 거점 방 가구
-  if(inHome())for(const h of homeObjs()){const c=furnArt(h.id);if(!c)continue;const t=new T3.CanvasTexture(c);t.magFilter=T3.NearestFilter;t.minFilter=T3.NearestFilter;t.colorSpace=T3.SRGBColorSpace;t.userData.own=1;
+  if(inHome())for(const h of homeObjs()){if(h.f?VOXF[h.id]:VOXP[h.id])continue;const c=furnArt(h.id);if(!c)continue;const t=new T3.CanvasTexture(c);t.magFilter=T3.NearestFilter;t.minFilter=T3.NearestFilter;t.colorSpace=T3.SRGBColorSpace;t.userData.own=1;
     const w=c.width*2/T*.8,hh=c.height*2/T*.8*1.25,ge=new T3.PlaneGeometry(w,hh);ge.translate(0,hh/2,0);const m=new T3.Mesh(ge,new T3.MeshLambertMaterial({map:t,transparent:true,alphaTest:.1,side:T3.DoubleSide}));
     m.position.set(h.x/T,h.wall?.45:0,h.wall?HR.y+.03:h.y/T-.05);m.renderOrder=1;g.add(m)}
   // 지하철 출구
@@ -2813,10 +2813,69 @@ function v3sprite(i){let s=V3.sprites[i];if(s)return s;const c=document.createEl
   // 똑바로 선 판(위로 기울지 않게): 카메라 쪽(+z)을 보고, 비스듬히 내려다볼 때 납작해지는 만큼 세로로 늘린다. 발이 바닥에 닿게 아래를 기준으로
   const geo=new V3.T.PlaneGeometry(1,1);geo.translate(0,.5-14/112,0);
   const sp=new V3.T.Mesh(geo,new V3.T.MeshBasicMaterial({map:t,transparent:true,alphaTest:.05,fog:true,side:V3.T.DoubleSide,depthWrite:true}));sp.scale.set(64/T*.8,112/T*.8*1.25,1);sp.renderOrder=2;V3.scene.add(sp);s={c,x:c.getContext('2d'),t,sp};V3.sprites[i]=s;return s}
+/* ───────── 3D 물건(상자 쌓기) ─────────
+   가구·소품·뒤질 것을 작은 상자 여러 개로 만든다. 한 부품 = [x,y,z,w,h,d,색,빛] (칸 단위, 기준점에서 x·z는 왼쪽 앞 모서리, y는 바닥).
+   VOXF[가구 id]는 가구 칸(furnRect) 가운데 기준, VOXP[소품 id]는 소품 발밑 기준, voxCont(c)는 상자 가운데 기준.
+   모두 InstancedMesh 두 개(보통·빛나는 것)에 색을 넣어 한 번에 그린다. v3props가 구역·층·가구·빈 상자 수가 바뀌면 다시 만든다. */
+const VOXF={
+  bed:[[-.95,0,-.42,1.9,.1,.84,'#2a3e60'],[-.95,.1,-.4,1.9,.12,.8,'#3e5a86'],[-.6,.22,-.38,1.5,.03,.76,'#5a76a2'],[-.92,.22,-.32,.42,.08,.64,'#efe6d0']],
+  bed2:[[-1,0,-1,2,.25,2,'#6a4a30'],[-1,0,-1,2,.8,.12,'#6a4a30'],[-.98,.6,-.98,1.96,.08,.1,'#8a643f'],[-.94,.25,-.88,1.88,.18,1.82,'#d9d4c6'],[-.82,.43,-.8,.72,.1,.38,'#f2eee4'],[.1,.43,-.8,.72,.1,.38,'#f2eee4'],[-.97,.3,-.18,1.94,.17,1.12,'#5f7fae'],[-.6,.47,-.18,.12,.005,1.12,'#7a98c6'],[.1,.47,-.18,.12,.005,1.12,'#7a98c6'],[-1,0,.88,.1,.3,.12,'#4a3422'],[.9,0,.88,.1,.3,.12,'#4a3422']],
+  box:[[-.85,0,-.4,1.7,.6,.8,'#9a7146'],[-.88,.6,-.42,1.76,.08,.84,'#b88a58'],[-.72,0,.4,.1,.6,.02,'#6e4e2e'],[.62,0,.4,.1,.6,.02,'#6e4e2e'],[-.85,.28,.4,1.7,.04,.02,'#6e4e2e'],[-.16,.36,.41,.32,.16,.02,'#c9b9a0']],
+  firepit:[[-.3,0,-.3,.6,.5,.6,'#5a5f66'],[-.32,.5,-.32,.64,.05,.64,'#7c828a'],[-.3,.18,-.3,.6,.03,.61,'#3e4248'],[-.22,.52,-.22,.44,.04,.44,'#2a2a2e'],[-.12,.55,-.06,.12,.18,.12,'#ff8a2a',1],[.02,.55,-.02,.1,.28,.1,'#ffd060',1],[-.02,.55,.08,.08,.14,.08,'#ff6a2a',1]],
+  workbench:[[-1.4,.55,-.42,2.8,.1,.84,'#9a6e40'],[-1.3,0,-.36,.12,.55,.12,'#6e4a28'],[1.18,0,-.36,.12,.55,.12,'#6e4a28'],[-1.3,0,.24,.12,.55,.12,'#6e4a28'],[1.18,0,.24,.12,.55,.12,'#6e4a28'],[-1.3,.16,-.34,2.6,.05,.68,'#7a5430'],[-1.15,.65,-.25,.3,.16,.26,'#7a7e86'],[-.3,.65,-.12,.7,.03,.18,'#c9cdd2'],[.4,.65,-.12,.16,.05,.18,'#5a3a20'],[.75,.65,.05,.08,.06,.32,'#5a3a20'],[.7,.71,.02,.2,.1,.08,'#8a8e96'],[-.6,.2,-.2,.5,.2,.35,'#6a6e76']],
+  stove:[[-.85,0,-.4,1.7,.55,.8,'#d8dcdf'],[-.85,.55,-.4,1.7,.05,.8,'#2a2c30'],[-.6,.6,-.22,.36,.03,.36,'#55595e'],[.2,.6,-.22,.36,.03,.36,'#55595e'],[-.62,.1,.4,1.1,.3,.02,'#3a3e44'],[.6,.35,.4,.08,.08,.03,'#c03030'],[.62,.6,-.32,.18,.26,.18,'#8a8e96'],[-.48,.63,-.1,.12,.06,.12,'#5a9aff',1]],
+  shelf:[[-.85,0,-.35,.08,1.4,.7,'#7a5636'],[.77,0,-.35,.08,1.4,.7,'#7a5636'],[-.85,0,-.35,1.7,1.4,.06,'#4a3420'],[-.85,1.34,-.35,1.7,.06,.7,'#9a7046'],[-.77,0,-.3,1.54,.06,.64,'#9a7046'],[-.77,.45,-.3,1.54,.05,.64,'#9a7046'],[-.77,.9,-.3,1.54,.05,.64,'#9a7046'],
+    [-.65,.06,-.1,.22,.3,.22,'#c8b040'],[-.3,.06,-.1,.22,.28,.22,'#c04a3a'],[.1,.06,-.1,.24,.32,.22,'#4a8ac0'],[.45,.06,-.1,.2,.26,.22,'#c8b040'],[-.6,.5,-.1,.2,.3,.2,'#6aa050'],[-.25,.5,-.1,.24,.24,.2,'#e0e0e0'],[.15,.5,-.1,.22,.3,.2,'#c04a3a'],[-.5,.95,-.1,.3,.22,.22,'#4a8ac0'],[.2,.95,-.1,.26,.28,.22,'#c8b040']],
+  sofa:[[-1.4,.08,-.4,2.8,.27,.8,'#8a3a3a'],[-1.4,.35,-.4,2.8,.42,.22,'#7a3030'],[-1.4,.35,-.4,.22,.25,.8,'#7a3030'],[1.18,.35,-.4,.22,.25,.8,'#7a3030'],[-1.16,.35,-.18,1.13,.13,.56,'#b85a56'],[.03,.35,-.18,1.13,.13,.56,'#b85a56'],[-1.3,0,.25,.12,.08,.12,'#3a2a20'],[1.18,0,.25,.12,.08,.12,'#3a2a20'],[.6,.48,-.3,.35,.25,.1,'#c8a060']],
+  lamp:[[-.15,0,-.15,.3,.06,.3,'#2a2c30'],[-.03,.06,-.03,.06,.92,.06,'#3a3e44'],[-.2,.95,-.2,.4,.26,.4,'#fff2b8',1]],
+  radio:[[-.3,0,-.3,.6,.36,.6,'#6a5a40'],[-.3,.36,-.3,.6,.03,.6,'#8a7656'],[-.25,.39,-.12,.5,.26,.3,'#3a4a3a'],[.14,.65,-.04,.03,.38,.03,'#2a2a2a'],[-.2,.44,.18,.22,.16,.01,'#1a1f1a'],[.1,.48,.18,.07,.07,.02,'#7ad08a',1]]
+};
+const VOXP={
+  plant:[[-.15,0,-.15,.3,.26,.3,'#a0603a'],[-.16,.24,-.16,.32,.04,.32,'#c07a4a'],[-.03,.26,-.03,.06,.3,.06,'#3a6a2a'],[-.24,.38,-.2,.28,.22,.3,'#4a8a3a'],[.0,.5,-.12,.26,.26,.26,'#5a9a4a'],[-.12,.68,-.08,.2,.18,.2,'#3a7a30']],
+  jugs:[[-.38,0,-.12,.22,.4,.24,'#9ac8e8'],[-.32,.4,-.05,.1,.06,.1,'#3a7ab0'],[-.1,0,-.12,.22,.4,.24,'#9ac8e8'],[-.04,.4,-.05,.1,.06,.1,'#3a7ab0'],[.18,0,-.12,.22,.4,.24,'#9ac8e8'],[.24,.4,-.05,.1,.06,.1,'#3a7ab0']],
+  cans:[[-.28,0,-.1,.15,.2,.15,'#c04a3a'],[-.08,0,-.1,.15,.2,.15,'#c8a040'],[.12,0,-.1,.15,.2,.15,'#4a8ac0'],[-.18,.2,-.1,.15,.2,.15,'#b8bcc2'],[.02,.2,-.1,.15,.2,.15,'#c04a3a']],
+  lumber:[[-.45,0,-.18,.9,.08,.36,'#8a5a30'],[-.4,.08,-.15,.82,.08,.3,'#b08050'],[-.42,.16,-.17,.86,.08,.33,'#9a6a40']],
+  chair:[[-.2,.25,-.2,.4,.06,.4,'#9a6a40'],[-.18,0,-.18,.06,.25,.06,'#6a4628'],[.12,0,-.18,.06,.25,.06,'#6a4628'],[-.18,0,.12,.06,.25,.06,'#6a4628'],[.12,0,.12,.06,.25,.06,'#6a4628'],[-.2,.31,-.2,.4,.38,.06,'#8a6038']],
+  trash:[[-.18,0,-.18,.36,.4,.36,'#4a6a4a'],[-.2,.4,-.2,.4,.05,.4,'#5a7a5a'],[-.1,.15,.18,.02,.2,.01,'#3a5a3a'],[.06,.15,.18,.02,.2,.01,'#3a5a3a']],
+  medbox:[[-.25,.6,0,.5,.36,.12,'#e8e8e8'],[-.05,.66,.12,.1,.24,.01,'#d03030'],[-.13,.74,.12,.26,.08,.01,'#d03030']]
+};
+const VOXC_H={bin:.62,parcel:.36,mil:.5,drop:.78,fridge:1.05,desk:.8,cabinet:.95,shelf:1};
+function voxCont(c){
+  if(c.type==='bin')return [[-.22,0,-.22,.44,.52,.44,'#3f6b46'],[-.25,.52,-.25,.5,.08,.5,'#355a3b'],[-.08,.6,-.04,.16,.04,.08,'#2a4a30']];
+  if(c.type==='parcel')return [[-.28,0,-.2,.56,.32,.4,'#a07a4a'],[-.28,.32,-.04,.56,.006,.08,'#c9a46a'],[-.12,.1,.2,.24,.1,.01,'#e6dcc8'],[-.2,.0,-.15,.36,.22,.3,'#8a6a3a']];
+  if(c.type==='mil')return [[-.36,0,-.24,.72,.4,.48,'#4d5a32'],[-.37,.32,-.25,.74,.08,.5,'#3a4426'],[-.06,.18,.24,.12,.1,.01,'#d8d0a0']];
+  if(c.type==='drop')return [[-.4,0,-.4,.8,.62,.8,'#6b5a3a'],[-.42,.62,-.42,.84,.06,.84,'#8a7650'],[-.42,0,-.06,.84,.68,.12,'#ff7a2a'],[-.06,0,-.42,.12,.68,.84,'#ff7a2a'],[-.18,.3,.4,.36,.14,.01,'#f0f0f0'],[-.05,.25,.405,.1,.24,.01,'#d03030']];
+  const lk=c.look||'shelf';
+  if(lk==='fridge')return [[-.3,0,-.25,.6,1.02,.5,'#c9ced2'],[-.3,.6,.25,.6,.02,.01,'#9aa3a8'],[.18,.66,.25,.04,.22,.03,'#9aa3a8'],[.18,.2,.25,.04,.22,.03,'#9aa3a8']];
+  if(lk==='desk')return [[-.45,.4,-.25,.9,.06,.5,'#6b5640'],[-.42,0,-.22,.06,.4,.06,'#4a3a2a'],[.36,0,-.22,.06,.4,.06,'#4a3a2a'],[-.42,0,.16,.06,.4,.06,'#4a3a2a'],[.36,0,.16,.06,.4,.06,'#4a3a2a'],[-.18,.46,-.12,.36,.28,.04,'#2a2f35'],[-.15,.49,-.075,.3,.22,.01,'#4f6f8f',1],[-.04,.46,-.16,.08,.06,.06,'#2a2f35'],[-.2,.46,.05,.3,.02,.1,'#3a3e44']];
+  if(lk==='cabinet')return [[-.35,0,-.2,.7,.92,.4,'#7a6046'],[-.01,.04,.2,.02,.84,.01,'#5a4532'],[-.1,.45,.2,.04,.1,.03,'#c8b080'],[.06,.45,.2,.04,.1,.03,'#c8b080'],[-.36,.92,-.21,.72,.04,.42,'#8a7050']];
+  const col=c.type==='mart'?'#3f8f5a':c.type==='pharm'?'#3c7fa8':c.type==='book'?'#8a4a3a':c.type==='apparel'?'#a05a8a':c.type==='elec'?'#4a5a8a':'#b0702c',c2=c.type==='mart'?'#e6c84a':c.type==='pharm'?'#e8e8e8':'#6b5a44';
+  return [[-.4,0,-.18,.8,1,.06,'#3a3d42'],[-.4,0,-.18,.05,1,.36,'#4a4d52'],[.35,0,-.18,.05,1,.36,'#4a4d52'],[-.38,0,-.15,.76,.05,.33,'#5a5d62'],[-.38,.34,-.15,.76,.04,.33,'#5a5d62'],[-.38,.68,-.15,.76,.04,.33,'#5a5d62'],[-.38,.96,-.18,.76,.04,.36,'#5a5d62'],
+    [-.32,.05,-.08,.18,.2,.2,c2],[-.08,.05,-.08,.18,.24,.2,col],[.15,.05,-.08,.16,.2,.2,c2],[-.3,.38,-.08,.16,.22,.2,col],[-.08,.38,-.08,.2,.18,.2,c2],[.16,.38,-.08,.15,.24,.2,col],[-.28,.72,-.08,.2,.2,.2,c2],[.02,.72,-.08,.22,.18,.2,col]];
+}
+function v3props(){
+  const T3=V3.T;if(!V3.props){V3.props=new T3.Group();V3.stat.parent.add(V3.props)}
+  let ne=0;for(const c of conts)if(c.empty)ne++;
+  const key=goKey()+'|'+G.seed+'|'+conts.length+'|'+ne+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');
+  if(V3.pkey===key)return;V3.pkey=key;
+  const g=V3.props;for(const o of [...g.children]){g.remove(o);o.geometry.dispose();o.material.dispose()}
+  const boxes=[],glow=[];
+  const put=(parts,ax,az,dim)=>{for(const p of parts){const q={x:ax+p[0],y:p[1],z:az+p[2],w:p[3],h:p[4],d:p[5],c:p[6],dim};(p[7]&&!dim?glow:boxes).push(q)}};
+  for(const c of conts){if(c.car)continue;put(voxCont(c),c.x/T,c.y/T,c.empty)}
+  if(inHome()){for(const id of furnList()){const m=VOXF[id];if(!m)continue;const r=furnRect(id);put(m,(r.x+r.w/2)/T,(r.y+r.h/2)/T)}
+    for(const p of roomProps()){const m=VOXP[p.id];if(!m||p.flat)continue;put(m,HR.x+p.at[0],p.wall?HR.y+.02:HR.y+p.at[1]-.2)}}
+  const mk=(list,mat,shadow)=>{if(!list.length)return;const im=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),mat,list.length),M=new T3.Matrix4(),col=new T3.Color();
+    list.forEach((b,i)=>{M.makeScale(b.w,b.h,b.d);M.setPosition(b.x+b.w/2,b.y+b.h/2,b.z+b.d/2);im.setMatrixAt(i,M);col.set(b.c);if(b.dim)col.multiplyScalar(.45);im.setColorAt(i,col)});
+    im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;im.castShadow=shadow;im.receiveShadow=true;g.add(im)};
+  mk(boxes,new T3.MeshLambertMaterial({color:0xffffff}),true);
+  mk(glow,new T3.MeshBasicMaterial({color:0xffffff,toneMapped:false}),false);
+}
+// 3D: 아직 안 뒤진 것 위 반짝임(2D 층에 그린다)
+function v3contSparkle(){const now=performance.now();for(const c of conts){if(c.car||c.empty||Math.abs(c.x-P.x)>520||Math.abs(c.y-P.y)>420)continue;const h=(VOXC_H[c.type]||VOXC_H[c.look]||1)+.18,q=v3proj(c.x,c.y,h),s=.5+.5*Math.sin(now/300+c.x);ctx.fillStyle=`rgba(255,215,120,${.45+.5*s})`;ctx.beginPath();ctx.arc(q.x,q.y,2.5+s,0,7);ctx.fill()}}
 function render3D(){
   const T3=V3.T,day=G.t<NIGHT,nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area&&G.t<NIGHT-20?.55:.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
   if(V3.cv.style.display==='none')V3.cv.style.display='block';
-  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}
+  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();
   cam.x=P.x;cam.y=P.y;
   // 카메라: 남쪽 위에서 내려다봄
   const tx=P.x/T,tz=P.y/T,dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(inHome()?.62:1),pit=.95,sx=(R()-.5)*shake*.02,sy=(R()-.5)*shake*.02;
@@ -2840,7 +2899,6 @@ function render3D(){
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle='rgba(230,185,76,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.5*(1-k)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r*Math.min(1,k*1.6),0,7);ctx.stroke()}
   drawFinal();drawGoalMark();drawDrop();drawDoors();drawTraps();drawCritters();drawNests();drawGo();
-  for(const c of conts){if(c.car)continue;drawCont(c)}
   drawHomeFurn();
   for(const f of thrown)drawFire(f);
   ctx=mctx;V3.gtex.needsUpdate=true;}
@@ -2864,6 +2922,7 @@ function render3D(){
     else{ctx.fillStyle=f.k==='blood'?`rgba(140,20,18,${a})`:f.col;ctx.globalAlpha=f.k==='blood'?1:a;ctx.fillRect(q.x-2,q.y-2,4,4);ctx.globalAlpha=1}}
   v3signsDraw();
   if(!G.area){const now=performance.now()/1000,et=enterTarget();for(const d of doorList()){const dist=hyp(d.x-P.x,d.y-P.y);if(dist>520)continue;const on=et&&(et.home?d.home:et.b===d.b),q=v3proj(d.x,d.y,1.5+.15*Math.sin(now*3+d.x*.01));if(q.x<-20||q.x>W+20||q.y<-20||q.y>H+20)continue;const r=on?15:11;ctx.globalAlpha=dist<260||on?1:.65;ctx.fillStyle=on?'rgba(107,74,26,.95)':'rgba(30,22,10,.8)';ctx.strokeStyle=d.home?'#ffd76a':'#ffbe5a';ctx.lineWidth=on?2.5:1.5;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();ctx.stroke();ctx.font=`${on?16:12}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(d.home?'★':'🚪',q.x,q.y+1);ctx.textBaseline='alphabetic';ctx.beginPath();ctx.moveTo(q.x-4,q.y+r);ctx.lineTo(q.x+4,q.y+r);ctx.lineTo(q.x,q.y+r+6);ctx.closePath();ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.globalAlpha=1}}
+  v3contSparkle();
   if(RAID&&inHome()){const d=doorTile(),q=v3proj((d.x+.5)*T,(d.y+.5)*T,1.6),k=Math.max(0,RAID.hp/RAID.max),tx=`🚨 습격 ${Math.max(0,Math.ceil(RAID.dur-RAID.t))}초 · 남은 좀비 ${RAID.n-RAID.arr+RAID.q+Z.length}`;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(q.x-42,q.y,84,9);ctx.fillStyle=RAID.broken?'#555':k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(q.x-41,q.y+1,82*k,7);ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(tx,q.x+1,q.y-5);ctx.fillStyle=RAID.broken?'#ff8070':'#ffd0c0';ctx.fillText(RAID.broken?'바리케이드 뚫림! · '+tx:tx,q.x,q.y-6)}
   {const q=v3proj(P.x,P.y,-.15),SX=q.x,SY=q.y+6;if(P.sta<99||P.sneak){const k=P.sta/100;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(SX-16,SY,32,4);ctx.fillStyle=P.tired?'#e0574d':k<.3?'#e6b94c':'#8fd3ff';ctx.fillRect(SX-16,SY,32*k,4);if(P.sneak){ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#cfe8ff';ctx.fillText('살금살금',SX,SY+15)}}}
   if(P.search){const k=P.search.t/(P.search.dur||searchTime()),q=v3proj(P.x,P.y,2.4);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-22,q.y,44,6);ctx.fillStyle='#e6b94c';ctx.fillRect(q.x-22,q.y,44*k,6)}

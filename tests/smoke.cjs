@@ -179,6 +179,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       await p.route('**/three.min.js',r=>r.fulfill({path:three,contentType:'application/javascript'}));
       await p.evaluate(()=>set3D(true));await p.waitForFunction(()=>V3.ready,null,{timeout:15000}).catch(()=>{});await p.waitForTimeout(600);
       const v3=await p.evaluate(()=>{const r={ready:V3.ready&&v3on(),meshes:V3.bmeshes&&V3.bmeshes.length>20};const a=toScreen(P.x,P.y),w=toWorld(a.x,a.y);r.proj=hyp(w.x-P.x,w.y-P.y)<8;return r});
+      Object.assign(v3,await p.evaluate(async()=>{const r={};const n=conts.filter(c=>!c.car).length;await new Promise(res=>setTimeout(res,200));const cnt=()=>V3.props?V3.props.children.reduce((a,m)=>a+m.count,0):0;r.conts=n>0&&cnt()>=n*2;
+        const fx=P.x,fy=P.y;G.furn={workbench:1,sofa:1,bed2:1};enterHome(true);await new Promise(res=>setTimeout(res,400));r.furn=cnt()>=furnList().reduce((a,id)=>a+(VOXF[id]?VOXF[id].length:0),0)&&furnList().every(id=>VOXF[id]);
+        homeOut(true);P.x=fx;P.y=fy;G.furn={};return r}));
       await p.evaluate(()=>set3D(false));await p.waitForTimeout(200);v3.off=await p.evaluate(()=>!v3on()&&$('#cv3').style.display==='none');
       ok(Object.values(v3).every(Boolean),`${vp.w}: 3D 보기 켜고 끄기 ${JSON.stringify(v3)}`);
     }
