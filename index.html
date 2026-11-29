@@ -2876,8 +2876,8 @@ function fail3D(){V3.loading=false;V3.want=false;toast('3D 그림을 불러오�
 function set3D(on){V3.want=on;try{localStorage.setItem('seoul-survivor-view2',on?'3d':'2d')}catch(e){}if(on)load3D();else if(V3.cv)V3.cv.style.display='none';if(V3.cv&&on&&V3.ready)V3.cv.style.display='block'}
 function init3D(){
   const T3=THREE;V3.T=T3;
-  const r=new T3.WebGLRenderer({antialias:false,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=T3.PCFSoftShadowMap;r.outputColorSpace=T3.SRGBColorSpace;
-  const c=r.domElement;c.id='cv3';Object.assign(c.style,{position:'fixed',left:0,top:0,width:'100%',height:'100%',imageRendering:'pixelated',zIndex:0});
+  const r=new T3.WebGLRenderer({antialias:true,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=T3.PCFSoftShadowMap;r.outputColorSpace=T3.SRGBColorSpace;
+  const c=r.domElement;c.id='cv3';Object.assign(c.style,{position:'fixed',left:0,top:0,width:'100%',height:'100%',zIndex:0});
   $('#cv').before(c);V3.cv=c;V3.r=r;
   const sc=new T3.Scene();V3.scene=sc;sc.fog=new T3.Fog(0x9fb2c4,30,70);
   V3.cam=new T3.PerspectiveCamera(30,1,1,200);
@@ -2889,17 +2889,24 @@ function init3D(){
   V3.fire=new T3.PointLight(0xff8a3a,0,9,1.4);sc.add(V3.fire);
   // 바닥: 주인공 둘레 N칸을 2D로 그려 텍스처로
   V3.N=44;V3.S=18;V3.gf=0;V3.gcv=document.createElement('canvas');V3.gcv.width=V3.gcv.height=V3.N*V3.S;V3.gctx=V3.gcv.getContext('2d');
-  V3.gtex=new T3.CanvasTexture(V3.gcv);V3.gtex.magFilter=T3.NearestFilter;V3.gtex.minFilter=T3.NearestFilter;V3.gtex.colorSpace=T3.SRGBColorSpace;
+  V3.gtex=new T3.CanvasTexture(V3.gcv);
+  V3.gtex.magFilter=T3.NearestFilter;
+  V3.gtex.generateMipmaps=r.capabilities.isWebGL2;
+  V3.gtex.minFilter=V3.gtex.generateMipmaps?T3.LinearMipmapLinearFilter:T3.LinearFilter;
+  if(V3.gtex.generateMipmaps)V3.gtex.anisotropy=Math.min(4,r.capabilities.getMaxAnisotropy());
+  V3.gtex.colorSpace=T3.SRGBColorSpace;
   const gm=new T3.Mesh(new T3.PlaneGeometry(V3.N,V3.N),new T3.MeshLambertMaterial({map:V3.gtex}));gm.rotation.x=-Math.PI/2;gm.receiveShadow=true;sc.add(gm);V3.ground=gm;
   V3.stat=new T3.Group();sc.add(V3.stat);
   V3.facade=makeFacadeTextures(T3);
+  V3.roofWeathering=makeRoofTexture(T3);
+  V3.fadedBuilding=new T3.MeshBasicMaterial({color:0x41495f,opacity:.14,transparent:true,depthWrite:false});
   V3.duskLight=new T3.Color(0xf29c86);V3.duskFog=new T3.Color(0x9d7e96);V3.nightFog=new T3.Color();
   V3.roomLight=new T3.PointLight(0xffc998,0,9,1.45);sc.add(V3.roomLight);
   V3.roomLight.position.set(HR.x+4,1.45,HR.y+.9);
   V3.mats=new Map();V3.ready=true;V3.loading=false;resize3D();
   if(!V3.want)c.style.display='none';
 }
-function resize3D(){if(!V3.ready)return;const px=clamp(Math.min(W,H)/248,1.5,2.55);V3.r.setPixelRatio(1);V3.r.setSize(Math.ceil(W/px),Math.ceil(H/px),false);V3.cam.aspect=W/H;V3.cam.updateProjectionMatrix()}
+function resize3D(){if(!V3.ready)return;const px=Math.max(1,Math.min(W,H)/600);V3.r.setPixelRatio(1);V3.r.setSize(Math.ceil(W/px),Math.ceil(H/px),false);V3.cam.aspect=W/H;V3.cam.updateProjectionMatrix()}
 // 4×4 창문마다 다른 유리색·커튼·불빛을 갖는 작은 반복 텍스처.
 function makeFacadeTextures(T3){
   const make=(glass,variant)=>{
@@ -2922,11 +2929,24 @@ function makeFacadeTextures(T3){
     }
     const tex=c=>{
       const t=new T3.CanvasTexture(c);t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(.25,.25);
-      t.magFilter=T3.NearestFilter;t.minFilter=T3.NearestMipmapLinearFilter;t.colorSpace=T3.SRGBColorSpace;return t;
+      t.magFilter=T3.NearestFilter;t.minFilter=T3.LinearMipmapLinearFilter;t.colorSpace=T3.SRGBColorSpace;return t;
     };
     return {surface:tex(sheet),windows:tex(lamps)};
   };
   return {wall:[make(false,0),make(false,1)],glass:[make(true,0),make(true,1)]};
+}
+// 옥상 표면의 마모 자국은 얇은 입체 줄 대신 작은 색 덩어리로 그린다.
+function makeRoofTexture(T3){
+  const c=document.createElement('canvas');c.width=c.height=32;
+  const x=c.getContext('2d');x.fillStyle='#e9e8ed';x.fillRect(0,0,32,32);
+  for(let i=0;i<20;i++){
+    const a=hashF(i,21),b=hashF(i,54);
+    x.fillStyle=i%3===0?'rgba(255,255,255,.16)':'rgba(64,67,90,.06)';
+    x.fillRect(a*32|0,b*32|0,2+(b*3|0),1+(a*3|0));
+  }
+  const t=new T3.CanvasTexture(c);t.wrapS=t.wrapT=T3.RepeatWrapping;
+  t.colorSpace=T3.SRGBColorSpace;t.magFilter=T3.NearestFilter;t.minFilter=T3.LinearMipmapLinearFilter;
+  return t;
 }
 // 상자 UV를 칸 단위로 늘려 창문 무늬가 반복되게
 function v3box(w,h,d){const g=new V3.T.BoxGeometry(w,h,d),uv=g.attributes.uv;
@@ -2994,7 +3014,7 @@ function v3merge(list){const T3=V3.T,n=list.length,pos=new Float32Array(n*72),no
 function v3building(b,add,roof,roofG){
   const T3=V3.T,h1=hashF(b.x,b.y),h2=hashF(b.y*3,b.x*5),K=b.home?'home':b.lm&&b.kind==='cinema'?'cinema':b.kind||'shop';
   const W0=b.w-.1,D0=b.h-.1,cx=b.x+b.w/2,cz=b.y+b.h/2,front=b.y+b.h-.05,kids=[];
-  const RC=['#4a4e52','#3d5a46','#5d6672','#7a5c4a','#8d8b82','#4f6a5a','#6a5a6e'],rcol=RC[hashF(b.x*13,b.y*7)*RC.length|0];roof=v3mat('rf'+rcol,()=>lam({color:rcol}));if(K==='villa'||K==='home')roofG=v3mat('rf#3f6a4e',()=>lam({color:'#3f6a4e'}));
+  const RC=['#4a4e52','#3d5a46','#5d6672','#7a5c4a','#8d8b82','#4f6a5a','#6a5a6e'],rcol=RC[hashF(b.x*13,b.y*7)*RC.length|0];roof=v3mat('rf'+rcol,()=>lam({color:rcol,map:V3.roofWeathering}));if(K==='villa'||K==='home')roofG=v3mat('rf#3f6a4e',()=>lam({color:'#3f6a4e',map:V3.roofWeathering}));
   const variant=h2>.5?1:0;
   const wallM=(key,family,col)=>v3mat(key+col+variant,()=>{
     const {surface,windows}=V3.facade[family][variant],m=lam({map:surface,color:col});
@@ -3053,14 +3073,9 @@ function v3building(b,add,roof,roofG){
   {const D=[],N=[],bx=(x,y,z,w,h,d,c)=>D.push([x,y,z,w,h,d,c]),nx=(x,y,z,w,h,d,c)=>N.push([x,y,z,w,h,d,c]);
    const NEONC=['#d98294','#77b5bd','#ddb789','#9ab6a0','#d69979','#9a8bbd','#c5cbd6'],pk=(s,a)=>a[hashF(b.x*s+3,b.y*s+7)*a.length|0];
    const freeL=!solid[(b.y+b.h-1)*MW+b.x-1],freeR=!solid[(b.y+b.h-1)*MW+b.x+b.w],xl=b.x+.05,xr=b.x+b.w-.05,dx=b.door?b.door.x+.5:cx;
-   if(K!=='cinema'){
-     const seam='#686176',edge='#30394e';
-     for(let j=0;j<3;j++)bx(cx,Hh+.026,cz-D0*.27+j*D0*.27,W0*.82,.029,.018,seam);
-     bx(cx-W0*.22,Hh+.027,cz,.026,.028,D0*.82,edge);
-     if(K==='shop'||K==='villa'||K==='home'){
-       bx(cx+W0*.16,Hh+.045,cz-D0*.18,W0*.31,.032,D0*.21,'#5b5965');
-       bx(xl+.16,Hh+.065,cz,.17,.12,D0*.78,'#535363');
-     }
+   if(K==='shop'||K==='villa'||K==='home'){
+     bx(cx+W0*.16,Hh+.045,cz-D0*.18,W0*.31,.032,D0*.21,'#5b5965');
+     bx(xl+.16,Hh+.065,cz,.17,.12,D0*.78,'#535363');
    }
    if((K==='alley'||K==='shop'||K==='home')&&(h1<.36||K==='home')){
      const warm=K==='home'||h2<.62,post=warm?'#e4b288':'#8cbac0';
@@ -3504,7 +3519,7 @@ function render3D(){
   ctx=mctx;V3.gtex.needsUpdate=true;}
   // 앞을 가리는 건물은 반투명
   for(const m of V3.bmeshes){const b=m.userData.b,front=b.y+b.h>tz&&b.y<tz+m.userData.Hh*.9&&b.x<tx+1.5&&b.x+b.w>tx-1.5&&b.y>tz-1;
-    if(front!==!!m.userData.faded){m.userData.faded=front;for(const k of m.userData.kids)k.visible=!front;m.castShadow=!front;m.material=front?m.userData.mat.map(q=>v3mat('fade'+q.uuid,()=>{const c=q.clone();c.transparent=true;c.opacity=.28;c.depthWrite=false;return c})):m.userData.mat}}
+    if(front!==!!m.userData.faded){m.userData.faded=front;for(const k of m.userData.kids)k.visible=!front;m.castShadow=!front;m.material=front?V3.fadedBuilding:m.userData.mat}}
   // 세운 그림
   const ents=[[4,P]];if(ALLY)ents.push([7,ALLY]);for(const n of NPCS)ents.push([8,n]);if(wanderHere())ents.push([12,WANDER]);{const h=haneul();if(h)ents.push([12,h])}for(const c of HOMECREW)ents.push([7,c]);for(const z of Z)if(Math.abs(z.x/T-tx)<20&&Math.abs(z.y/T-tz)<16)ents.push([3,z]);
   {const tn=performance.now();const cdt=Math.min(.1,(tn-(V3.cT||tn))/1000);V3.cT=tn;V3.cEnts=ents;v3characters(P.fadeA!=null&&P.fadeA<.2?ents.filter(e=>e[1]!==P):ents,cdt,nk)}
@@ -3699,14 +3714,16 @@ function drawWeatherVeil(nk,wet,inside){
 function drawRain(perspective=false){
   if(G.area||ZONES[G.zone].dark||!raining())return;
   const time=ANIM_ON?performance.now()/1000:0;
-  const count=clamp(Math.round(W*H/4800),58,180);
+  const count=perspective?clamp(Math.round(W*H/7600),40,105):clamp(Math.round(W*H/4800),58,180);
   for(let layer=0;layer<2;layer++){
-    ctx.strokeStyle=layer===0?'rgba(180,204,229,.16)':'rgba(198,202,228,.26)';
+    ctx.strokeStyle=perspective
+      ?(layer===0?'rgba(180,204,229,.085)':'rgba(198,202,228,.15)')
+      :(layer===0?'rgba(180,204,229,.16)':'rgba(198,202,228,.26)');
     ctx.lineWidth=layer===0?1:1.3;ctx.beginPath();
     for(let i=layer;i<count;i+=2){
       const h=hash(i,7),x=((h*W*1.3-time*(45+h*30))%(W*1.3)+W*1.3)%(W*1.3)-W*.15;
       const y=(hash(i,3)*H+time*(310+h*240))%(H+40)-20;
-      const len=(perspective?6+y/H*8:9)+layer*6;
+      const len=perspective?4+clamp(y/H,0,1)*5+layer*4:9+layer*6;
       ctx.moveTo(Math.round(x),Math.round(y));ctx.lineTo(Math.round(x-len*.22),Math.round(y+len));
     }
     ctx.stroke();
