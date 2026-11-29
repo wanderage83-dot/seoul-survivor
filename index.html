@@ -166,7 +166,7 @@ body:not(.ingame) #hud,body:not(.ingame) #btns,body:not(.ingame) #joyzone,body:n
       <span>💧 갈증</span><div class="bar"><i id="bWater" style="background:#5aa7e0"></i></div><b id="nWater"></b>
       <span>☣ 감염</span><div class="bar"><i id="bInf" style="background:#9be05a"></i></div><b id="nInf"></b>
     </div>
-    <div id="info"><div id="clock"></div><div id="bagn"></div><canvas id="mini" title="전체 지도"></canvas><div class="ib"><button id="zoombtn" title="화면 확대: 누를 때마다 1배 → 2배 → 3배 → 1배">🔍1×</button><button id="mapbtn">🗺 지도</button><button id="pausebtn">Ⅱ</button></div></div>
+    <div id="info"><div id="clock"></div><div id="bagn"></div><canvas id="mini" title="전체 지도"></canvas><div class="ib"><button id="zoombtn" title="화면 확대: 누를 때마다 1배 → 1.5배 → 2배 → 1배">🔍1×</button><button id="mapbtn">🗺 지도</button><button id="pausebtn">Ⅱ</button></div></div>
   </div>
   <div id="hotbar"></div>
   <div id="goal"></div>
@@ -2712,9 +2712,10 @@ function pixelBlit(){
 }
 const dk=document.createElement('canvas'),dctx=dk.getContext('2d');
 let W,H,DPR,zoom,cam={x:0,y:0};
-var ZL=(()=>{try{return +localStorage.getItem('seoul-survivor-zoom')||1}catch(e){return 1}})();if(![1,2,3].includes(ZL))ZL=1;
+var ZL=(()=>{try{return +localStorage.getItem('seoul-survivor-zoom')||1}catch(e){return 1}})();if(![1,1.5,2].includes(ZL))ZL=1;
+const ZLS=[1,1.5,2];
 function zoomLabel(){const b=$('#zoombtn');if(b)b.textContent='🔍'+ZL+'×';const z=$('#bZoom');if(z)z.innerHTML=`<span>🔍</span>${ZL}×`}
-function zoomCycle(){ZL=ZL>=3?1:ZL+1;try{localStorage.setItem('seoul-survivor-zoom',ZL)}catch(e){}resize();zoomLabel();toast(ZL===1?'원래 크기':`${ZL}배 확대`,'','zoom')}
+function zoomCycle(){ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem('seoul-survivor-zoom',ZL)}catch(e){}resize();zoomLabel();toast(ZL===1?'원래 크기':`${ZL}배 확대`,'','zoom')}
 function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;dk.width=cv.width;dk.height=cv.height;zoom=clamp(Math.min(W,H)/(T*11),.8,1.7)*ZL;if(typeof V3!=='undefined'&&V3)resize3D()}
 addEventListener('resize',resize);resize();zoomLabel();
 function toWorld(sx,sy){if(v3on())return v3world(sx,sy);return{x:(sx-W/2)/zoom+cam.x,y:(sy-H/2)/zoom+cam.y}}
