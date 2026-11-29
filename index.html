@@ -115,6 +115,12 @@ body.touch #btns{display:grid;position:fixed;right:14px;bottom:calc(18px + env(s
 .dots{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.dots i{width:8px;height:8px;border-radius:50%;background:#444;cursor:pointer}.dots i.on{background:var(--accent)}
 #fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
 #goal{pointer-events:auto;align-self:flex-start;max-width:min(330px,92vw);background:rgba(8,8,12,.84);border:1px solid var(--line);border-radius:9px;padding:5px 9px;font-size:11px;line-height:1.55;cursor:pointer}
+#lcol{display:flex;flex-direction:column;gap:5px;align-items:flex-start;flex:1 1 auto;min-width:0}
+#lcol #goal{max-width:min(330px,100%)}
+.sleephint{align-self:center;color:var(--dim);font-size:11px;white-space:nowrap}
+@media (max-width:600px){#goal{font-size:10px;padding:4px 7px;line-height:1.4;background:rgba(8,8,12,.72)}#goal .gh{font-size:11px}
+ #goal:not(.open) .tk,#goal:not(.open) .cur{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #goal:not(.open) .td,#goal:not(.open) .tk+.tk{display:none}}
 #goal .tk{color:#ffd98a;font-weight:700;margin-bottom:3px;padding-bottom:3px;border-bottom:1px solid rgba(255,217,138,.25)}
 #goal .gh{font-weight:700;color:var(--accent);font-size:12px}#goal .gh small{color:var(--dim);font-weight:400}
 #goal .done{color:#7d9a74;text-decoration:line-through}#goal .cur{color:#fff}#goal div:not(.gh):not(.cur):not(.done){color:var(--dim)}#goal .td{color:#ffd79a;margin-top:2px}#goal .sv{color:#9fd7ff}
@@ -182,6 +188,7 @@ body:not(.ingame) #hud,body:not(.ingame) #btns,body:not(.ingame) #joyzone,body:n
 <div id="screen"></div>
 <script>
 'use strict';
+{const b=document.getElementById('bars'),g=document.getElementById('goal');if(b&&g){const lc=document.createElement('div');lc.id='lcol';b.parentNode.insertBefore(lc,b);lc.append(b,g)}}
 /* ───────── 기본 상수 ───────── */
 const T=32,MW=84,MH=100,DAY=240,NIGHT=150,BAG_CAP=18;
 let HOME_TILE={x:0,y:0};
@@ -2285,7 +2292,7 @@ function renderBase(){
     const ids=['can','ramen','veg','water','bandage','anti','fire','battery',...Object.keys(G.stash).filter(k=>G.stash[k]&&(WEAP[k]||GEAR[k]||ITEMS[k].food||ITEMS[k].water||ITEMS[k].hp||ITEMS[k].inf||ITEMS[k].tool||k==='butane'))].filter((v,i,a)=>a.indexOf(v)===i);
     body=`<div class="mats">가방 <b>${kg(bagWeight())}/${capKg()}kg</b> · 거점에 들어오면 가방은 자동으로 비워진다 <button class="btn" style="flex:0;padding:2px 8px;font-size:12px" onclick="openInv(true)">🎒 가방·장비</button></div><div class="list">${ids.map(id=>`<div class="it"><div class="nm">${ITEMS[id].ic} ${ITEMS[id].n}<small>창고 ${G.stash[id]||0}</small></div><button ${P.bag[id]?'':'disabled'} onclick="pack('${id}',-1)">−</button><span class="cnt">${P.bag[id]||0}</span><button ${G.stash[id]&&bagCount()<bagCap()?'':'disabled'} onclick="pack('${id}',1)">+</button></div>`).join('')}</div>`;
   }
-  m.innerHTML=`<div class="win"><div class="whead"><div><h2>옥상 거점 · 청운 오피스텔</h2><small>${G.day}일차 · ${clockText()} · 처치 ${G.kills} · 💾 자동 저장됨</small></div></div><div class="tabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot"><button onclick="leaveBase()">${inHome()?'닫기 · 방으로':'밖으로 나가기'}</button><button class="pri" onclick="homeSleep()">잠자기 → ${G.day+1}일차</button></div></div>`;
+  m.innerHTML=`<div class="win"><div class="whead"><div><h2>옥상 거점 · 청운 오피스텔</h2><small>${G.day}일차 · ${clockText()} · 처치 ${G.kills} · 💾 자동 저장됨</small></div></div><div class="tabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot">${inHome()?`<button class="pri" onclick="leaveBase()">닫기 · 방으로</button><small class="sleephint">🛏 잠은 침낭에서</small>`:`<button onclick="leaveBase()">밖으로 나가기</button><button class="pri" onclick="homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;
   m.classList.add('on');
 }
 /* 제작: 거점은 창고(+거점 화덕: 부탄가스나 나무판을 땐다), 길에서는 가방(+휴대용 버너와 부탄가스, 소리 남).
@@ -2573,7 +2580,7 @@ function goalHud(){
   const el=$('#goal');if(!el||!G)return;const st=goalSteps(),cur=st.find(x=>!x.d)||st[st.length-1],found=SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length;
   const tk=G.task!=null&&G.task<TASKS.length?`<div class="tk">📋 첫날 할 일 ${G.task}/${TASKS.length} · ${TASKS[G.task].t}</div>`:'';
   const h=tk+evHud()+`<div class="gh">🎯 목표 <small>${GOALOPEN?'▲':'▼'}</small></div>`+(GOALOPEN?st.map(x=>`<div class="${x.d?'done':x===cur?'cur':''}">${x.d?'✔':x===cur?'▶':'·'} ${x.t}</div>`).join(''):`<div class="cur">▶ ${cur.t}</div>`)+`<div class="td">${goalToday()}</div>`+(GOALOPEN?`<div class="sv">👥 생존자 ${found}/5 구출 (선택)</div>`:'');
-  if(el._h!==h){el.innerHTML=h;el._h=h}
+  if(el._h!==h){el.innerHTML=h;el._h=h}el.classList.toggle('open',!!GOALOPEN);
 }
 function hud(){
   enterBtnTick();
