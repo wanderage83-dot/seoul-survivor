@@ -205,6 +205,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();r.out=!inHome()&&!G.area&&!hitsSolid(P.x,P.y,P.r);
       return r});
      ok(Object.values(hm).every(Boolean),`${vp.w}: 거점 방·작업대·가구·침대 ${JSON.stringify(hm)}`)}
+    ok(await p.evaluate(()=>{const all=Object.keys(FART).every(id=>{const c=furnArt(id);return c&&c.width>4&&c.height>4});G.stash.water=0;const a=roomProps().some(p=>p.id==='jugs');G.stash.water=5;const b=roomProps().some(p=>p.id==='jugs');return all&&!a&&b}),`${vp.w}: 가구·소품 도트 그림, 창고에 따라 보이는 소품`);
     // 지도 연결성: 거점에서 모든 뒤질 것까지 갈 수 있다
     ok(await p.evaluate(()=>{const D=bfs((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T);return conts.every(c=>{const tx=c.x/T|0,ty=c.y/T|0;if(c.car){for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[2,0],[0,2],[-1,1],[1,-1]])if(D[(c.car.y+j)*MW+c.car.x+i]>=0)return true;return false}return D[ty*MW+tx]>=0})}),`${vp.w}: 모든 뒤질 것에 갈 수 있다`);
     // 걷기

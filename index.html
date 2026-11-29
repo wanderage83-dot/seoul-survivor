@@ -1503,6 +1503,51 @@ function spawnDogs(){
 }
 const nearWater=()=>{if(G.area)return false;const cx=P.x/T|0,cy=P.y/T|0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(tile[(cy+j)*MW+cx+i]===11)return true;return false};
 
+/* ───────── 가구·소품 도트 그림(코드로 그림) ─────────
+   작은 캔버스(1칸 = 16점)에 점·사각형으로 그리고 자동으로 1점 외곽선을 둘러 도트 그림을 만든다. 화면엔 2배로 그린다.
+   FART[id]={w,h,draw(r)}: r(x,y,w,h,색). furnArt(id)가 캔버스를 만들어 둔다. 3D에서는 같은 그림을 세운 판으로 쓴다. */
+const FART={
+  bed:{w:32,h:12,draw:r=>{r(1,2,30,8,'#3e5a86');r(1,2,8,8,'#d8cfb8');r(2,3,6,2,'#efe6d0');for(let x=11;x<30;x+=5)r(x,3,1,6,'#2f4870');r(9,2,22,1,'#5a76a2');r(1,9,30,1,'#2a3e60')}},
+  bed2:{w:32,h:28,draw:r=>{r(0,0,32,6,'#6a4a30');r(1,1,30,1,'#8a643f');r(0,6,32,20,'#d9d4c6');r(2,7,12,6,'#f2eee4');r(17,7,12,6,'#f2eee4');r(0,14,32,12,'#5f7fae');for(let x=2;x<32;x+=6)r(x,14,2,12,'#7a98c6');r(0,26,32,2,'#4a3422');r(1,26,2,2,'#2e2014');r(29,26,2,2,'#2e2014')}},
+  box:{w:28,h:18,draw:r=>{r(0,2,28,16,'#9a7146');r(0,2,28,3,'#b88a58');for(let y=6;y<18;y+=4)r(0,y,28,1,'#6e4e2e');r(2,6,2,12,'#7a5634');r(24,6,2,12,'#7a5634');r(11,8,6,4,'#c9b9a0');r(12,9,4,2,'#8a7a60')}},
+  firepit:{w:14,h:18,draw:r=>{r(1,6,12,12,'#5a5f66');r(1,6,12,2,'#7c828a');r(1,11,12,1,'#3e4248');r(1,15,12,1,'#3e4248');r(3,2,8,4,'#2a2a2e');r(4,1,2,2,'#ff9a3a');r(7,0,2,3,'#ffd060');r(9,2,2,2,'#ff7a2a')}},
+  workbench:{w:44,h:22,draw:r=>{r(0,4,44,5,'#9a6e40');r(0,4,44,1,'#c0905a');r(2,9,3,13,'#6e4a28');r(39,9,3,13,'#6e4a28');r(2,16,40,2,'#7a5430');r(4,1,6,3,'#7a7e86');r(5,0,4,1,'#9aa0a8');r(14,2,10,2,'#c9cdd2');r(14,1,2,1,'#5a3a20');r(28,1,2,3,'#5a3a20');r(27,0,4,2,'#8a8e96');r(34,2,6,2,'#d0b040');r(6,18,10,3,'#5a5f66');r(28,18,8,3,'#8a6a3a')}},
+  stove:{w:28,h:22,draw:r=>{r(0,5,28,17,'#d8dcdf');r(0,5,28,4,'#2a2c30');r(4,6,6,2,'#55595e');r(17,6,6,2,'#55595e');r(3,12,22,7,'#b9bec3');r(4,13,20,5,'#3a3e44');r(24,10,2,2,'#c03030');r(17,0,8,5,'#8a8e96');r(16,1,10,1,'#6a6e76');r(19,0,4,1,'#5a5e66')}},
+  shelf:{w:28,h:30,draw:r=>{r(0,0,28,30,'#7a5636');r(2,2,24,26,'#4a3420');for(const y of [9,18,27])r(1,y,26,2,'#9a7046');[[3,4,'#c8b040'],[8,4,'#c04a3a'],[13,5,'#4a8ac0'],[19,4,'#c8b040'],[3,13,'#6aa050'],[9,13,'#e0e0e0'],[15,14,'#c04a3a'],[21,13,'#4a8ac0'],[4,22,'#d0a070'],[12,21,'#e0e0e0'],[19,22,'#6aa050']].forEach(([x,y,c])=>{r(x,y,4,5,c);r(x,y,4,1,'rgba(255,255,255,.4)')})}},
+  sofa:{w:44,h:20,draw:r=>{r(0,2,44,10,'#8a3a3a');r(0,10,44,7,'#a84a48');r(0,2,5,15,'#7a3030');r(39,2,5,15,'#7a3030');r(6,9,15,6,'#b85a56');r(23,9,15,6,'#b85a56');r(6,9,15,1,'#d07a72');r(23,9,15,1,'#d07a72');r(2,17,3,3,'#3a2a20');r(39,17,3,3,'#3a2a20');r(28,4,8,5,'#d8c070')}},
+  lamp:{w:12,h:30,draw:r=>{r(1,0,10,8,'#f0e0a0');r(2,1,8,6,'#fff4c8');r(5,8,2,19,'#3a3e44');r(2,27,8,3,'#2a2c30')}},
+  radio:{w:16,h:18,draw:r=>{r(0,8,16,10,'#6a5a40');r(0,8,16,1,'#8a7656');r(2,1,1,8,'#2a2a2a');r(1,10,14,6,'#3a4a3a');r(2,11,6,4,'#1a1f1a');r(10,11,4,4,'#2a2a2a');r(11,12,2,2,'#7ad08a');r(3,12,4,1,'#5a6a5a');r(3,14,4,1,'#5a6a5a')}},
+  // 소품
+  rug:{w:48,h:26,flat:1,draw:r=>{r(0,0,48,26,'#7a3a40');r(2,2,44,22,'#a85860');r(5,5,38,16,'#7a3a40');r(8,8,32,10,'#c8a060');r(12,11,24,4,'#7a3a40')}},
+  plant:{w:14,h:22,draw:r=>{r(3,14,8,8,'#a0603a');r(3,14,8,2,'#c07a4a');r(6,4,2,10,'#3a6a2a');r(1,3,6,5,'#4a8a3a');r(7,0,6,6,'#5a9a4a');r(2,9,5,4,'#3a7a30');r(8,7,5,4,'#4a8a3a')}},
+  jugs:{w:22,h:18,draw:r=>{for(const x of [0,8,15]){r(x,4,7,14,'#9ac8e8');r(x+2,1,3,3,'#3a7ab0');r(x,4,7,2,'#c8e4f4');r(x+1,9,5,5,'#6aa8d8')}}},
+  cans:{w:18,h:12,draw:r=>{[[0,4],[6,4],[12,4],[3,0],[9,0]].forEach(([x,y])=>{r(x,y,6,8,'#b8bcc2');r(x,y+2,6,3,['#c04a3a','#c8a040','#4a8ac0'][(x+y)%3]);r(x,y,6,1,'#e0e4e8')})}},
+  lumber:{w:28,h:12,draw:r=>{for(let y=0;y<10;y+=3)r(0+y,y,26-y,3,y%2?'#b08050':'#9a6a40');r(0,9,28,3,'#8a5a30')}},
+  medbox:{w:16,h:12,draw:r=>{r(0,0,16,12,'#e8e8e8');r(0,0,16,2,'#c8c8c8');r(6,3,4,7,'#d03030');r(4,5,8,3,'#d03030')}},
+  poster:{w:18,h:22,wall:1,draw:r=>{r(0,0,18,22,'#d8cfa8');r(2,2,14,10,'#3a5a7a');r(4,4,6,6,'#d0a040');r(2,14,14,2,'#7a3a30');r(2,17,10,1,'#5a5040');r(2,19,12,1,'#5a5040')}},
+  chair:{w:14,h:20,draw:r=>{r(1,0,12,9,'#8a6038');r(2,1,10,7,'#a87848');r(0,9,14,4,'#9a6a40');r(1,13,2,7,'#6a4628');r(11,13,2,7,'#6a4628')}},
+  trash:{w:12,h:14,draw:r=>{r(1,2,10,12,'#4a6a4a');r(0,1,12,2,'#5a7a5a');r(3,5,1,7,'#3a5a3a');r(6,5,1,7,'#3a5a3a');r(8,5,1,7,'#3a5a3a');r(4,0,4,1,'#3a5a3a')}}
+};
+const FCV={};
+function furnArt(id){
+  if(FCV[id])return FCV[id];const A=FART[id];if(!A)return null;const c=document.createElement('canvas');c.width=A.w+2;c.height=A.h+2;const x=c.getContext('2d');
+  A.draw((a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a+1,b+1,w,h)});
+  // 외곽선: 비어 있는 점 중 옆에 그림이 있으면 어두운 선
+  if(!A.flat){const d=x.getImageData(0,0,c.width,c.height),o=x.createImageData(c.width,c.height),W=c.width,H=c.height,a=(i,j)=>i>=0&&j>=0&&i<W&&j<H&&d.data[(j*W+i)*4+3]>20;
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=(j*W+i)*4;if(a(i,j)){for(let q=0;q<4;q++)o.data[k+q]=d.data[k+q]}else if(a(i-1,j)||a(i+1,j)||a(i,j-1)||a(i,j+1)){o.data[k]=24;o.data[k+1]=22;o.data[k+2]=30;o.data[k+3]=255}}
+    x.putImageData(o,0,0)}
+  return FCV[id]=c;
+}
+// 그림을 바닥 기준(발밑 y)으로 2배 크기로
+function drawFArt(id,cx,by,S=2){const c=furnArt(id);if(!c)return;ctx.imageSmoothingEnabled=false;ctx.drawImage(c,Math.round(cx-c.width*S/2),Math.round(by-c.height*S),c.width*S,c.height*S)}
+// 방 소품: 늘 있는 장식 + 창고에 있는 만큼 보이는 것
+const ROOM_PROPS=[
+  {id:'rug',at:[6.2,3.4],flat:1},{id:'plant',at:[14.4,1.2]},{id:'poster',at:[4.5,-.6],wall:1},{id:'chair',at:[4.6,5.2],need:()=>hasF('workbench')},{id:'trash',at:[.6,7.6]},
+  {id:'jugs',at:[13.6,7.4],need:()=>(G.stash.water||0)>=3},{id:'cans',at:[12,7.5],need:()=>((G.stash.can||0)+(G.stash.ramen||0)+(G.stash.spam||0))>=4},
+  {id:'lumber',at:[2.2,7.5],need:()=>(G.stash.wood||0)>=5},{id:'medbox',at:[8.6,-.5],wall:1,need:()=>((G.stash.bandage||0)+(G.stash.anti||0))>=2}
+];
+const roomProps=()=>ROOM_PROPS.filter(p=>!p.need||p.need());
+
 /* ───────── 거점 방(걸어 다니는 옥탑방) ─────────
    청운 오피스텔 문을 누르면 옥탑방으로 들어간다(가방은 창고에 자동으로). 방 안을 걸어 다니며 가구를 눌러 쓴다.
    처음엔 침낭(잠)·창고 상자(창고·상태)·간이 화로(손질·요리)만 있다. 가구는 제작 「🪑 가구」에서 만들면 정해진 자리에 놓인다.
@@ -1569,13 +1614,21 @@ function useFurn(id){
   openBase();G.tab=u==='cook'||u==='craft'?'craft':u==='ally'?'ally':u==='pack'?'pack':'stat';if(u==='cook')G.ccat='food';if(u==='craft')G.ccat=G.ccat==='food'||G.ccat==='prep'||!G.ccat?'tool':G.ccat;renderBase();
 }
 function drawHomeFurn(){
-  if(!inHome())return;const nk=G.t>NIGHT;
-  for(const id of furnList()){const f=FURN[id],r=furnRect(id),x=r.x+3,y=r.y+3,w=r.w-6,h=r.h-6;
-    ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x+3,y+5,w,h);ctx.fillStyle=f.col;ctx.fillRect(x,y-6,w,h+6);ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(x,y-6,w,4);
-    if(id==='firepit'||id==='stove'){const g=.5+.5*Math.sin(performance.now()/120);ctx.fillStyle=`rgba(255,${140+g*60|0},60,.85)`;ctx.beginPath();ctx.arc(x+w/2,y+h/2-4,5+g*2,0,7);ctx.fill()}
-    if(id==='lamp'){const g=ctx.createRadialGradient(x+w/2,y,2,x+w/2,y,90);g.addColorStop(0,'rgba(255,240,180,.35)');g.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x+w/2,y,90,0,7);ctx.fill()}
-    ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText(f.ic,x+w/2,y+h/2+2);
-    ctx.font='bold 10px sans-serif';ctx.fillStyle='#e8dcc0';ctx.fillText(f.n,x+w/2,y+h+12)}
+  if(!inHome())return;
+  for(const p of roomProps())if(p.flat)drawFArt(p.id,(HR.x+p.at[0])*T,(HR.y+p.at[1])*T+26,2);
+  for(const id of furnList()){const f=FURN[id],r=furnRect(id);
+    if(id==='lamp'){const g=ctx.createRadialGradient(r.x+r.w/2,r.y,2,r.x+r.w/2,r.y,110);g.addColorStop(0,'rgba(255,240,180,.35)');g.addColorStop(1,'rgba(255,240,180,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(r.x+r.w/2,r.y,110,0,7);ctx.fill()}
+    ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillText(f.n,r.x+r.w/2+1,r.y+r.h+11);ctx.fillStyle='#e8dcc0';ctx.fillText(f.n,r.x+r.w/2,r.y+r.h+10)}
+}
+// 깊이 정렬할 가구·소품 목록: {id(그림),x(가운데),y(발밑)}
+function homeObjs(){
+  const o=[];for(const id of furnList()){const r=furnRect(id);o.push({id,x:r.x+r.w/2,y:r.y+r.h,f:1})}
+  for(const p of roomProps())if(!p.flat)o.push({id:p.id,x:(HR.x+p.at[0])*T,y:(HR.y+p.at[1])*T+(p.wall?2:0),wall:p.wall});
+  return o;
+}
+function drawHomeObj(o){
+  if(o.wall)drawFArt(o.id,o.x,HR.y*T-3,1.25);else drawFArt(o.id,o.x,o.y+2);
+  if(o.id==='firepit'||o.id==='stove'){const g=.5+.5*Math.sin(performance.now()/110+o.x);ctx.fillStyle=`rgba(255,${150+g*70|0},60,${.55+.3*g})`;ctx.beginPath();ctx.arc(o.x+(o.id==='stove'?-11:0),o.y-(o.id==='stove'?34:30),3+g*2,0,7);ctx.fill()}
 }
 let HOMECREW=[];
 function homeCrew(){HOMECREW=crew().map((id,i)=>({id,x:(HR.x+4+i*2.2)*T,y:(HR.y+3.5)*T,fx:0,fy:1,ph:0,hp:SURV[id].hp||1}))}
@@ -2307,7 +2360,9 @@ function build3D(){
     const tr=add(new T3.Mesh(new T3.CylinderGeometry(.09,.12,.9,5),trunkM));tr.position.set(x,.45,z);
     const cn=add(new T3.Mesh(new T3.IcosahedronGeometry(.75*s,0),leaf[G.zone==='gangnam'&&hashF(t.x,t.y)<.35?1:hashF(t.y,t.x)<.5?0:2]));cn.position.set(x,1.35*s,z);cn.rotation.y=hashF(t.x,t.y)*6}
   // 거점 방 가구
-  if(inHome())for(const id of furnList()){const f=FURN[id],a=f.at,hh=id==='bed'||id==='bed2'?.35:id==='lamp'?1.4:id==='box'||id==='firepit'?.6:.9;const m=add(new T3.Mesh(new T3.BoxGeometry(a[2]-.15,hh,a[3]-.15),v3mat('fu'+f.col,()=>lam({color:f.col}))));m.position.set(HR.x+a[0]+a[2]/2,hh/2,HR.y+a[1]+a[3]/2)}
+  if(inHome())for(const h of homeObjs()){const c=furnArt(h.id);if(!c)continue;const t=new T3.CanvasTexture(c);t.magFilter=T3.NearestFilter;t.minFilter=T3.NearestFilter;t.colorSpace=T3.SRGBColorSpace;t.userData.own=1;
+    const w=c.width*2/T*.8,hh=c.height*2/T*.8*1.25,ge=new T3.PlaneGeometry(w,hh);ge.translate(0,hh/2,0);const m=new T3.Mesh(ge,new T3.MeshLambertMaterial({map:t,transparent:true,alphaTest:.1,side:T3.DoubleSide}));
+    m.position.set(h.x/T,h.wall?.45:0,h.wall?HR.y+.03:h.y/T-.05);m.renderOrder=1;g.add(m)}
   // 지하철 출구
   for(const e of exits){const m=add(new T3.Mesh(new T3.BoxGeometry(.9,1.4,2),v3mat('exit',()=>lam({color:0x4a5056}))));m.position.set(e.x+.5,.7,e.y+1);
     const t=v3sign(e.n+'번 출구',e.st.col);t.userData.own=1;const sg=new T3.Mesh(new T3.PlaneGeometry(.9,.3),new T3.MeshBasicMaterial({map:t,toneMapped:false}));sg.position.set(e.x+.5,1.55,e.y+2.01);g.add(sg)}
@@ -2400,7 +2455,7 @@ function v3sprite(i){let s=V3.sprites[i];if(s)return s;const c=document.createEl
 function render3D(){
   const T3=V3.T,day=G.t<NIGHT,nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area&&G.t<NIGHT-20?.55:.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
   if(V3.cv.style.display==='none')V3.cv.style.display='block';
-  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(','):'');if(V3.key!==key){V3.key=key;build3D()}
+  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}
   cam.x=P.x;cam.y=P.y;
   // 카메라: 남쪽 위에서 내려다봄
   const tx=P.x/T,tz=P.y/T,dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(inHome()?.62:1),pit=.95,sx=(R()-.5)*shake*.02,sy=(R()-.5)*shake*.02;
@@ -2499,6 +2554,7 @@ function render0(){
   if(ALLY)objs.push([ALLY.y,7,ALLY]);
   for(const n of NPCS)objs.push([n.y,8,n]);
   for(const c of HOMECREW)objs.push([c.y,7,c]);
+  if(inHome())for(const h of homeObjs())objs.push([h.y,11,h]);
   for(const f of thrown)objs.push([f.y,5,f]);
   objs.sort((a,b)=>a[0]-b[0]);
   const NO=VLOOK!=='basic',late=[];
@@ -2564,7 +2620,7 @@ function drawShafts(tx0,tx1){
     ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.fill();ctx.globalCompositeOperation='source-over';
   }
 }
-function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===9)drawProp(o.k,o.x,o.y);else drawFire(o)}
+function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else drawFire(o)}
 /* ───────── 화면 분위기: 무채색 + 네온 (?look=noir, &rain=1) ─────────
    1차로 땅·건물·차·나무를 그린 뒤 화면 전체 채도를 빼고, 2차로 간판·피·아이템 반짝임·사람/좀비만 원래 색으로 다시 그린다.
    밤에는 살아 있는 간판이 어둠을 뚫고 빛나며 바닥에 번진다(NEON). 일부 간판은 꺼져 있거나 깜박인다. */
