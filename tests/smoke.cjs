@@ -23,7 +23,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(help).every(Boolean),`${vp.w}: 첫 시작에 게임 방법 ${JSON.stringify(help)}`);
     ok(await p.evaluate(()=>G&&G.state==='field'&&Z.length>0),`${vp.w}: 게임 시작·좀비 생성`);
     const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('지하에 내려가기'),today:t.includes('해 지기까지')};
-      G.seenSub=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;
+      G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;
       G.t=NIGHT+5;hud();o.night=$('#goal').textContent.includes('잠자기');G.t=10;
       const open=GOALOPEN;g.click();o.toggle=GOALOPEN!==open;g.click();hud();return o});
     ok(Object.values(goal).every(Boolean),`${vp.w}: 목표 칸 ${JSON.stringify(goal)}`);
@@ -242,6 +242,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const dc=conts.find(c=>c.drop);r.drop=G.drop.st==='landed'&&!!dc&&Z.length>n0;dc.empty=true;dropTick(.1);r.dropDone=G.drop.st==='done';G.drop=null;conts.splice(conts.indexOf(dc),1);G.t=t0;Z=[];
       // 떠도는 생존자
       let tries=0;do{spawnWander()}while(!WANDER&&tries++<40);r.wander=!!WANDER;P.x=WANDER.x;P.y=WANDER.y+30;r.near=!!nearWander();P.bag[WANDER.want]=5;interact();r.talk=G.state==='talk'&&$('#modal').textContent.includes('거래');const off=WANDER.offer,b0=(P.bag[off]||0)+(G.stash[off]||0);wanderAct('trade');r.trade=!WANDER&&(P.bag[off]||0)+(G.stash[off]||0)>b0&&G.state==='field';
+      {Z=[];G.floors['t,1,1']={conts:[],Z:[1]};const z0=Z.length;duskOut();r.dusk=Z.length>z0+5&&G.floors['t,1,1'].Z===null;delete G.floors['t,1,1'];Z=[]}
       G.day=d0;
       // 기록·업적
       localStorage.removeItem('seoul-survivor-ach');localStorage.removeItem('seoul-survivor-best');r.ach=achCheck().length>=0;const html=endStats('hp');r.stats=html.includes('버틴 날')&&html.includes('난이도')&&!!bestGet();
@@ -355,7 +356,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.evaluate(()=>{$('#modal').classList.remove('on');if(inHome())homeOut();G.state='field'});
     // 며칠 지나도 끝나지 않는다(승리는 남산 송신)
     ok(await p.evaluate(()=>{const d0=G.day;for(let i=0;i<7;i++){P.food=P.water=100;P.hp=100;P.inf=0;G.fac.barr=3;sleep()}return G.state!=='over'&&G.day===d0+7}),`${vp.w}: 7일이 지나도 계속된다`);
-    // 구역: 강남 → 지하 → 한남대교 → 남산 → 송신 → 구조
+    // 구역: 강남 → 지하 → 논현 → 신사 → 한남대교 → 남산 → 송신 → 구조
     const zone=await p.evaluate(async()=>{
       const r={};$('#modal').classList.remove('on');G.state='field';Z=[];
       const reach=()=>{const a=links[0];const D=bfs((a.x+.5)*T,(a.y+.5)*T);return links.every(l=>D[l.y*MW+l.x]>=0)&&conts.every(c=>{if(c.car){const k=c.car;for(let j=k.y-1;j<=k.y+k.h;j++)for(let i=k.x-1;i<=k.x+k.w;i++)if(D[j*MW+i]>=0)return true;return false}return D[(c.y/T|0)*MW+(c.x/T|0)]>=0})};
@@ -363,7 +364,10 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       r.gReach=reach();
       go('subway');r.sub=G.zone==='subway'&&links.length===9;r.sReach=reach();
       const back=links.find(l=>l.id==='s11');P.x=(back.x+.5)*T;P.y=(back.y+.5)*T;interact();const g11=links.find(l=>l.id==='g11');r.back=G.zone==='gangnam'&&hyp(P.x-(g11.x+.5)*T,P.y-(g11.y+.5)*T)<2;
-      go('subway');Z=[];go('bridge');r.bridge=G.zone==='bridge';r.bReach=reach();
+      go('subway');Z=[];go('nonhyeon');r.non=G.zone==='nonhyeon'&&buildings.length>40&&buildings.some(b=>b.loot==='furn')&&buildings.some(b=>b.name==='영동시장');r.nReach0=reach();
+      go('sinsa');r.sin=G.zone==='sinsa'&&trees.filter(t=>t.gk).length>20&&buildings.some(b=>b.loot==='clinic');r.siReach=reach();
+      {const gs=goalSteps();r.steps=gs.length===7&&gs[1].d&&gs[2].d}
+      go('bridge');r.bridge=G.zone==='bridge';r.bReach=reach();
       go('namsan');r.nam=G.zone==='namsan';r.nReach=reach();
       saveGame();r.savedZone=readSave().G.zone==='namsan';
       const tx=links.find(l=>l.to==='final');P.x=(tx.x+.5)*T;P.y=(tx.y+.5)*T;P.bag={};interact();r.need=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();

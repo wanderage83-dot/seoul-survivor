@@ -312,7 +312,7 @@ const FACS={
 const tile=new Uint8Array(MW*MH), solid=new Uint8Array(MW*MH), sightB=new Uint8Array(MW*MH), mk=new Uint16Array(MW*MH), resv=new Uint8Array(MW*MH);
 // tile: 0 차도 1 보도 2 화단 3 골목·포장 4 버스전용차로
 let buildings=[],cars=[],trees=[],conts=[],decals=[],exits=[];
-const ROADS=[
+let ROADS=[
   {n:'강남대로',x:36,y:1,w:8,h:98,k:'major',d:'v'},
   {n:'봉은사로',x:44,y:18,w:39,h:5,k:'major',d:'h'},
   {n:'',x:1,y:18,w:35,h:4,k:'minor',d:'h'},
@@ -324,9 +324,9 @@ const ROADS=[
   {n:'',x:1,y:90,w:82,h:3,k:'minor',d:'h'}
 ];
 // 먹자골목·이면 골목 [x,y,w,h]
-const ALLEYS=[[44,31,16,2],[44,42,16,2],[44,53,16,2],[44,64,16,2],[51,23,2,53],[63,36,20,2],[63,56,20,2],[72,23,2,53],[21,33,15,2],[21,47,15,2],[21,61,15,2],[1,33,17,2],[1,54,17,2]];
-const STATIONS=[{n:'신논현역',line:'9',col:'#bfa86a',x:40,y:20.5},{n:'강남역',line:'2',col:'#3cb44a',x:40,y:79}];
-const LANDMARKS=[
+let ALLEYS=[[44,31,16,2],[44,42,16,2],[44,53,16,2],[44,64,16,2],[51,23,2,53],[63,36,20,2],[63,56,20,2],[72,23,2,53],[21,33,15,2],[21,47,15,2],[21,61,15,2],[1,33,17,2],[1,54,17,2]];
+let STATIONS=[{n:'신논현역',line:'9',col:'#bfa86a',x:40,y:20.5},{n:'강남역',line:'2',col:'#3cb44a',x:40,y:79}];
+let LANDMARKS=[
   {x:23,y:23,w:10,h:8,H:300,name:'교부타워',sub:'교부문고 강남점',kind:'tower',loot:'book',col:'#1f4e8c'},
   {x:46,y:24,w:5,h:6,H:150,name:'메가폭스 강남',kind:'cinema',loot:'cinema',col:'#5b2d8c'},
   {x:46,y:55,w:5,h:8,H:160,name:'CGB 강남',kind:'cinema',loot:'cinema',col:'#c0392b'},
@@ -348,6 +348,33 @@ const ALLEY=[['원조 왕갈비','meat','#8c2f1f'],['강남 순대국','meat','#
   ['라온 오피스텔','villa','#7d6b5d'],['24시 해장국','meat','#7b3f00'],['감성주점 달밤','bar','#6c3483'],['스크린골프 버디','none','#27ae60'],['네일숍 루비','beauty','#c2185b'],
   ['온누니약국','pharm','#2c9a5a'],['세분일레븐','mart','#e5782b']];
 const OFFICE=['한솔빌딩','미래애셋센터','동궁빌딩','강남 스퀘어','우선빌딩','메리트타워','아이콘 역삼','대룡빌딩'];
+/* 거리 스테이지(강남역 → 논현 → 신사). 같은 gen이 MAPS[id]의 길·골목·역·랜드마크·상호 목록으로 만든다. useMap(id)가 전역 ROADS 등을 바꿔 끼운다. */
+const STREETS=['gangnam','nonhyeon','sinsa'],isStreet=id=>STREETS.includes(id||G.zone);
+const MAPS={
+  gangnam:{roads:ROADS,alleys:ALLEYS,stations:STATIONS,landmarks:LANDMARKS,chain:CHAIN,alley:ALLEY,office:OFFICE,home:1,exits:1,salt:0},
+  nonhyeon:{salt:0x4e4f4e,
+    roads:[{n:'강남대로',x:36,y:1,w:8,h:98,k:'major',d:'v'},{n:'학동로',x:1,y:40,w:35,h:5,k:'major',d:'h'},{n:'학동로',x:44,y:40,w:39,h:5,k:'major',d:'h'},{n:'논현로',x:62,y:1,w:4,h:98,k:'minor',d:'v'},
+      {n:'',x:16,y:1,w:3,h:98,k:'minor',d:'v'},{n:'',x:1,y:10,w:82,h:3,k:'minor',d:'h'},{n:'',x:1,y:72,w:82,h:3,k:'minor',d:'h'},{n:'',x:1,y:90,w:82,h:3,k:'minor',d:'h'}],
+    alleys:[[19,50,17,2],[19,58,17,2],[19,65,17,2],[26,45,2,27],[44,22,18,2],[44,30,18,2],[52,13,2,27],[66,20,17,2],[66,56,17,2],[74,45,2,27]],
+    stations:[{n:'논현역',line:'7',col:'#6b7a2a',x:40,y:42.5}],
+    landmarks:[{x:21,y:30,w:10,h:6,H:90,name:'영동시장',kind:'shop',loot:'market',col:'#b0702c'},{x:46,y:78,w:9,h:6,H:120,name:'논현 가구 백화점',kind:'shop',loot:'furn',col:'#7a4a2a'},{x:68,y:78,w:8,h:6,H:230,name:'논현 타워',kind:'tower',loot:'office',col:'#3a4a5a'}],
+    chain:[['한셈 인테리어','furn','#8a5a2a'],['리바트홈','furn','#5a3a2a'],['까사미아랑','furn','#3a5a6a'],['일룸집','furn','#c84a3a'],['에이수 침대','furn','#2a4a8a'],['시몬즈 침대','furn','#4a3a5a'],['GS52','mart','#2f7fc1'],['세분일레븐','mart','#e5782b'],['이디아커피','cafe','#22396b'],['논현365약국','pharm','#2c9a5a'],['다있소','hard','#d62b2b'],['우리동네은행','bank','#1a4b9c'],['인테리어 자재상','hard','#6a5a3a'],['가구 아울렛','furn','#9a6a3a']],
+    alley:[['영동시장 정육점','meat','#8c2f1f'],['채소가게','market','#4a8a3a'],['반찬가게','market','#b0702c'],['떡방앗간','market','#c8a060'],['영동 닭강정','fast','#c0392b'],['논현 곱창','meat','#a0522d'],['시장 칼국수','fast','#d6711e'],['원룸텔 논현','villa','#7f8a8b'],['논현 하숙집','villa','#6f7c7d'],['호프 한잔','bar','#8e44ad'],['방앗간 기름집','market','#9a7a3a'],['순대 골목','meat','#6b4a2a']],
+    office:['논현 비즈타워','학동 빌딩','가구협회 회관','논현 메디컬'],
+    links:[{id:'nS',x:40,y:97,to:'subway',dest:'sn',label:'논현역 지하 · 신분당선 선로(강남 방면)',arrow:'▼'},{id:'nN',x:40,y:2,to:'sinsa',dest:'iS',label:'강남대로 북쪽 · 신사로',arrow:'▲'}]},
+  sinsa:{salt:0x51a5a,ginkgo:1,
+    roads:[{n:'강남대로',x:36,y:1,w:8,h:98,k:'major',d:'v'},{n:'압구정로',x:1,y:12,w:35,h:5,k:'major',d:'h'},{n:'압구정로',x:44,y:12,w:39,h:5,k:'major',d:'h'},{n:'도산대로',x:1,y:76,w:35,h:5,k:'major',d:'h'},{n:'도산대로',x:44,y:76,w:39,h:5,k:'major',d:'h'},
+      {n:'가로수길',x:60,y:17,w:2,h:59,k:'minor',d:'v'},{n:'',x:18,y:1,w:3,h:98,k:'minor',d:'v'},{n:'',x:1,y:46,w:82,h:3,k:'minor',d:'h'},{n:'',x:1,y:92,w:82,h:3,k:'minor',d:'h'}],
+    alleys:[[52,21,2,25],[70,21,2,25],[52,52,2,24],[70,52,2,24],[22,32,14,2],[22,62,14,2],[1,30,17,2]],
+    stations:[{n:'신사역',line:'3',col:'#ef7c1c',x:40,y:78.5}],
+    landmarks:[{x:23,y:20,w:10,h:7,H:280,name:'현다이 백화점 압구정',mapName:'현다이 백화점',kind:'tower',loot:'apparel',col:'#2a5a4a'},{x:45,y:56,w:5,h:8,H:200,name:'신사 성형 타워',kind:'tower',loot:'clinic',col:'#b06a8e'},{x:64,y:83,w:8,h:6,H:240,name:'신사 스퀘어',kind:'tower',loot:'office',col:'#35505f'},{x:23,y:83,w:9,h:5,H:110,name:'가로수 갤러리',kind:'shop',loot:'book',col:'#4a4a4a'}],
+    chain:[['브랜디 쇼룸','apparel','#2a2a2a'],['무신사랑 테라스','apparel','#1a1a1a'],['가로수 편집숍','apparel','#8a6a4a'],['젠틀몬스터즈','elec','#3a3a3a'],['블루보틀랑','cafe','#2a6ab0'],['카페 어니언즈','cafe','#6a5a4a'],['스타벅수 가로수길','cafe','#1e6b4a'],['아이디 성형외과','clinic','#b06a8e'],['바노바기들 성형','clinic','#c86a9a'],['신사 피부과','clinic','#d08ab0'],['올리브엉','beauty','#7aa31f'],['신사 약국','pharm','#2c9a5a'],['CV','mart','#6b3fa0'],['아더에러랑','apparel','#4a6a8a']],
+    alley:[['세로수길 와인바','bar','#6c3483'],['브런치 카페','cafe','#c8a060'],['수제버거 하우스','fast','#d8691c'],['빈티지 숍','apparel','#8a5a3a'],['꽃집 블룸','villa','#c86a8a'],['신사 원룸','villa','#7d6b5d'],['네일숍 체리','beauty','#c2185b'],['파스타 바','fast','#a04a3a'],['젤라또 가게','fast','#e8a0c0'],['갤러리 카페','cafe','#5a5a6a']],
+    office:['신사 비즈센터','압구정 타워','도산 빌딩','가로수 오피스'],
+    links:[{id:'iS',x:40,y:97,to:'nonhyeon',dest:'nN',label:'강남대로 남쪽 · 논현으로',arrow:'▼'},{id:'iN',x:40,y:2,to:'bridge',dest:'bs',label:'한남대교 남단 · 한강 건너기',arrow:'▲'}]}
+};
+let MAPDEF=MAPS.gangnam;
+function useMap(id){const m=MAPS[id];if(!m)return;MAPDEF=m;ROADS=m.roads;ALLEYS=m.alleys;STATIONS=m.stations;LANDMARKS=m.landmarks}
 const isRoadT=t=>t===0||t===4;
 const walk=(tx,ty)=>tx>=0&&ty>=0&&tx<MW&&ty<MH&&!solid[ty*MW+tx];
 const inRoad=(x,y,d)=>ROADS.some(r=>(!d||r.d===d)&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
@@ -357,7 +384,7 @@ function addCont(tx,ty,type,extra){conts.push(Object.assign({x:(tx+.5)*T,y:(ty+.
 function pool(list){let a=[];return ()=>{if(!a.length){a=list.slice();for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}}return a.pop()}}
 
 function gen(seed){
-  R=mulberry32(seed);
+  const MD=MAPDEF;R=mulberry32(MD.salt?(seed^MD.salt)>>>0:seed);
   tile.fill(3);solid.fill(0);sightB.fill(0);mk.fill(0);resv.fill(0);
   buildings=[];cars=[];trees=[];conts=[];decals=[];exits=[];links=[];ZLABELS=[];
   const road=new Uint8Array(MW*MH);
@@ -406,7 +433,7 @@ function gen(seed){
     addCont(b.door.x-1,b.door.y,b.loot,{label:b.sub||b.name});addCont(b.door.x+1,b.door.y,b.loot,{label:b.sub||b.name});
   }
   // 줄지어 선 건물: 블록 아래에서부터 한 줄씩, 줄 사이엔 한 칸 뒷골목
-  const pickChain=pool(CHAIN),pickAlley=pool(ALLEY),pickOffice=pool(OFFICE);
+  const pickChain=pool(MD.chain),pickAlley=pool(MD.alley),pickOffice=pool(MD.office);
   const frontOf=(x,y)=>{const t=tile[y*MW+x];if(t!==1)return 'alley';for(let k=1;k<=2;k++){const yy=y+k;if(yy>=MH)break;if(road[yy*MW+x]===1)return ROADS.find(r=>x>=r.x&&x<r.x+r.w&&yy>=r.y&&yy<r.y+r.h).k}return 'alley'};
   for(const [ix0,iy0,ix1,iy1] of inner){
     let yb=iy1;
@@ -429,15 +456,17 @@ function gen(seed){
     }
   }
   // 지하철 출구
-  for(const [x,y,n,s] of EXIT_DEF){
+  if(MD.links)for(const l of MD.links){links.push(Object.assign({},l));for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)resv[(l.y+j)*MW+l.x+i]=1}
+  if(MD.exits)for(const [x,y,n,s] of EXIT_DEF){
     if(!freeRect(x,y,1,2))continue;exits.push({x,y,n,st:STATIONS[s]});setSolid(x,y,1,2,0);
     const ly=solid[(y+2)*MW+x]?y-1:y+2;links.push({id:'g'+n,x,y:ly,to:'subway',dest:'s'+n,label:`${STATIONS[s].n} ${n}번 출구 · 지하로`,arrow:'▼'});
   }
-  // 가로수 (강남대로 보도)
+  // 가로수 (강남대로 보도, 신사 가로수길은 양쪽 빽빽이 은행나무)
+  if(MD.ginkgo)for(const x of [59,62])for(let y=18;y<75;y+=2){const i=y*MW+x;if(tile[i]!==1||solid[i]||resv[i])continue;trees.push({x:(x+.5)*T,y:(y+.5)*T,s:.75+R()*.25,gk:1});solid[i]=1}
   for(const x of [35,44])for(let y=2;y<MH-2;y+=4){const i=y*MW+x;if(tile[i]!==1||solid[i]||solid[i-1]||solid[i+1]||resv[i])continue;trees.push({x:(x+.5)*T,y:(y+.5)*T,s:.8+R()*.3});solid[i]=1}
   // 차량: 승용차·버스
   const COLS=['#5a6470','#7a4b45','#6d6f5a','#8c8c88','#3f4752','#a8a49a','#4d5d4a','#c9c4b8','#d18a2c'];
-  const vehFree=(x,y,w,h)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const k=j*MW+i;if(!isRoadT(tile[k])||solid[k]||inRoad(i,j,'v')&&inRoad(i,j,'h'))return false}return true};
+  const vehFree=(x,y,w,h)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const k=j*MW+i;if(!isRoadT(tile[k])||solid[k]||resv[k]||inRoad(i,j,'v')&&inRoad(i,j,'h'))return false}return true};
   const placeVeh=(x,y,w,h,bus)=>{
     if(!vehFree(x,y,w,h))return false;
     const c={x,y,w,h,horiz:w>h,col:bus?['#3d6fd6','#3aa346','#d63a3a'][R()*3|0]:COLS[R()*COLS.length|0],alarm:!bus&&R()<.28,fired:false,bus};
@@ -454,7 +483,8 @@ function gen(seed){
   for(let k=0,n=0;k<800&&n<55;k++){const x=1+(R()*(MW-2)|0),y=1+(R()*(MH-2)|0),i=y*MW+x;if(tile[i]!==1&&tile[i]!==3)continue;if(solid[i]||resv[i]||road[i]===2&&R()<.5)continue;if(conts.some(c=>hyp(c.x-(x+.5)*T,c.y-(y+.5)*T)<T*2))continue;addCont(x,y,'bin');n++}
   for(let k=0;k<90;k++){const x=R()*MW*T,y=R()*MH*T;const tx=x/T|0,ty=y/T|0;if(!solid[ty*MW+tx])decals.push({x,y,r:6+R()*14,a:R()*6})}
   {const DR=mulberry32((seed^0x5eed)>>>0);for(let k=0,n=0;k<600&&n<45;k++){const x=1+(DR()*(MW-2)|0),y=1+(DR()*(MH-2)|0),i=y*MW+x;if((tile[i]!==1&&tile[i]!==3)||solid[i]||resv[i]||solid[i+MW]&&tile[i+MW]!==1)continue;decals.push({x:(x+.5)*T,y:(y+.7)*T,k:['bags','bags','scooter','bike'][DR()*4|0]});n++}}
-  // 거점: 먹자골목 안쪽, 골목을 향한 원룸·오피스텔
+  // 거점: 먹자골목 안쪽, 골목을 향한 원룸·오피스텔(강남에만)
+  if(!MD.home){const seen=new Set();conts=conts.filter(c=>{if(c.car)return true;const k=(c.y/T|0)*MW+(c.x/T|0);if(solid[k]||seen.has(k)||c.type==='none')return false;seen.add(k);return true});makeLots(seed^MD.salt);pruneUnreachable();return}
   let home=null,bd=1e9;
   for(const b of buildings){if(b.kind==='tower'||b.kind==='cinema'||b.front!=='alley'||road[b.door.y*MW+b.door.x]!==2)continue;const d=hyp(b.door.x-55,b.door.y-52);if(d<bd){bd=d;home=b}}
   home.home=true;home.name='청운 오피스텔';home.kind='villa';home.col='#e6b94c';home.loot='none';home.H=Math.max(home.H,90);home.floors=0;
@@ -470,7 +500,7 @@ function gen(seed){
 let LOTS=[];
 function makeLots(seed){
   LOTS=[];const LR=mulberry32((seed^0x10ade)>>>0);
-  const cand=buildings.filter(b=>!b.lm&&!b.home&&b.kind!=='tower'&&b.kind!=='cinema'&&b.w>=3&&b.h>=3&&hyp(b.door.x-HOME_TILE.x,b.door.y-HOME_TILE.y)>7);
+  const cand=buildings.filter(b=>!b.lm&&!b.home&&b.kind!=='tower'&&b.kind!=='cinema'&&b.w>=3&&b.h>=3&&(!MAPDEF.home||hyp(b.door.x-HOME_TILE.x,b.door.y-HOME_TILE.y)>7));
   const NAMES={park:'근린공원',parking:'공영 주차장',lot:'공터'};
   for(const b of cand){if(LR()>.22)continue;const k=b.w>=4&&b.h>=4&&LR()<.4?'park':LR()<.5?'parking':'lot';
     buildings.splice(buildings.indexOf(b),1);
@@ -551,7 +581,7 @@ function genFloor(b,f){
   return {rooms,r,iw,entry:{x:ox+1,y:cy},up:{x:ox+iw-2,y:cy}};
 }
 function fillFloor(b,f,L){
-  const key=`${b.x},${b.y},${f}`,st=G.floors[key]||(G.floors[key]={conts:null,Z:null});
+  const key=floorKey(b,f),st=G.floors[key]||(G.floors[key]={conts:null,Z:null});
   if(!st.conts){
     st.conts=[];const lt=floorLoot(b,f),look=LOOK[lt]||'shelf';
     for(const rm of L.rooms){
@@ -564,14 +594,15 @@ function fillFloor(b,f,L){
   }
   if(!st.Z){
     const keep=Z;Z=[];
-    const n=Math.min(6,(L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0));
+    const night=G.t>NIGHT,n=Math.min(night?3:9,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.6)));
     for(let k=0;k<n;k++){const rm=L.rooms[L.r()*L.rooms.length|0];const x=rm.x0+(L.r()*(rm.x1-rm.x0+1)|0),y=rm.y0+(L.r()*(rm.y1-rm.y0+1)|0);
       if(Math.abs(x-L.entry.x)<3&&Math.abs(y-L.entry.y)<2)continue;spawnZ((x+.5)*T,(y+.5)*T)}
     st.Z=Z;Z=keep;
   }
   return st;
 }
-function saveFloor(){if(G.area&&!G.area.home){const st=G.floors[`${G.area.b.x},${G.area.b.y},${G.area.f}`];st.conts=conts;st.Z=Z}}
+const floorKey=(b,f)=>(G.zone==='gangnam'?'':G.zone+':')+`${b.x},${b.y},${f}`;
+function saveFloor(){if(G.area&&!G.area.home){const st=G.floors[floorKey(G.area.b,G.area.f)];st.conts=conts;st.Z=Z}}
 function enterFloor(b,f,fromAbove){
   trapsLeave();
   if(!G.area)STREET={tile:tile.slice(),solid:solid.slice(),sightB:sightB.slice(),mk:mk.slice(),buildings,cars,trees,conts,decals,exits,Z};
@@ -669,7 +700,7 @@ const survBuilding=s=>(G.zone!=='gangnam'?(ZC.gangnam?ZC.gangnam.buildings:[]):G
 const bagCap=()=>BAG_CAP+((ALLY&&ALLY.id==='doyun')||(G.state==='base'&&G.follow==='doyun')?6:0);
 const searchTime=()=>(ALLY&&ALLY.id==='yuna'?.87:1.3)*(1-.08*skLv('search'));
 function placeNpcs(L){
-  NPCS=[];if(!G.area)return;
+  NPCS=[];if(!G.area||G.zone!=='gangnam')return;
   for(const id of SURV_ORDER){const s=G.surv[id];if(s.st!=='lost'||s.bx!==G.area.b.x||s.by!==G.area.b.y||s.f!==G.area.f)continue;
     const rm=L.rooms[L.rooms.length-1-NPCS.length];NPCS.push({id,x:((rm.x0+rm.x1)/2+.5)*T,y:((rm.y0+rm.y1)/2+.5)*T,fx:-1,fy:0});}
   if(NPCS.length)Z=Z.filter(z=>NPCS.every(n=>hyp(z.x-n.x,z.y-n.y)>3*T));
@@ -780,8 +811,10 @@ function allyTab(){
 let links=[],ZLABELS=[],ZC={};
 const ZONES={
   gangnam:{n:'강남역 일대'},
+  nonhyeon:{n:'논현 · 가구거리와 영동시장',back:'subway'},
+  sinsa:{n:'신사 · 가로수길',back:'nonhyeon'},
   subway:{n:'강남역 지하상가·선로',dark:true,style:'under',back:'gangnam',zn:26,zd:6},
-  bridge:{n:'한남대교',back:'subway',zn:30,zd:7,run:.3},
+  bridge:{n:'한남대교',back:'sinsa',zn:30,zd:7,run:.3},
   namsan:{n:'남산',back:'bridge',zn:24,zd:6}
 };
 const EXIT_DEF=[[34,72,'10',1],[45,72,'11',1],[34,84,'9',1],[45,84,'1',1],[34,14,'6',0],[45,14,'5',0],[34,24,'7',0],[45,24,'4',0]];
@@ -818,10 +851,10 @@ function genSubway(){
   zSet(39,1,5,17,6);zSet(40,1,3,17,12);for(let y=1;y<17;y++)for(let x=40;x<43;x++)mk[y*MW+x]|=1;
   zVeh(10,78,12,3,{train:true,col:'#3cb44a',label:'2호선 열차'});zVeh(52,78,12,3,{train:true,col:'#3cb44a',label:'2호선 열차'});zVeh(54,18,10,3,{train:true,col:'#bfa86a',label:'9호선 열차'});
   for(const [x,y,n] of EXIT_DEF){const lx=x===34?33:46;links.push({id:'s'+n,x:lx,y,to:'gangnam',dest:'g'+n,label:`${n}번 출구 · 거리로`,arrow:'▲'})}
-  links.push({id:'sn',x:41,y:2,to:'bridge',dest:'bs',label:'북쪽 선로 끝 · 한남대교로',arrow:'▲'});
+  links.push({id:'sn',x:41,y:2,to:'nonhyeon',dest:'nS',label:'북쪽 선로 끝 · 논현역으로',arrow:'▲'});
   for(let i=0;i<14;i++){const x=8+(R()*68|0),y=R()<.5?73+(R()*3|0):83+(R()*3|0);if(!solid[y*MW+x])addCont(x,y,'bin')}
   pruneUnreachable();
-  ZLABELS.push({x:40,y:75,t:'강남역 2호선 승강장',s:20},{x:40,y:15.2,t:'신논현역 9호선 승강장',s:20},{x:40,y:45,t:'강남역 지하상가',s:22},{x:41.5,y:5,t:'한강 방면 ↑',s:14});
+  ZLABELS.push({x:40,y:75,t:'강남역 2호선 승강장',s:20},{x:40,y:15.2,t:'신논현역 9호선 승강장',s:20},{x:40,y:45,t:'강남역 지하상가',s:22},{x:41.5,y:5,t:'논현 방면 ↑',s:14});
   R=Math.random;
 }
 function genBridge(){
@@ -837,7 +870,7 @@ function genBridge(){
   zBuild({x:14,y:92,w:6,h:3,name:'한강공원 매점',kind:'shop',col:'#c99a05',H:60,loot:'mart'});
   zBuild({x:60,y:92,w:6,h:3,name:'따릉이 대여소',kind:'shop',col:'#3aa346',H:50,loot:'hard'});
   for(let i=0;i<6;i++){const x=34+(R()*16|0);addCont(x,16+(R()*2|0),'mil')}
-  links.push({id:'bs',x:41,y:96,to:'subway',dest:'sn',label:'지하 선로 · 강남 방면',arrow:'▼'},{id:'bn',x:41,y:2,to:'namsan',dest:'ns',label:'한남동 · 남산 오르는 길',arrow:'▲'});
+  links.push({id:'bs',x:41,y:96,to:'sinsa',dest:'iN',label:'한남대교 남단 · 신사 방면',arrow:'▼'},{id:'bn',x:41,y:2,to:'namsan',dest:'ns',label:'한남동 · 남산 오르는 길',arrow:'▲'});
   for(let n=0,k=0;n<52&&k<800;k++){const x=32+(R()*20|0),y=17+(R()*64|0);if(zVeh(x,y,1,2))n++}
   for(let n=0,k=0;n<4&&k<200;k++){if(zVeh(33+(R()*17|0),18+(R()*60|0),1,3,{bus:true,col:['#3d6fd6','#3aa346','#d63a3a'][R()*3|0]}))n++}
   for(let n=0,k=0;n<3&&k<200;k++){if(zVeh(34+(R()*14|0),17+(R()*6|0),1,2,{mil:true,col:'#4d5a32'}))n++}
@@ -869,15 +902,15 @@ function genNamsan(){
   R=Math.random;
 }
 function zoneGen(id){
-  if(id==='gangnam')gen(G.seed);else if(id==='subway')genSubway();else if(id==='bridge')genBridge();else genNamsan();
+  if(isStreet(id)){useMap(id);gen(G.seed)}else if(id==='subway')genSubway();else if(id==='bridge')genBridge();else genNamsan();
   R=Math.random;
   const sv=G.zoneSave&&G.zoneSave[id];
   if(sv){sv.conts.forEach((s,i)=>{const c=conts[i];if(c){c.empty=!!s[0];c.loot=s[1]}});sv.cars.forEach((f,i)=>{if(cars[i])cars[i].fired=!!f})}
 }
-function stashZone(){ZC[G.zone]={tile:tile.slice(),solid:solid.slice(),sightB:sightB.slice(),mk:mk.slice(),buildings,cars,trees,conts,decals,exits,links,ZLABELS,Z,CR,day:G.day}}
-function restoreZone(c){tile.set(c.tile);solid.set(c.solid);sightB.set(c.sightB);mk.set(c.mk);({buildings,cars,trees,conts,decals,exits,links,ZLABELS}=c);CR=c.CR||[]}
+function stashZone(){ZC[G.zone]={tile:tile.slice(),solid:solid.slice(),sightB:sightB.slice(),mk:mk.slice(),buildings,cars,trees,conts,decals,exits,links,ZLABELS,LOTS,Z,CR,day:G.day}}
+function restoreZone(c){tile.set(c.tile);solid.set(c.solid);sightB.set(c.sightB);mk.set(c.mk);({buildings,cars,trees,conts,decals,exits,links,ZLABELS}=c);LOTS=c.LOTS||[];CR=c.CR||[]}
 function spawnZone(id){
-  if(id==='gangnam'){spawnDay();Z=Z.filter(z=>hyp(z.x-P.x,z.y-P.y)>8*T);return}
+  if(isStreet(id)){spawnDay();Z=Z.filter(z=>hyp(z.x-P.x,z.y-P.y)>8*T);return}
   Z=[];const d=ZONES[id],n=d.zn+G.day*d.zd;let k=0;
   while(Z.length<n&&k++<5000){const tx=1+(R()*(MW-2)|0),ty=1+(R()*(MH-2)|0);if(!walk(tx,ty)||hyp((tx+.5)*T-P.x,(ty+.5)*T-P.y)<10*T)continue;spawnZ((tx+.5)*T,(ty+.5)*T,d.run&&R()<d.run?'runner':undefined)}
   nestGuards();spawnCritters();spawnDogs();
@@ -888,7 +921,7 @@ function travel(l){
   if(G.final){G.final=null;toast('송신이 끊겼다','red')}
   P.search=null;trapsLeave();stashZone();
   const id=l.to,c=ZC[id];
-  if(c)restoreZone(c);else zoneGen(id);
+  if(c){restoreZone(c);if(isStreet(id))useMap(id)}else zoneGen(id);
   G.zone=id;
   const t=links.find(k=>k.id===l.dest);P.x=(t.x+.5)*T;P.y=(t.y+.5)*T;
   if(c&&c.day===G.day)Z=c.Z;else spawnZone(id);
@@ -896,6 +929,8 @@ function travel(l){
   if(ALLY){ALLY.x=P.x;ALLY.y=P.y}
   toast(ZONES[id].n,'gold');
   if(id==='subway'&&!G.seenSub){G.seenSub=1;sms('safe','서울교통공사','전 노선 운행 중단. 북쪽 선로는 한강(한남대교) 방면으로 이어집니다. 선로 진입 시 주의.')}
+  if(id==='nonhyeon'&&!G.seenNon){G.seenNon=1;sms('safe','논현동 주민센터','영동시장·가구거리 일대 대피 완료. 가구점에는 목재·천, 시장에는 먹을거리가 남아 있습니다. 북쪽 강남대로는 신사역으로 이어집니다.')}
+  if(id==='sinsa'&&!G.seenSin){G.seenSin=1;sms('safe','강남구청','신사동 가로수길 통행 가능. 성형외과·피부과 밀집 지역에 의약품이 남아 있을 수 있습니다. 북쪽 끝은 한남대교 남단입니다.')}
   if(id==='bridge'&&!G.seenBri){G.seenBri=1;sms('urgent','서울시','한남대교 중앙 구간 붕괴. 통행 시 오른쪽 난간 점검로를 이용하십시오.')}
   if(id==='namsan'&&!G.seenNam){G.seenNam=1;sms('safe','국방부','남산 송신소 비상 송신 장비 가동 가능. 생존자는 정상으로 집결하십시오.')}
   saveGame();
@@ -1180,7 +1215,7 @@ let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
 function newGame(diff){
   G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
-  gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
+  useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'pipe',dur:22},bag:{water:1,can:1,knife:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
   Z=[];noises=[];fx=[];thrown=[];alarms=[];HORDE=[];NEST={};G.nest={};
   R=Math.random;
@@ -1192,12 +1227,12 @@ function newGame(diff){
 }
 function spawnDay(){
   Z=[];
-  const n=Math.round((22+G.day*8)*DF().zn);
+  const n=Math.round((22+G.day*8)*DF().zn*.55),cen=G.zone==='gangnam'?HOME_TILE:{x:P.x/T,y:P.y/T};
   let k=0;
   while(Z.length<n&&k++<3000){
     const tx=2+(R()*(MW-4)|0),ty=2+(R()*(MH-4)|0);
     if(!walk(tx,ty))continue;
-    if(hyp(tx-HOME_TILE.x,ty-HOME_TILE.y)<13)continue;
+    if(hyp(tx-cen.x,ty-cen.y)<13)continue;
     spawnZ((tx+.5)*T,(ty+.5)*T);
   }
   nestGuards();spawnCritters();spawnDogs();spawnWander();
@@ -1394,11 +1429,11 @@ const NEST_R=6*T,NEST_NAMES={subway:['막힌 승강장','무너진 환승 통로
 let NEST={};
 function nests(){
   if(G.area)return [];const key=G.seed+'|'+G.zone;if(NEST[key])return NEST[key];
-  const r=mulberry32((G.seed^({gangnam:0x51a7,subway:0x2b1f,bridge:0x6c33,namsan:0x1d99}[G.zone]*7919))>>>0),out=[];
+  const r=mulberry32((G.seed^({gangnam:0x51a7,subway:0x2b1f,bridge:0x6c33,namsan:0x1d99,nonhyeon:0x3a51,sinsa:0x4c27}[G.zone]*7919))>>>0),out=[];
   const home=G.zone==='gangnam'?{x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T}:null;
   const far=(x,y)=>(!home||hyp(x-home.x,y-home.y)>18*T)&&links.every(l=>hyp(x-(l.x+.5)*T,y-(l.y+.5)*T)>9*T)&&out.every(o=>hyp(o.x-x,o.y-y)>22*T);
   const pts=(cx,cy,rad)=>{const a=[];for(let j=-rad;j<=rad;j++)for(let i=-rad;i<=rad;i++)if(walk(cx+i,cy+j))a.push([(cx+i+.5)*T,(cy+j+.5)*T]);return a};
-  if(G.zone==='gangnam'){
+  if(isStreet()){
     const bs=buildings.filter(b=>b.floors&&!b.home).sort(()=>r()-.5);
     for(const b of bs){if(out.length>=3)break;const x=(b.door.x+.5)*T,y=(b.door.y+.5)*T;if(!far(x,y))continue;const sp=pts(b.door.x,b.door.y,2);if(sp.length<3)continue;out.push({x,y,sp,name:b.name})}
   }else{
@@ -1445,7 +1480,7 @@ let CR=[];
 function spawnCritters(){
   CR=[];const want={gangnam:{rat:7,pigeon:12},subway:{rat:16},bridge:{pigeon:8,rat:3},namsan:{pigeon:6,rat:4}}[G.zone]||{};
   for(const k in want){let n=0,g=0;while(n<want[k]&&g++<4000){const tx=1+(R()*(MW-2)|0),ty=1+(R()*(MH-2)|0);if(!walk(tx,ty))continue;const t=tile[ty*MW+tx];
-    if(G.zone==='gangnam'&&(k==='rat'?t!==3:t!==1))continue;const x=(tx+.5)*T,y=(ty+.5)*T;if(hyp(x-P.x,y-P.y)<6*T)continue;
+    if(isStreet()&&(k==='rat'?t!==3:t!==1))continue;const x=(tx+.5)*T,y=(ty+.5)*T;if(hyp(x-P.x,y-P.y)<6*T)continue;
     const c={k,x,y,r:6,ph:R()*6,wt:R()*2,vx:0,vy:0,run:0,fly:0};CR.push(c);n++;
     if(k==='pigeon'&&R()<.6)for(let j=0;j<1+(R()*2|0);j++){const ox=x+(R()-.5)*36,oy=y+(R()-.5)*30;if(!hitsSolid(ox,oy,5)){CR.push({k,x:ox,y:oy,r:6,ph:R()*6,wt:R()*2,vx:0,vy:0,run:0,fly:0});n++}}}}
 }
@@ -1545,8 +1580,8 @@ function drawTraps(){
 /* ───────── 들개 ─────────
    ZT.dog: 강남 골목·한강 다리에 3~4마리 무리. 좀비보다 빠르지만 물려도 감염되지 않는다. 잡으면 「들개」(2×2) → 손질해 개고기 4. */
 function spawnDogs(){
-  const packs={gangnam:G.day>=4?2:G.day>=2?1:0,bridge:1}[G.zone]||0,home=G.zone==='gangnam'?{x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T}:null;
-  for(let p=0;p<packs;p++){for(let g=0;g<800;g++){const tx=2+(R()*(MW-4)|0),ty=2+(R()*(MH-4)|0);if(!walk(tx,ty))continue;if(G.zone==='gangnam'&&tile[ty*MW+tx]!==3)continue;
+  const packs={gangnam:G.day>=4?2:G.day>=2?1:0,nonhyeon:G.day>=2?1:0,sinsa:G.day>=3?2:1,bridge:1}[G.zone]||0,home=G.zone==='gangnam'?{x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T}:null;
+  for(let p=0;p<packs;p++){for(let g=0;g<800;g++){const tx=2+(R()*(MW-4)|0),ty=2+(R()*(MH-4)|0);if(!walk(tx,ty))continue;if(isStreet()&&tile[ty*MW+tx]!==3)continue;
     const x=(tx+.5)*T,y=(ty+.5)*T;if(hyp(x-P.x,y-P.y)<12*T||(home&&hyp(x-home.x,y-home.y)<14*T))continue;
     const n=3+(R()<.4);for(let k=0;k<n;k++){const ox=x+(R()-.5)*40,oy=y+(R()-.5)*40;spawnZ(hitsSolid(ox,oy,8)?x:ox,hitsSolid(ox,oy,8)?y:oy,'dog')}break}}
 }
@@ -1790,6 +1825,9 @@ function bleedTick(dt){
    보급: 정오(G.t 80)에 헬기 소리 → 상자(LOOT.drop)가 떨어지고 큰 소리로 좀비가 몰린다. 상자를 다 비우면 done.
    의뢰: 창고에 물건 n개를 두면(거점에 들어오거나 잠잘 때) 가져가고 보상·동료 기분. 2일 안에 못 하면 사라진다.
    떠도는 생존자(WANDER): 2일차부터 45% 강남 거리에. 거래·위협·그냥 보내기. 밤이 되면 떠난다. 저장하지 않는다. */
+LOOT.furn={n:'가구 전시장',t:[['wood',.8],['wood',.5],['cloth',.6],['nail',.45],['scrap',.3],['tape',.2],['cloth',.3]]};
+LOOT.market={n:'시장 좌판',t:[['veg',.6],['rice',.5],['kimchi',.45],['spam',.25],['can',.3],['jang',.2],['water',.3]]};
+LOOK.furn='cabinet';LOOK.market='fridge';
 LOOT.drop={n:'구호 물자 상자',t:[['can',.95],['water',.95],['water',.6],['bandage',.75],['anti',.55],['battery',.55],['parts',.6],['tape',.5],['molotov',.3]]};
 const DROP_AT=80;
 function dropSpot(){
@@ -1948,7 +1986,7 @@ function enterBtnTick(){
   const h=`<span>🚪</span><b>${t.name}</b> 들어가기`;if(el._h!==h){el.innerHTML=h;el._h=h}
   if(!el._on){el.classList.add('on');el._on=1;el._t0=performance.now()}
 }
-function doorList(){const o=[];if(G.zone==='gangnam'&&!G.area){o.push({x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T,name:'★ 거점',home:1});for(const b of buildings)if(b.floors)o.push({x:(b.door.x+.5)*T,y:(b.door.y+.5)*T,name:b.name,b})}return o}
+function doorList(){const o=[];if(isStreet()&&!G.area){if(G.zone==='gangnam')o.push({x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T,name:'★ 거점',home:1});for(const b of buildings)if(b.floors)o.push({x:(b.door.x+.5)*T,y:(b.door.y+.5)*T,name:b.name,b})}return o}
 function drawDoors(){
   if(G.area)return;const now=performance.now()/1000,et=enterTarget();
   for(const d of doorList()){
@@ -1963,6 +2001,15 @@ function drawDoors(){
     if(dist<260||on){ctx.font=`bold ${on?13:11}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';const s=`🚪 ${d.name}`;ctx.strokeText(s,d.x,d.y+26);ctx.fillStyle=`rgba(${col},1)`;ctx.fillText(s,d.x,d.y+26)}
     ctx.restore();
   }
+}
+
+/* 낮·밤 좀비: 낮엔 거리에 적고(spawnDay ×.55) 건물 층에 많다(fillFloor ×1.6, 최대 9). 해가 지면 duskOut이 저장된 층 좀비를 비우고(밤에 들어가면 ×.4, 최대 3)
+   가까운 건물 문들에서 좀비가 나와 거리를 채운다. 밤 증원은 2.4초마다·상한 (52+11×일) */
+function duskOut(){
+  for(const k in G.floors){const f=G.floors[k];if(!G.area||k!==floorKey(G.area.b,G.area.f))f.Z=null}
+  if(G.area||!isStreet())return;
+  const ds=buildings.filter(b=>b.door&&!b.home&&hyp((b.door.x+.5)*T-P.x,(b.door.y+.5)*T-P.y)>7*T&&hyp((b.door.x+.5)*T-P.x,(b.door.y+.5)*T-P.y)<30*T);
+  const n=Math.round((10+G.day*3)*DF().zn);for(let i=0;i<n&&ds.length;i++){const b=ds[R()*ds.length|0],x=(b.door.x+.5)*T,y=(b.door.y+1.2)*T;if(!walk(b.door.x,b.door.y+1))continue;spawnZ(x+(R()-.5)*20,y);const z=Z[Z.length-1];z.state='inv';z.goal={x:P.x+(R()-.5)*300,y:P.y+(R()-.5)*300};z.lx=z.goal.x;z.ly=z.goal.y}
 }
 
 /* ───────── 밤 습격 방어전 ─────────
@@ -2196,8 +2243,8 @@ function update(dt){
   for(const f of fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='blood'){f.vx*=.9;f.vy*=.9}}
   fx=fx.filter(f=>f.t<f.life);
   // 밤 증원
-  if(night&&!G.area){G.spT-=dt;if(G.spT<=0){G.spT=4.5;if(Z.length<(44+G.day*9)*DF().zn)spawnNear()}}
-  if(G.t>NIGHT&&!G.warned){G.warned=1;toast('해가 졌다. 어둠 속에서 좀비가 늘어난다','red');sfx('night')}
+  if(night&&!G.area){G.spT-=dt;if(G.spT<=0){G.spT=2.4;if(Z.length<(52+G.day*11)*DF().zn)spawnNear()}}
+  if(G.t>NIGHT&&!G.warned){G.warned=1;duskOut();toast('해가 졌다. 건물 안에 숨어 있던 좀비들이 거리로 쏟아져 나온다','red');sfx('night')}
   if(G.t>NIGHT-30&&!G.warn0){G.warn0=1;sms('urgent','강남구청','일몰이 임박했습니다. 야간에는 감염자 활동이 크게 늘어납니다. 즉시 실내로 대피하십시오.')}
   shake=Math.max(0,shake-dt*30);
   G.saveT=(G.saveT||15)-dt;if(G.saveT<=0)saveGame();
@@ -2463,7 +2510,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,surv:G.surv,follow:G.follow||null,zone:G.zone,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null},
+      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,surv:G.surv,follow:G.follow||null,zone:G.zone,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -2474,7 +2521,7 @@ function loadGame(){
   newGame();
   const zones=d.v===1?{gangnam:{conts:d.conts,cars:d.cars}}:d.zones;
   Object.assign(G,d.G,{floors:{},area:null,floorSave:d.floors||{},zoneSave:zones||{},saveT:15,zone:'gangnam',final:null});
-  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
+  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;if(G.seenBri){G.seenNon=1;G.seenSin=1}G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
   ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();else for(const id of SURV_ORDER){const s=G.surv[id];if(s&&s.st==='lost'&&!buildings.some(b=>b.x===s.bx&&b.y===s.by)){const c=buildings.filter(b=>b.floors>=2&&!b.home);const b=c[Math.random()*c.length|0];if(b)Object.assign(s,{bx:b.x,by:b.y,f:2+(Math.random()*(b.floors-1)|0)})}}
   Object.assign(P,d.P,{sta:100,tired:false,sneak:false,bag:d.P.bag||{},search:null,eq:Object.assign({head:null,body:null,pack:null,light:'light'},d.P.eq||{}),bat:d.P.bat??70,lightOn:false,lightManual:false});
   if(P.weapon.id==='fist')P.weapon.dur=Infinity;
@@ -2496,7 +2543,7 @@ function closeScreen(){$('#screen').classList.remove('on')}
 function titleScreen(){
   const sv=readSave();G=null;document.body.classList.remove('ingame');$('#modal').classList.remove('on');
   showScreen(`<div class="win big"><h1>서울, 잔류자</h1><p class="sub">감염 40일째. 봉쇄된 서울 강남역.</p>
-  <div class="goalbox"><small>최종 목표</small><b>남산 송신소에서 구조 신호를 보내 서울을 탈출한다</b><span>강남역 → 지하·선로 → 한남대교 → 남산</span></div>
+  <div class="goalbox"><small>최종 목표</small><b>남산 송신소에서 구조 신호를 보내 서울을 탈출한다</b><span>강남역 → 지하·선로 → 논현 → 신사 → 한남대교 → 남산</span></div>
   <div class="steps"><div><i>1</i><b>낮: 뒤진다</b><span>거리·건물에서 먹을 것, 물, 재료, 송신기 부품</span></div><div><i>2</i><b>저녁: 돌아온다</b><span>해 지기 전 거점(★ 청운 오피스텔)으로</span></div><div><i>3</i><b>밤: 잔다</b><span>먹고 마시고, 제작·시설을 키우고, 다음 날로</span></div></div>
   <p class="warnp" style="font-size:12px">체력이 0이 되거나 감염이 100이 되면 끝. 모든 소리는 좀비를 부른다.</p>
   ${sv?`<button class="btn pri" onclick="loadGame()">이어하기 · ${sv.G.day}일차 ${svTime(sv)}</button><button class="btn" onclick="if(confirm('저장된 기록이 지워집니다. 새로 시작할까요?')){clearSave();diffPick()}">새로 시작</button>`:`<button class="btn pri" onclick="diffPick()">시작하기</button>`}${bestLine()}
@@ -2504,7 +2551,7 @@ function titleScreen(){
 }
 /* 게임 방법: 처음 시작할 때 한 번, 처음 화면·일시정지에서 다시 */
 const HELP=[
- ['🎯 목표','남산 송신소에서 <b>구조 신호</b>를 보내면 끝난다.<br>강남역 지하철 출구(▼)로 내려가 북쪽 선로를 따라 <b>한남대교</b>를 건너고, <b>남산</b> 정상 송신소에서 부품 8·테이프 4·배터리 3·<b>안테나 케이블</b> 1(한남대교 군 보급 상자에서 나온다)로 송신기를 고친 뒤 90초 버틴다.<br>화면 왼쪽 <b>목표</b> 칸이 지금 할 일을 알려 준다.'],
+ ['🎯 목표','남산 송신소에서 <b>구조 신호</b>를 보내면 끝난다.<br>강남역 지하철 출구(▼)로 내려가 북쪽 선로를 따라 <b>논현</b>·<b>신사 가로수길</b>을 지나 <b>한남대교</b>를 건너고, <b>남산</b> 정상 송신소에서 부품 8·테이프 4·배터리 3·<b>안테나 케이블</b> 1(한남대교 군 보급 상자에서 나온다)로 송신기를 고친 뒤 90초 버틴다.<br>화면 왼쪽 <b>목표</b> 칸이 지금 할 일을 알려 준다.'],
  ['☀ 하루','하루는 06시에 시작해 <b>17시쯤 해가 진다</b>. 밤엔 좀비가 늘고 손전등 없이는 앞이 안 보인다.<br>해 지기 전 <b>★ 거점(청운 오피스텔)</b> 앞에서 [E/✋]로 들어가 잠을 잔다. 잠들 때 배고픔·갈증이 25씩 준다.'],
  ['❤ 살아남기','<b>체력</b> 0 또는 <b>감염</b> 100이면 끝. 물리면 감염이 오르고 항생제로 낮춘다.<br>배고픔·갈증이 0이면 체력이 깎인다. 아이템 줄 1~5로 바로 먹고 마시고 치료한다.'],
  ['🔊 소리와 좀비','걷기·달리기·공격·뒤지기 모두 <b>소리</b>를 낸다. 소리를 들은 좀비가 확인하러 온다.<br>눈치채지 못한 좀비를 치면 기습 피해. <b>비명꾼</b>은 다른 좀비를 부르니 먼저 잡자. 깜박이는 차 트렁크는 경보가 울린다.<br><b style="color:#ff6a5a">⚠ 소굴</b>(빨간 원) 안에서 좀비에게 들키거나 뛰면 좀비 무리가 쏟아져 나온다. 살금살금 지나가거나, 각오하고 싸우면 무리는 좋은 물건을 떨어뜨린다. 폭죽(5)을 던져 좀비를 끌어낼 수 있다.'],
@@ -2547,6 +2594,7 @@ $('#sms').addEventListener('pointerdown',e=>{e.preventDefault();smsNext()});
 function morningSms(){
   sms('safe','행정안전부',`${G.day}일차. 강남 일대 감염자 약 <b>${Z.length}명</b> 활동 추정. 외출을 자제하십시오.`);
   if(G.rain)sms('safe','기상청','서울 종일 비. 빗소리에 발소리가 묻히고, 빗물을 받아 마실 수 있습니다.');
+  if(G.day===2)sms('safe','질병관리청','낮에는 감염자들이 건물 안 어두운 곳에 숨고, 해가 지면 거리로 나옵니다. 건물 수색은 조심하십시오.');
   if(G.day%3===0)sms('urgent','강남구청','오늘 밤 감염자 무리 이동 예상. 거점 출입구를 막으십시오.');
   eventsMorning();
   const id=SURV_ORDER[G.day-1];if(id&&G.surv[id].st==='lost'){const b=survBuilding(G.surv[id]);if(b)sms('safe','실종자 찾기',`「${b.name}」 ${G.surv[id].f}층 부근에서 구조 요청 신호가 잡혔습니다.`)}
@@ -2566,7 +2614,9 @@ function goalSteps(){
   const all=(k)=>(P.bag[k]||0)+(G.stash[k]||0),need=finalNeed(),have=Object.entries(need).map(([k,v])=>[k,Math.min(all(k),v),v]),pa=all('parts'),ta=all('tape');
   return [
     {t:'강남역 지하철 출구(▼)로 지하에 내려가기',d:!!G.seenSub},
-    {t:'북쪽 선로 끝 → 한남대교 건너기',d:!!G.seenBri},
+    {t:'북쪽 선로 끝 → 논현역으로 올라가기',d:!!G.seenNon},
+    {t:'강남대로 북쪽 → 신사 가로수길',d:!!G.seenSin},
+    {t:'신사 북쪽 끝 → 한남대교 건너기',d:!!G.seenBri},
     {t:'한남대교 북단 → 남산 정상 송신소 찾기',d:!!G.seenNam},
     {t:`송신기 재료 — ${have.map(([k,h,v])=>`${ITEMS[k].n.replace('안테나 ','')} ${h}/${v}`).join(' · ')}${all('cable')?'':' (케이블은 한남대교 군 보급 상자)'}`,d:have.every(([k,h,v])=>h>=v)},
     {t:'송신소 📡에서 송신기 고치고 90초 버티기',d:false}];
@@ -2578,14 +2628,14 @@ function goalToday(){
   return G.zone==='gangnam'&&!G.area?'🌙 밤 — ★ 거점에 들어가 잠자기':'🌙 밤 — 거점(강남)으로 돌아가 잠자기';
 }
 // 지금 목표가 이 구역에서 가리키는 곳: 다음 구역으로 가는 출입구, 남산이면 송신소. 건물 안·없으면 null
-const ZORD=['gangnam','subway','bridge','namsan'];
+const ZORD=['gangnam','subway','nonhyeon','sinsa','bridge','namsan'];
 function goalTarget(){
   if(!G||G.area)return null;const st=goalSteps(),i=st.findIndex(x=>!x.d),ci=ZORD.indexOf(G.zone);
-  let want=i<0||i>=3?'final':ZORD[i+1];
-  if(want!=='final'&&ZORD.indexOf(want)<=ci)want=ci<3?ZORD[ci+1]:'final';
+  let want=i<0||i>=5?'final':ZORD[i+1];
+  if(want!=='final'&&ZORD.indexOf(want)<=ci)want=ci<5?ZORD[ci+1]:'final';
   const to=want==='final'?(G.zone==='namsan'?'final':ZORD[ci+1]):(ZORD.indexOf(want)>ci+1?ZORD[ci+1]:want);
   const l=links.find(k=>k.to===to);if(!l)return null;
-  return {x:(l.x+.5)*T,y:(l.y+.5)*T,lab:to==='final'?'📡 송신소':to==='subway'?'▼ 지하 입구':to==='bridge'?'한남대교 쪽':to==='namsan'?'남산 쪽':'목표'};
+  return {x:(l.x+.5)*T,y:(l.y+.5)*T,lab:to==='final'?'📡 송신소':to==='subway'?'▼ 지하 입구':to==='nonhyeon'?'논현 쪽':to==='sinsa'?'신사 쪽':to==='bridge'?'한남대교 쪽':to==='namsan'?'남산 쪽':'목표'};
 }
 function edgeArrow(gx,gy,label,col,yOff){
   const hs=toScreen(gx,gy);if(hs.x>=10&&hs.y>=10&&hs.x<=W-10&&hs.y<=H-10)return;
@@ -2743,7 +2793,7 @@ function build3D(){
   const trunkM=v3mat('trunk',()=>lam({color:0x4b3a2a})),leaf=[v3mat('leaf0',()=>lam({color:0x3c5a32,flatShading:true})),v3mat('leaf1',()=>lam({color:0xc9a23a,flatShading:true})),v3mat('leaf2',()=>lam({color:0x4f6e3a,flatShading:true}))];
   for(const t of trees){const x=t.x/T,z=t.y/T,s=t.s||1;
     const tr=add(new T3.Mesh(new T3.CylinderGeometry(.09,.12,.9,5),trunkM));tr.position.set(x,.45,z);
-    const cn=add(new T3.Mesh(new T3.IcosahedronGeometry(.75*s,0),leaf[G.zone==='gangnam'&&hashF(t.x,t.y)<.35?1:hashF(t.y,t.x)<.5?0:2]));cn.position.set(x,1.35*s,z);cn.rotation.y=hashF(t.x,t.y)*6}
+    const cn=add(new T3.Mesh(new T3.IcosahedronGeometry(.75*s,0),leaf[t.gk||isStreet()&&hashF(t.x,t.y)<.35?1:hashF(t.y,t.x)<.5?0:2]));cn.position.set(x,1.35*s,z);cn.rotation.y=hashF(t.x,t.y)*6}
   // 거점 방 가구
   if(inHome())for(const h of homeObjs()){if(h.f?VOXF[h.id]:VOXP[h.id])continue;const c=furnArt(h.id);if(!c)continue;const t=new T3.CanvasTexture(c);t.magFilter=T3.NearestFilter;t.minFilter=T3.NearestFilter;t.colorSpace=T3.SRGBColorSpace;t.userData.own=1;
     const w=c.width*2/T*.8,hh=c.height*2/T*.8*1.25,ge=new T3.PlaneGeometry(w,hh);ge.translate(0,hh/2,0);const m=new T3.Mesh(ge,new T3.MeshLambertMaterial({map:t,transparent:true,alphaTest:.1,side:T3.DoubleSide}));
@@ -3015,7 +3065,7 @@ function decorList(){
   const bad=new Set(),ban=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)bad.add((y+j)*MW+x+i)};
   for(const c of conts)ban(c.x/T|0,c.y/T|0,1);for(const b of buildings)if(b.door)ban(b.door.x,b.door.y,1);for(const l of links)ban(l.x,l.y,2);for(const e of exits)ban(e.x,e.y,2);
   if(!G.area&&G.zone==='gangnam')ban(HOME_TILE.x,HOME_TILE.y,2);if(!G.area)for(const n of nests())ban(n.x/T|0,n.y/T|0,1);
-  if(!G.area&&G.zone==='gangnam')for(const L of LOTS)for(let j=L.y-1;j<=L.y+L.h;j++)for(let i=L.x;i<L.x+L.w;i++)bad.add(j*MW+i);
+  if(!G.area&&isStreet())for(const L of LOTS)for(let j=L.y-1;j<=L.y+L.h;j++)for(let i=L.x;i<L.x+L.w;i++)bad.add(j*MW+i);
   const roadDir=(x,y,rt)=>{const r=v=>rt.includes(v);return r(at(x,y+1))?0:r(at(x-1,y))?1:r(at(x,y-1))?2:r(at(x+1,y))?3:-1};
   const cell=new Map(),spaced=(id,x,y,g)=>{const k=id+(x/g|0)+','+(y/g|0);if(cell.has(k))return false;cell.set(k,1);return true};
   const add=(id,x,y,r)=>{o.push({id,x:x+.5,y:y+.5,r:r||0});bad.add(y*MW+x)};
@@ -3023,7 +3073,7 @@ function decorList(){
     if(G.area){if(inHome()||t!==5||solid[i])continue;const wall=sd(x,y-1)||sd(x-1,y)||sd(x+1,y);if(!wall)continue;if(at(x,y+1)>=8&&at(x,y+1)<=10)continue;
       if(h<.22)add(['plant','chair','papers','cooler','cardboard','plant','papers'][h2*7|0],x,y,h2*4|0);continue}
     if(solid[i])continue;
-    if(G.zone==='gangnam'){
+    if(isStreet()){
       if(t===1){const rd=roadDir(x,y,[0,4]);
         if(rd>=0){if(h<.32&&spaced('L',x,y,6))add('lamp',x,y,rd);else if(h<.36&&spaced('S',x,y,14))add('signal',x,y,rd);else if(at(x,y+1)===4||at(x,y-1)===4||at(x-1,y)===4||at(x+1,y)===4){if(h<.5&&spaced('B',x,y,16))add('busstop',x,y,(rd+2)%4)}else if(h<.385)add('bollard',x,y);else if(h<.405)add('hydrant',x,y)}
         else if(h<.03)add('bench',x,y,h2*4|0);else if(h<.04)add('booth',x,y);else if(h<.05)add('mailbox',x,y)}
@@ -3033,7 +3083,7 @@ function decorList(){
     else if(G.zone==='subway'){if(t===5&&(sd(x,y-1)||at(x,y+1)===13||at(x,y-1)===13)){if(h<.06&&spaced('b',x,y,5))add('bench',x,y,at(x,y-1)===13?2:0);else if(h<.09)add(sd(x,y-1)?'adboard':'trash',x,y);else if(h<.12)add('papers',x,y)}}
     else if(G.zone==='bridge'){const rl=roadDir(x,y,[15]);if(rl>=0&&h<.3&&spaced('L',x,y,7))add('lamp',x,y,(rl+2)%4);else if(t===0&&h<.012)add(h2<.5?'cone':'luggage',x,y);else if(t===0&&h<.016)add('barricade',x,y)}
     else if(G.zone==='namsan'){if(t===2){if(h<.05)add('shrub',x,y);else if(h<.065)add('rock',x,y)}else if(t===1){const g=roadDir(x,y,[2]);if(g>=0&&h<.2&&spaced('t',x,y,7))add('stonelamp',x,y);else if(g>=0&&h<.24&&spaced('k',x,y,9))add('bench',x,y,g);else if(h<.03&&spaced('f',x,y,10))add('locks',x,y,h2*2|0)}}}
-  if(!G.area&&G.zone==='gangnam')for(const L of LOTS){const cx=L.x+L.w/2,cy=L.y+L.h/2,lh=(a,b)=>hashF(L.x*3+a,L.y*5+b);
+  if(!G.area&&isStreet())for(const L of LOTS){const cx=L.x+L.w/2,cy=L.y+L.h/2,lh=(a,b)=>hashF(L.x*3+a,L.y*5+b);
     if(L.k==='parking'){for(let x=L.x;x<=L.x+L.w;x+=3)for(const row of L.h>=5?[L.y+1,L.y+L.h-2]:[L.y+1])o.push({id:'pline',x:x,y:row+.5,r:0});o.push({id:'pbooth',x:L.x+L.w-.6,y:L.y+L.h-.6,r:0});o.push({id:'barrier',x:cx,y:L.y+L.h-.15,r:0})}
     else if(L.k==='park'){if(L.w>=4&&L.h>=4)o.push({id:'fountain',x:cx,y:cy,r:0});o.push({id:'bench',x:L.x+.8,y:L.y+L.h-1.2,r:0},{id:'bench',x:L.x+L.w-.8,y:L.y+L.h-1.2,r:0},{id:'pfence',x:cx,y:L.y+.15,r:0,sx:L.w});if(lh(1,2)<.6)o.push({id:'stonelamp',x:L.x+.6,y:L.y+.8,r:0});if(lh(3,4)<.5)o.push({id:'shrub',x:L.x+L.w-.6,y:L.y+.8,r:0})}
     else{o.push({id:'cfence',x:cx,y:L.y+.15,r:0,sx:L.w});for(let n=0;n<3+(L.w*L.h/6|0);n++){const a=lh(n,1),b2=lh(n,2);o.push({id:['rubble','rubble','tires','dumpster','puddle','cardboard','rubble'][lh(n,3)*7|0],x:L.x+.6+a*(L.w-1.2),y:L.y+.8+b2*(L.h-1.4),r:lh(n,4)*4|0})}}}
@@ -3320,7 +3370,7 @@ function drawGround(tx0,ty0,tx1,ty1){
   }
   if(G.area)return;
   drawLinks();
-  drawZLabels();if(G.zone!=='gangnam')return;
+  drawZLabels();if(!isStreet())return;
   // 길 이름·역 이름
   ctx.textAlign='center';
   for(const r of ROADS){if(!r.n)continue;
@@ -3395,7 +3445,7 @@ function openMap(){
   const PX=G.area?G.area.b.door.x+.5:P.x/T,PY=G.area?G.area.b.door.y+.5:P.y/T;
   const s=Math.max(2,Math.min((innerWidth-48)/MW,(innerHeight-175)/MH));
   const seen=new Set([...Object.keys(ZC),...Object.keys(G.zoneSave||{}),G.zone]);
-  const line=`<div class="ln">${['gangnam','subway','bridge','namsan'].map(id=>`<div class="st ${id===G.zone?'cur':seen.has(id)?'v':''}"><i></i>${seen.has(id)?ZONES[id].n.replace('강남역 지하상가·선로','지하·선로').replace('강남역 일대','강남역'):'???'}${id==='gangnam'?' ★':''}</div>`).join('')}</div>`;
+  const line=`<div class="ln">${ZORD.map(id=>`<div class="st ${id===G.zone?'cur':seen.has(id)?'v':''}"><i></i>${seen.has(id)?ZONES[id].n.replace('강남역 지하상가·선로','지하·선로').replace('강남역 일대','강남역'):'???'}${id==='gangnam'?' ★':''}</div>`).join('')}</div>`;
   const m=$('#modal');
   m.innerHTML=`<div class="win" style="width:auto"><div class="whead"><div><h2>${ZONES[G.zone].n}</h2><small>${G.zone==='gangnam'?'● 나 · 🎯 목표 · ★ 거점 · ? 생존자 신호 · ⚠ 소굴':'● 나 · 🎯 목표 · ▲▼ 다른 구역으로 · ⚠ 소굴'}</small></div><button class="btn" style="flex:0 0 auto;padding:6px 12px" onclick="closeMap()">닫기</button></div>${line}<div style="padding:8px;display:flex;justify-content:center"><canvas id="mapc" width="${MW*s*DPR|0}" height="${MH*s*DPR|0}" style="width:${MW*s|0}px;height:${MH*s|0}px;position:static;display:block;border-radius:6px"></canvas></div></div>`;
   m.classList.add('on');
@@ -3403,13 +3453,13 @@ function openMap(){
   const COL=['#3a3d42','#57544d','#3e4934','#4a4640','#6a3532','#5b5852','#24211e','#08080a','#5b5852','#5b5852','#5b5852','#1f3a4d','#3b3631','#6d6a64','#08080a','#8a8680','#7a6a4a'];
   const TL=G.area?STREET.tile:tile,BL=G.area?STREET.buildings:buildings,LL=G.area?[]:links,TR=G.area?STREET.trees:trees;
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=COL[TL[y*MW+x]];c.fillRect(x,y,1.05,1.05)}
-  if(G.zone!=='gangnam'){c.fillStyle='#2c3a27';for(const t of TR)c.fillRect(t.x/T-.5,t.y/T-.5,1,1)}
+  if(!isStreet()){c.fillStyle='#2c3a27';for(const t of TR)c.fillRect(t.x/T-.5,t.y/T-.5,1,1)}
   for(const b of BL){c.fillStyle=b.home?'#e6b94c':b.kind==='tower'?'#5d7f99':b.kind==='cinema'?b.col:'#8e8a80';c.fillRect(b.x+.1,b.y+.1,b.w-.2,b.h-.2);
     if(!b.home&&b.kind!=='tower'&&b.kind!=='cinema'){c.fillStyle=b.col;c.fillRect(b.x+.1,b.y+b.h-.8,b.w-.2,.7)}}
   c.textAlign='center';c.font=`bold ${Math.max(2.6,11/s)}px sans-serif`;
-  if(G.zone!=='gangnam'){c.textAlign='center';c.font=`bold ${Math.max(2.6,11/s)}px sans-serif`;c.fillStyle='#fff';BL.forEach((b,i)=>c.fillText(b.name,b.x+b.w/2,i%2?b.y+b.h+3:b.y-0.5));c.fillStyle='rgba(255,255,255,.6)';for(const l of ZLABELS)if(l.s>=14)c.fillText(l.t,l.x,l.y+1)}
+  if(!isStreet()){c.textAlign='center';c.font=`bold ${Math.max(2.6,11/s)}px sans-serif`;c.fillStyle='#fff';BL.forEach((b,i)=>c.fillText(b.name,b.x+b.w/2,i%2?b.y+b.h+3:b.y-0.5));c.fillStyle='rgba(255,255,255,.6)';for(const l of ZLABELS)if(l.s>=14)c.fillText(l.t,l.x,l.y+1)}
   for(const l of LL){c.fillStyle=l.to==='final'?'#ff8a5a':'#ffd76a';c.beginPath();c.arc(l.x+.5,l.y+.5,1.3,0,7);c.fill()}
-  if(G.zone==='gangnam'){
+  if(isStreet()){
   for(const b of BL)if(b.lm&&b.mapName!==''){c.fillStyle='#fff';c.fillText(b.mapName||b.name,b.x+b.w/2,b.y+b.h/2+1)}
   c.fillStyle='rgba(255,255,255,.55)';
   for(const r of ROADS)if(r.n){if(r.d==='v'){c.save();c.translate(r.x+r.w/2,50);c.rotate(-Math.PI/2);c.fillText(r.n,0,1);c.restore()}else c.fillText(r.n,r.x+r.w-8,r.y+r.h/2+1)}
