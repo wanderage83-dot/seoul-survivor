@@ -36,6 +36,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 #sms .sb b{color:#ffcf8a}
 #prompt{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.7);border:1px solid rgba(230,185,76,.5);padding:6px 14px;border-radius:16px;font-size:13px;pointer-events:none;z-index:5;white-space:nowrap;display:none}
 body:not(.touch) #prompt{bottom:86px}
+#enterBtn{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom));transform:translateX(-50%) scale(.9);z-index:6;display:none;align-items:center;gap:8px;padding:12px 22px;border-radius:28px;border:2px solid #ffd76a;background:linear-gradient(#6b4a1a,#3a2608);color:#fff3cf;font-size:15px;font-weight:bold;box-shadow:0 0 18px rgba(255,200,90,.55);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;transition:transform .15s}
+#enterBtn span{font-size:22px}#enterBtn b{color:#ffd76a}
+#enterBtn.on{display:flex;transform:translateX(-50%) scale(1);animation:enterPulse 1.2s ease-in-out infinite}
+@keyframes enterPulse{50%{box-shadow:0 0 30px rgba(255,210,100,.9)}}
+body:not(.touch) #enterBtn{bottom:130px}
+body:not(.ingame) #enterBtn{display:none!important}
+@media (prefers-reduced-motion:reduce){#enterBtn.on{animation:none}}
 #joyzone,#btns{display:none}
 body.touch #joyzone{display:none;position:fixed;left:0;bottom:0;width:50%;height:55%;z-index:4}
 #joy{position:absolute;width:112px;height:112px;border-radius:50%;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);left:26px;bottom:calc(26px + env(safe-area-inset-bottom));pointer-events:none}
@@ -161,6 +168,7 @@ body:not(.ingame) #hud,body:not(.ingame) #btns,body:not(.ingame) #joyzone,body:n
 <div id="toasts"></div>
 <div id="sms"></div>
 <div id="prompt"></div>
+<button id="enterBtn"></button>
 <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
 <div id="btns">
   <button id="bUse"><span>✋</span>뒤지기</button>
@@ -485,7 +493,7 @@ function floorStyle(b,f){
 }
 function doorBuilding(){
   if(G.area)return null;
-  for(const b of buildings){if(!b.floors)continue;if(hyp(P.x-(b.door.x+.5)*T,P.y-(b.door.y+.5)*T)<26)return b}
+  for(const b of buildings){if(!b.floors)continue;if(hyp(P.x-(b.door.x+.5)*T,P.y-(b.door.y+.5)*T)<40)return b}
   return null;
 }
 function inTile(){if(!G.area)return null;const tx=P.x/T|0,ty=P.y/T|0;for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const t=tile[(ty+j)*MW+tx+i];if(t>=8&&t<=10&&hyp(P.x-(tx+i+.5)*T,P.y-(ty+j+.5)*T)<30)return t}return null}
@@ -1262,7 +1270,7 @@ const joyEnd=e=>{if(e.pointerId!==joy.id)return;joy.on=false;joy.x=joy.y=0;kn.st
 jz.addEventListener('pointerup',joyEnd);jz.addEventListener('pointercancel',joyEnd);
 function joyMove(e){if(hyp(e.clientX-joy.sx,e.clientY-joy.sy)>12)joy.far=1;let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const l=hyp(dx,dy),m=46;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;kn.style.transform=`translate(${dx}px,${dy}px)`}
 const tap=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();if(G&&G.state==='field')f()});
-tap('#bAtk',()=>attack());$('#bZoom').addEventListener('pointerdown',e=>{e.preventDefault();if(G&&(G.state==='field'||G.state==='trans'))zoomCycle()});tap('#bUse',()=>interact());tap('#bThrow',()=>throwFire());
+tap('#bAtk',()=>attack());$('#bZoom').addEventListener('pointerdown',e=>{e.preventDefault();if(G&&(G.state==='field'||G.state==='trans'))zoomCycle()});tap('#bUse',()=>interact(true));tap('#enterBtn',()=>enterNow());tap('#bThrow',()=>throwFire());
 tap('#bRun',()=>{runToggle=!runToggle;$('#bRun').classList.toggle('on',runToggle);if(runToggle&&P&&P.sneak)toggleSneak()});tap('#bSneak',()=>toggleSneak());
 const TAPD={id:null,x:0,y:0,t:0,hold:0,drag:0,lt:0,lx:0,ly:0};
 // 누르기: 짧게 누르면 그곳으로, 같은 곳을 빨리 두 번 누르면 달려서, 누른 채 끌면 손가락·마우스를 따라감
@@ -1310,9 +1318,9 @@ function pickTarget(w){
   if(G.area){if(inHome())for(const id of furnList()){const r=furnRect(id);A(r.x+r.w/2,r.y+r.h/2,Math.max(r.w,r.h)/2+14,()=>nearFurn()===id,FURN[id].n)}
     for(const n of NPCS)A(n.x,n.y,30,()=>nearNpc()===n,'말 걸기');
     const tx=w.x/T|0,ty=w.y/T|0,t=tile[ty*MW+tx];if(t>=8&&t<=10)A((tx+.5)*T,(ty+.5)*T,40,()=>inTile()===t,t===10?'나가기':'계단')}
-  else{if(WANDER&&WANDER.zone===G.zone)A(WANDER.x,WANDER.y,30,()=>!!nearWander(),'말 걸기');if(G.zone==='gangnam')A((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T,40,nearHome,'거점');
+  else{if(WANDER&&WANDER.zone===G.zone)A(WANDER.x,WANDER.y,30,()=>!!nearWander(),'말 걸기');if(G.zone==='gangnam')0;
     for(const l of links)A((l.x+.5)*T,(l.y+.5)*T,34,()=>nearLink()===l,'이동');
-    for(const bb of buildings)if(bb.floors)A((bb.door.x+.5)*T,(bb.door.y+.5)*T,26,()=>doorBuilding()===bb,'들어가기')}
+}
   return b||{kind:'go',x:w.x,y:w.y};
 }
 function goTo(sx,sy,run){
@@ -1893,6 +1901,39 @@ function diffPick(){
    <button class="btn" onclick="titleScreen()">← 처음 화면</button></div>`);
 }
 
+/* ───────── 건물 들어가기 단추·입구 강조 ─────────
+   거리에서 건물 문(또는 ★ 거점) 앞에 서면 #enterBtn 「🚪 ○○ 들어가기」가 뜨고, 그 단추(또는 PC의 E)를 눌러야 들어간다.
+   ✋ 단추와 땅 누르기로는 들어가지 않는다(문까지 걸어갈 뿐). drawDoors가 가까운 입구를 바닥 빛·문틀·🚪 표시로 강조한다. */
+function enterTarget(){if(!G||G.state!=='field'||G.area)return null;if(nearHome())return {home:1,name:'청운 오피스텔 · 옥탑방 거점'};const b=doorBuilding();return b?{b,name:b.name}:null}
+function enterNow(){
+  const t=enterTarget();if(!t)return false;
+  if(t.home)doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});
+  else{const db=t.b;doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)})}
+  return true;
+}
+function enterBtnTick(){
+  const el=$('#enterBtn');if(!el)return;const t=enterTarget();
+  if(!t){if(el._on){el.classList.remove('on');el._on=0}return}
+  const h=`<span>🚪</span><b>${t.name}</b> 들어가기`;if(el._h!==h){el.innerHTML=h;el._h=h}
+  if(!el._on){el.classList.add('on');el._on=1}
+}
+function doorList(){const o=[];if(G.zone==='gangnam'&&!G.area){o.push({x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T,name:'★ 거점',home:1});for(const b of buildings)if(b.floors)o.push({x:(b.door.x+.5)*T,y:(b.door.y+.5)*T,name:b.name,b})}return o}
+function drawDoors(){
+  if(G.area)return;const now=performance.now()/1000,et=enterTarget();
+  for(const d of doorList()){
+    const dist=hyp(d.x-P.x,d.y-P.y);if(dist>700)continue;
+    const on=et&&(et.home?d.home:et.b===d.b),p=(Math.sin(now*3+d.x*.01)+1)/2,a=(on?.9:.55)*(dist<260?1:.6);
+    const col=d.home?'255,215,106':'255,190,90';
+    ctx.save();
+    const g=ctx.createRadialGradient(d.x,d.y,2,d.x,d.y,on?46:30);g.addColorStop(0,`rgba(${col},${.55*a})`);g.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(d.x,d.y,on?46:30,(on?46:30)*.6,0,0,7);ctx.fill();
+    ctx.strokeStyle=`rgba(${col},${a*(.6+.4*p)})`;ctx.lineWidth=on?3:2;ctx.beginPath();ctx.ellipse(d.x,d.y,18+p*(on?10:6),(18+p*(on?10:6))*.55,0,0,7);ctx.stroke();
+    // 문으로 들어가는 화살표(위쪽 = 건물 쪽)
+    ctx.fillStyle=`rgba(${col},${a})`;const ay=d.y-14-p*5;ctx.beginPath();ctx.moveTo(d.x,ay-9);ctx.lineTo(d.x-8,ay);ctx.lineTo(d.x-3,ay);ctx.lineTo(d.x-3,ay+6);ctx.lineTo(d.x+3,ay+6);ctx.lineTo(d.x+3,ay);ctx.lineTo(d.x+8,ay);ctx.closePath();ctx.fill();
+    if(dist<260||on){ctx.font=`bold ${on?13:11}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';const s=`🚪 ${d.name}`;ctx.strokeText(s,d.x,d.y+26);ctx.fillStyle=`rgba(${col},1)`;ctx.fillText(s,d.x,d.y+26)}
+    ctx.restore();
+  }
+}
+
 /* ───────── 밤 습격 방어전 ─────────
    3일마다 오는 습격 밤, 침낭에서 「습격 막기」를 고르면 옥탑방 문(출구)에 바리케이드가 서고 좀비가 하나씩 몰려와 두드린다(45초).
    바리케이드 체력 = 50 + 바리케이드 단계×70 (+강석 40). 문 앞에서 ✋로 나무판 1개를 써 고친다(+45). 뚫리면 안으로 들어온다.
@@ -1990,11 +2031,11 @@ function killZ(z){
 }
 function nearHome(){return G.zone==='gangnam'&&!G.area&&hyp(P.x-(HOME_TILE.x+.5)*T,P.y-(HOME_TILE.y+.5)*T)<48}
 function nearCont(){let b=null,bd=1e9;for(const c of conts){const d=hyp(c.x-P.x,c.y-P.y);if(d<(c.reach||36)&&d<bd){b=c;bd=d}}return b}
-function interact(){
+function interact(noDoor){
   if(P.search)return;
   const tr=nearTrap();if(tr){checkTrap(tr);return}
   if(G.area){if(inHome()){if(nearDoor()){if(!G.stash.wood){toast('나무판이 없다 — 창고에 나무판이 있어야 고친다','red');return}P.search={repair:1,t:0,dur:1};return}if(RAID&&inTile()===10){toast('습격 중에는 나갈 수 없다','red');return}const f=nearFurn();if(f){useFurn(f);return}}const n=nearNpc();if(n){talkTo(n);return}const t=inTile();if(t){const {b,f}=G.area;doTrans({label:t===10?'거리':`${b.name} ${t===8?f+1:f-1}층`,out:t===10,quick:t!==10,fn:()=>useStairs(t)});return}}
-  else{if(nearWander()){wanderTalk();return}if(nearHome()){doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});return}const l=nearLink();if(l){if(l.to==='final')travel(l);else doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return}const db=doorBuilding();if(db){doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)});return}}
+  else{if(nearWander()){wanderTalk();return}if(noDoor&&enterTarget()&&!nearCont()){toast('🚪 「들어가기」 단추를 누르면 들어간다','gold','enter');return}if(!noDoor&&nearHome()&&!nearCont()){doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});return}const l=nearLink();if(l){if(l.to==='final')travel(l);else doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return}const db=noDoor||nearCont()?null:doorBuilding();if(db){doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)});return}}
   const c=nearCont();
   if(!c&&nearWater()){if(!P.bag.rod){toast('낚싯대가 있으면 붕어를 낚을 수 있다');return}P.search={fish:1,t:0,dur:6};noise(P.x,P.y,25,0);return}
   if(!c)return;
@@ -2440,7 +2481,7 @@ const HELP=[
  ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(제작 → 🪑 가구)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.'],
  ['📈 숙련·습격','하면 할수록 오른다. <b>근접 전투</b>(때리기) · <b>뒤지기</b>(빨라짐) · <b>요리</b>(한 그릇 더) · <b>제작</b>(재료 아낌) · <b>은신</b>(발소리 줄고 기습 강해짐). 거점 상태 탭에 막대로 나온다.<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
  ['🦶 기력·사건','<b>기력</b>(발밑 막대): 달리면 줄고 다 쓰면 숨이 차서 잠깐 못 달린다. <b>🦶 살금살금</b>(C·🦶): 느리지만 조용하고, 뒤에서 치면 크게 들어간다.<br><b>🩸 출혈</b>은 붕대로 멈춘다.<br><b>📦 보급 낙하</b>(정오, 좀비가 몰린다) · <b>📻 의뢰</b>(창고에 물건을 두면 보상) · <b>🧍 떠도는 생존자</b>(거래·위협·보내기)가 가끔 생긴다.'],
- ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·문·계단·사람을 누르면 가서 쓴다(누른 채 끌면 계속 따라감)<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 오른쪽 ⚔ 공격 · ✋ 뒤지기/들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
+ ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·계단·사람을 누르면 가서 쓴다(누른 채 끌면 계속 따라감). <b>건물</b>은 빛나는 입구(🚪) 앞에 서면 뜨는 <b>「🚪 들어가기」 단추</b>를 눌러야 들어간다<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 오른쪽 ⚔ 공격 · ✋ 뒤지기 · 🚪 단추로 건물 들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
 ];
 let HELPI=0,HELPBACK=null,HELPSMS=false;
 function openHelp(fromTitle){HELPBACK=fromTitle?'title':G&&G.state;if(G&&G.state==='field')G.state='pause';HELPI=0;renderHelp()}
@@ -2535,6 +2576,7 @@ function goalHud(){
   if(el._h!==h){el.innerHTML=h;el._h=h}
 }
 function hud(){
+  enterBtnTick();
   {const tk=throwKind(),b=$('#bThrow'),h=`<span>${ITEMS[tk].ic}</span>${tk==='fire'?'폭죽':tk==='molotov'?'화염병':'폭탄'}`;if(b&&b._h!==h){b.innerHTML=h;b._h=h}}
   const set=(id,v)=>{$('#b'+id).style.width=clamp(v,0,100)+'%';$('#n'+id).textContent=v|0};
   set('Hp',P.hp);{const hn=$('#nHp');if(P.bleed)hn.textContent=(P.hp|0)+'🩸';$('#bHp').style.background=P.bleed?'#ff3a3a':''}set('Food',P.food);set('Water',P.water);set('Inf',P.inf);
@@ -2553,9 +2595,9 @@ function hud(){
     if(nearDoor())p=`[E/✋] 바리케이드 고치기 · 나무판 ${G.stash.wood||0}개`;
     else if(P.search)p=P.search.repair?'고치는 중…':P.search.fish?'낚시 중… 움직이면 멈춘다':P.search.door?'문짝 뜯는 중… 시끄럽다!':`뒤지는 중… 움직이면 멈춘다`;
     else if(nearTrap()){const t=nearTrap();p=t.catch?`[E/✋] 쥐덫 확인 · 쥐 ${t.catch}마리`:`쥐덫 · 기다리는 중 (${Math.ceil(t.wait)}초)`}
-    else if(!G.area&&nearHome())p=`[E/✋] 청운 오피스텔 옥탑방 거점으로 들어가기`;
+    else if(!G.area&&nearHome())p='';
     else if(nearLink()){const l=nearLink();p=`[E/✋] ${l.label}`}
-    else if(!G.area&&doorBuilding()){const b=doorBuilding();p=`[E/✋] ${b.name} 들어가기 · ${b.floors}층 건물`}
+    else if(!G.area&&doorBuilding())p='';
     else if(nearFurn()){const f=FURN[nearFurn()];p=`[E/✋] ${f.ic} ${f.n} · ${f.d}`}
     else if(nearNpc()){const n=nearNpc();p=`[E/✋] ${SURV[n.id].n}에게 말 걸기`}
     else if(nearWander())p=`[E/✋] ${WANDER.n}에게 말 걸기`;
@@ -2790,7 +2832,7 @@ function render3D(){
   for(const d of decals){if(d.k){if(ART[d.k])drawProp(d.k,d.x,d.y);continue}ctx.fillStyle='rgba(90,10,8,.6)';ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.6,d.a,0,7);ctx.fill()}
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle='rgba(230,185,76,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.5*(1-k)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r*Math.min(1,k*1.6),0,7);ctx.stroke()}
-  drawFinal();drawGoalMark();drawDrop();drawTraps();drawCritters();drawNests();drawGo();
+  drawFinal();drawGoalMark();drawDrop();drawDoors();drawTraps();drawCritters();drawNests();drawGo();
   for(const c of conts){if(c.car)continue;drawCont(c)}
   drawHomeFurn();
   for(const f of thrown)drawFire(f);
@@ -2814,6 +2856,7 @@ function render3D(){
     else if(f.k==='txt'){ctx.globalAlpha=a;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(f.txt,q.x+1,q.y+1);ctx.fillStyle=f.col;ctx.fillText(f.txt,q.x,q.y);ctx.globalAlpha=1}
     else{ctx.fillStyle=f.k==='blood'?`rgba(140,20,18,${a})`:f.col;ctx.globalAlpha=f.k==='blood'?1:a;ctx.fillRect(q.x-2,q.y-2,4,4);ctx.globalAlpha=1}}
   v3signsDraw();
+  if(!G.area){const now=performance.now()/1000,et=enterTarget();for(const d of doorList()){const dist=hyp(d.x-P.x,d.y-P.y);if(dist>520)continue;const on=et&&(et.home?d.home:et.b===d.b),q=v3proj(d.x,d.y,1.5+.15*Math.sin(now*3+d.x*.01));if(q.x<-20||q.x>W+20||q.y<-20||q.y>H+20)continue;const r=on?15:11;ctx.globalAlpha=dist<260||on?1:.65;ctx.fillStyle=on?'rgba(107,74,26,.95)':'rgba(30,22,10,.8)';ctx.strokeStyle=d.home?'#ffd76a':'#ffbe5a';ctx.lineWidth=on?2.5:1.5;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();ctx.stroke();ctx.font=`${on?16:12}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(d.home?'★':'🚪',q.x,q.y+1);ctx.textBaseline='alphabetic';ctx.beginPath();ctx.moveTo(q.x-4,q.y+r);ctx.lineTo(q.x+4,q.y+r);ctx.lineTo(q.x,q.y+r+6);ctx.closePath();ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.globalAlpha=1}}
   if(RAID&&inHome()){const d=doorTile(),q=v3proj((d.x+.5)*T,(d.y+.5)*T,1.6),k=Math.max(0,RAID.hp/RAID.max),tx=`🚨 습격 ${Math.max(0,Math.ceil(RAID.dur-RAID.t))}초 · 남은 좀비 ${RAID.n-RAID.arr+RAID.q+Z.length}`;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(q.x-42,q.y,84,9);ctx.fillStyle=RAID.broken?'#555':k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(q.x-41,q.y+1,82*k,7);ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(tx,q.x+1,q.y-5);ctx.fillStyle=RAID.broken?'#ff8070':'#ffd0c0';ctx.fillText(RAID.broken?'바리케이드 뚫림! · '+tx:tx,q.x,q.y-6)}
   {const q=v3proj(P.x,P.y,-.15),SX=q.x,SY=q.y+6;if(P.sta<99||P.sneak){const k=P.sta/100;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(SX-16,SY,32,4);ctx.fillStyle=P.tired?'#e0574d':k<.3?'#e6b94c':'#8fd3ff';ctx.fillRect(SX-16,SY,32*k,4);if(P.sneak){ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#cfe8ff';ctx.fillText('살금살금',SX,SY+15)}}}
   if(P.search){const k=P.search.t/(P.search.dur||searchTime()),q=v3proj(P.x,P.y,2.4);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-22,q.y,44,6);ctx.fillStyle='#e6b94c';ctx.fillRect(q.x-22,q.y,44*k,6)}
@@ -2853,7 +2896,7 @@ function render0(){
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle=`rgba(230,185,76,${.35+.35*pulse})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   // 소리 원
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.45*(1-k)})`;ctx.lineWidth=2/zoom+1;ctx.beginPath();ctx.ellipse(n.x,n.y,n.r*Math.min(1,k*1.6),n.r*Math.min(1,k*1.6)*.7,0,0,7);ctx.stroke()}
-  drawFinal();drawGoalMark();drawDrop();drawTraps();drawCritters();if(VLOOK==='basic')drawNests();drawGo();
+  drawFinal();drawGoalMark();drawDrop();drawDoors();drawTraps();drawCritters();if(VLOOK==='basic')drawNests();drawGo();
   // 뒤질 것
   for(const c of conts){if(c.car||c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1)continue;drawCont(c)}
   drawHomeFurn();

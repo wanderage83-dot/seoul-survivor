@@ -151,7 +151,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       P.throwSel='molotov';P.fx=1;P.fy=0;const x0=P.x;for(let i=0;i<4;i++)spawnZ(P.x+140+i*6,P.y,'walker');Z.forEach(z=>z.hp=30);
       throwFire();r.thr=thrown.some(f=>f.kind==='molotov');const f=thrown.find(f=>f.kind==='molotov');f.st='burn';f.t=0;f.life=4.5;f.k=0;f.x=P.x+140;f.y=P.y;
       for(let i=0;i<20;i++)update(.1);r.burn=Z.length<4;
-      Z=[];thrown=[];P.throwSel='bomb';for(let i=0;i<3;i++)spawnZ(P.x+200+i*8,P.y,'walker');const hp0=P.hp;throwFire();const b=thrown[0];b.st='fuse';b.t=0;b.life=1.5;b.x=P.x+200;b.y=P.y;
+      Z=[];thrown=[];P.throwSel='bomb';for(let i=0;i<3;i++)spawnZ(P.x+200+i*8,P.y,'walker');P.bleed=0;const hp0=P.hp;throwFire();const b=thrown[0];b.st='fuse';b.t=0;b.life=1.5;b.x=P.x+200;b.y=P.y;
       for(let i=0;i<20;i++)update(.1);r.boom=Z.length===0&&!thrown.length&&P.hp>=hp0-1;
       P.bag=keep;P.weapon=kw;Z=[];thrown=[];return r});
     ok(Object.values(wpn).every(Boolean),`${vp.w}: 각목창·화염병·부탄가스 폭탄 ${JSON.stringify(wpn)}`);
@@ -183,11 +183,11 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       ok(Object.values(v3).every(Boolean),`${vp.w}: 3D 보기 켜고 끄기 ${JSON.stringify(v3)}`);
     }
     // 건물에서 나오면 막힌 곳에 서지 않는다
-    ok(await p.evaluate(()=>{Z=[];let bad=0;for(const b of buildings.filter(b=>b.floors).slice(0,25)){P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;interact();if(!G.area)continue;let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();if(G.area||hitsSolid(P.x,P.y,P.r))bad++}P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;return bad===0}),`${vp.w}: 건물에서 나오면 빈자리에 선다`);
+    ok(await p.evaluate(()=>{Z=[];let bad=0;for(const b of buildings.filter(b=>b.floors).slice(0,25)){P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();if(!G.area)continue;let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();if(G.area||hitsSolid(P.x,P.y,P.r))bad++}P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;return bad===0}),`${vp.w}: 건물에서 나오면 빈자리에 선다`);
     // 화면 확대 단추: 1배 → 2배 → 3배 → 1배
     ok(await p.evaluate(()=>{const z0=zoom,r=[];for(let i=0;i<3;i++){$('#zoombtn').click();r.push([ZL,Math.round(zoom/z0*10)/10])}const ok=r[0][0]===2&&r[0][1]===2&&r[1][0]===3&&r[1][1]===3&&r[2][0]===1&&r[2][1]===1&&$('#zoombtn').textContent==='🔍1×';return ok}),`${vp.w}: 화면 확대 단추`);
     // 건물에 들어가는 연출: 문 쪽으로 걸어가 흐려짐 → 어두워짐 → 안 → 밝아짐, 나올 때는 걸어 나옴
-    {const st=await p.evaluate(()=>{ANIM_ON=true;Z=[];const b=buildings.find(b=>b.floors&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;const y0=P.y;interact();return {trans:G.state==='trans',walk:TR&&TR.ph==='walk'}});
+    {const st=await p.evaluate(()=>{ANIM_ON=true;Z=[];const b=buildings.find(b=>b.floors&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;const y0=P.y;enterNow();return {trans:G.state==='trans',walk:TR&&TR.ph==='walk'}});
      await p.waitForTimeout(250);const mid=await p.evaluate(()=>({fade:P.fadeA!=null&&P.fadeA<1}));
      await p.waitForTimeout(1500);const end=await p.evaluate(()=>({inside:!!G.area,field:G.state==='field',clear:+$('#fade').style.opacity===0&&P.fadeA==null}));
      await p.evaluate(()=>{let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact()});await p.waitForTimeout(1500);
@@ -195,7 +195,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
      const all=Object.assign({},st,mid,end,{out:out.out,field2:out.field});ok(Object.values(all).every(Boolean),`${vp.w}: 건물 들어가고 나오는 연출 ${JSON.stringify(all)}`)}
     // 거점 방: 걸어 들어가 가구 쓰기, 작업대가 있어야 도구 제작, 가구 만들기, 침대에서 자기, 저장·이어하기
     {const hm=await p.evaluate(()=>{const r={};Z=[];if(G.area)exitToStreet();G.furn={};P.bag={can:1};
-      P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;interact();r.room=inHome()&&G.state==='field'&&!P.bag.can&&G.stash.can>=1;
+      P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;enterNow();r.room=inHome()&&G.state==='field'&&!P.bag.can&&G.stash.can>=1;
       r.walk=!hitsSolid(P.x,P.y,P.r)&&furnList().length===3;
       const ix=n=>RECIPES.findIndex(q=>q.n===n);r.locked=craftWhy(RECIPES[ix('쇠파이프')],false)==='작업대 필요';
       Object.assign(G.stash,{wood:10,scrap:10,cloth:10,nail:5});craft(ix('🛠 작업대'));r.bench=hasF('workbench')&&furnList().includes('workbench')&&craftWhy(RECIPES[ix('쇠파이프')],false)!=='작업대 필요';
@@ -243,6 +243,13 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;P.bleed=0;P.hp=100;
       return r});
      ok(Object.values(ev).every(Boolean),`${vp.w}: 기력·살금살금·출혈·의뢰·보급·떠돌이·기록 ${JSON.stringify(ev)}`)}
+    {const en=await p.evaluate(async()=>{const r={};Z=[];const b=buildings.filter(b=>b.floors)[0];P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T+28;hud();
+      r.btn=$('#enterBtn').classList.contains('on')&&$('#enterBtn').textContent.includes(b.name);const br=$('#enterBtn').getBoundingClientRect();r.fit=br.left>=0&&br.right<=innerWidth&&br.bottom<=innerHeight;
+      interact(true);r.handNo=!G.area;const tg=pickTarget({x:P.x,y:P.y-28});r.tapNo=!tg||tg.kind!=='act'||tg.lab!=='들어가기';
+      enterNow();await new Promise(res=>setTimeout(res,300));r.enter=!!G.area&&G.area.b===b;hud();r.hide=!$('#enterBtn').classList.contains('on');
+      exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;hud();r.home=$('#enterBtn').textContent.includes('거점');{const sx=P.x,sy=P.y;for(let ty=2;ty<MH-2;ty++){let done=0;for(let tx=2;tx<MW-2;tx++){const x=(tx+.5)*T,y=(ty+.5)*T;if(walk(tx,ty)&&doorList().every(d=>hyp(d.x-x,d.y-y)>80)){P.x=x;P.y=y;done=1;break}}if(done)break}hud();r.away=!$('#enterBtn').classList.contains('on');P.x=sx;P.y=sy}
+      return r});
+     ok(Object.values(en).every(Boolean),`${vp.w}: 건물 들어가기 단추·입구 강조 ${JSON.stringify(en)}`)}
     // 지도 연결성: 거점에서 모든 뒤질 것까지 갈 수 있다
     ok(await p.evaluate(()=>{const D=bfs((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T);return conts.every(c=>{const tx=c.x/T|0,ty=c.y/T|0;if(c.car){for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[2,0],[0,2],[-1,1],[1,-1]])if(D[(c.car.y+j)*MW+c.car.x+i]>=0)return true;return false}return D[ty*MW+tx]>=0})}),`${vp.w}: 모든 뒤질 것에 갈 수 있다`);
     // 걷기
@@ -262,7 +269,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     // 건물 안: 들어가기 → 층 이동 → 뒤지기 → 나오기
     const inside=await p.evaluate(async()=>{
       Z=[];const b=buildings.find(b=>b.kind==='villa'&&b.floors>=3&&!b.home);
-      P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;interact();
+      P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();
       const r={in:!!G.area&&G.area.f===1,notOnExit:!inTile()};
       const D=bfs(P.x,P.y);r.reach=conts.every(c=>D[(c.y/T|0)*MW+(c.x/T|0)]>=0);
       let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;r.upReach=up!==null&&D[up]>=0;
@@ -278,7 +285,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     const before=await p.evaluate(()=>{
       G.day=3;G.t=77;G.stash.wood=7;G.fac.rain=1;G.kills=9;P.hp=63;P.bag={can:2};P.weapon={id:'axe',dur:31};
       const c=conts.find(c=>c.type==='mart');c.empty=true;c.loot=[];
-      const b=buildings.find(b=>b.kind==='villa'&&b.floors>=3&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;Z=[];interact();
+      const b=buildings.find(b=>b.kind==='villa'&&b.floors>=3&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;Z=[];enterNow();
       conts.forEach(c=>{c.empty=true;c.loot=[]});const px=P.x,py=P.y;saveGame();
       return {mart:conts.length,ci:0,px,py,bx:b.x,by:b.y,martIdx:null}});
     await p.reload();await p.waitForTimeout(300);
@@ -293,13 +300,13 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     const ally=await p.evaluate(async()=>{
       const r={};const sv=G.surv.gangseok;const b=buildings.find(b=>b.x===sv.bx&&b.y===sv.by);
       r.hint=hinted('gangseok')&&!hinted('malsun');
-      P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;Z=[];interact();
+      P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;Z=[];enterNow();
       while(G.area.f<sv.f){let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;Z=[];interact()}
       r.npc=NPCS.length===1&&NPCS[0].id==='gangseok';
       const D=bfs((G.area?P.x:0),P.y);r.npcReach=D[(NPCS[0].y/T|0)*MW+(NPCS[0].x/T|0)]>=0;
       P.bag={};P.x=NPCS[0].x+30;P.y=NPCS[0].y;interact();r.talk=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
       P.bag={can:1};interact();$('#modal .pri').click();r.recruit=G.surv.gangseok.st==='base'&&!P.bag.can&&NPCS.length===0;
-      exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;Z=[];interact();openBase();
+      exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;Z=[];enterNow();openBase();
       G.tab='ally';renderBase();r.tab=$('#modal').textContent.includes('최강석');
       G.follow='gangseok';leaveBase();homeOut();r.follow=!!ALLY&&ALLY.id==='gangseok';
       Z=[];spawnZ(P.x+60,P.y+40,'walker');Z[0].state='chase';const z0=Z[0];
@@ -316,7 +323,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.evaluate(()=>{G.t=NIGHT+40});await p.waitForTimeout(300);
     if(out)await p.screenshot({path:`${out}/night-${vp.w}.png`});
     // 거점
-    await p.evaluate(()=>{Z=[];thrown=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;G.stash.wood=20;G.stash.scrap=20;G.stash.cloth=20;G.stash.tape=5;G.stash.parts=3;G.furn={workbench:1};interact();openBase()});
+    await p.evaluate(()=>{Z=[];thrown=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;G.stash.wood=20;G.stash.scrap=20;G.stash.cloth=20;G.stash.tape=5;G.stash.parts=3;G.furn={workbench:1};enterNow();openBase()});
     ok(await p.evaluate(()=>G.state==='base'&&$('#modal').classList.contains('on')),`${vp.w}: 거점 열림`);
     for(const t of ['stat','craft','fac','pack']){
       await p.evaluate(t=>{G.tab=t;renderBase()},t);
