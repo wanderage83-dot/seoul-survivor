@@ -112,6 +112,18 @@ body.touch #hotbar b{display:none}
 @media (min-width:600px){.list.sk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.list.sk .it{margin:0}}
 .list.sk .pips{color:#ffd76a;letter-spacing:1px;font-size:11px}.list.sk small.d{display:block;color:var(--dim);font-size:11px}
 .whead .x{min-width:36px;height:36px;padding:0;font-size:18px;color:#e8dcc0;background:transparent;border:1px solid var(--line);border-radius:8px}
+.dialogue,.night-dialogue{--portrait-size:clamp(78px,40dvh,224px)}
+.dialogue{width:min(500px,100%);border-color:#a890763f;background:#141b29;box-shadow:0 14px 60px #090e18cc}
+.dialogue .wbody{min-height:0;touch-action:pan-y}
+.portrait-frame{display:grid;justify-items:center;margin:0 0 10px;padding:5px 0 0;background:linear-gradient(180deg,#202437,#222739);border:1px solid #9c8da43d;border-radius:7px;overflow:hidden}
+.portrait-frame img{display:block;width:var(--portrait-size);height:var(--portrait-size);image-rendering:pixelated;max-width:100%;object-fit:contain}
+.dialogue-text{margin:0;padding:11px 13px;background:#222b3c;border:1px solid #91809558;border-left:3px solid #c99c78;border-radius:6px;color:#f6e7d8;font-size:14px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+.dialogue-meta{margin:9px 0 0;color:#c6c7d4;font-size:12px;line-height:1.55}
+.dialogue .wfoot{flex-wrap:wrap}
+.dialogue .wfoot button{min-height:40px}
+.night-dialogue{--portrait-size:clamp(70px,26dvh,152px);margin:0 0 9px}
+.night-dialogue .dialogue-text strong{display:block;color:#efbf96;font-size:12px}
+@media(max-height:420px){.dialogue{--portrait-size:clamp(76px,33dvh,132px)}.dialogue .whead,.dialogue .wbody,.dialogue .wfoot{padding-block:6px}.portrait-frame{margin-bottom:5px}.dialogue-text{padding:7px 10px}}
 .whead small{color:var(--dim);font-size:12px}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;border:0;background:none;padding:8px 0;font-size:13px;color:var(--dim);border-bottom:2px solid transparent}
@@ -1056,6 +1068,7 @@ const SURV={
     base:'텃밭 채소 +1, 잘 때 배고픔 소모 25→18', field:'거점에만 머문다'}
 };
 const SURV_ORDER=['gangseok','jisu','doyun','yuna','malsun'];
+for(const id of [...SURV_ORDER,'haneul','wanderer','pilot']){const portrait=new Image();portrait.src='art/portrait_'+id+'.png'}
 let ALLY=null,NPCS=[];
 const ITEM_NAMES=ids=>ids.map(i=>ITEMS[i].n).join('·');
 function placeSurvivors(){
@@ -1090,20 +1103,62 @@ function placeNpcs(L){
   if(NPCS.length)Z=Z.filter(z=>NPCS.every(n=>hyp(z.x-n.x,z.y-n.y)>3*T));
 }
 function nearNpc(){return NPCS.find(n=>hyp(n.x-P.x,n.y-P.y)<46)}
+let DIALOGUE=null;
+function portraitFrame(id,name){
+  return `<figure class="portrait-frame"><img src="art/portrait_${id}.png" width="112" height="112" alt="${name?name+' 반신 초상':''}"></figure>`;
+}
+function openDialogue({id,name,role,lines,detail='',actions=[],onDismiss=talkEnd}){
+  G.state='talk';P.search=null;GO=null;
+  const modal=$('#modal');
+  modal.innerHTML=`<section class="win dialogue" role="dialog" aria-modal="true" aria-labelledby="dialogue-name">
+    <div class="whead"><div><h2 id="dialogue-name"></h2><small id="dialogue-role"></small></div></div>
+    <div class="wbody" tabindex="0">${portraitFrame(id,'')}
+      <p class="dialogue-text" aria-live="polite"></p>${detail?`<div class="dialogue-meta" hidden>${detail}</div>`:''}
+    </div><div class="wfoot"></div></section>`;
+  const scene=modal.querySelector('.dialogue');
+  scene.querySelector('#dialogue-name').textContent=name;
+  scene.querySelector('#dialogue-role').textContent=role;
+  scene.querySelector('.portrait-frame img').alt=name+' 반신 초상';
+  DIALOGUE={scene,lines,actions,onDismiss,page:0};
+  modal.classList.add('on');
+  advanceDialogue();
+}
+function advanceDialogue(){
+  const {scene,lines,actions,onDismiss,page}=DIALOGUE,lastPage=page===lines.length-1;
+  scene.querySelector('.dialogue-text').textContent=lines[page];
+  const detail=scene.querySelector('.dialogue-meta');if(detail)detail.hidden=!lastPage;
+  const foot=scene.querySelector('.wfoot');foot.replaceChildren();
+  const addButton=({label,run,primary,disabled})=>{
+    const button=document.createElement('button');button.textContent=label;button.disabled=!!disabled;
+    if(primary)button.className='pri';
+    button.addEventListener('click',run);foot.append(button);
+  };
+  if(!lastPage){
+    if(onDismiss)addButton({label:'닫기',run:closeDialogue});
+    addButton({label:'다음',primary:true,run:()=>{DIALOGUE.page++;advanceDialogue()}});
+  }else actions.forEach(action=>addButton(action));
+  scene.querySelector('.wbody').scrollTop=0;
+  (foot.querySelector('.pri:not(:disabled)')||foot.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+}
+function closeDialogue(){
+  if(!DIALOGUE){talkEnd();return}
+  const exit=DIALOGUE.onDismiss;if(!exit)return;
+  DIALOGUE=null;exit();
+}
 function talkTo(n){
   const d=SURV[n.id],have=d.want.find(i=>P.bag[i]);
-  G.state='talk';P.search=null;
-  const need=d.want.length?`<p style="color:var(--dim);margin:8px 0 0">원하는 것: ${ITEM_NAMES(d.want)} 중 하나 · ${have?`<b style="color:var(--green)">가방에 ${ITEMS[have].n} 있음</b>`:'<b class="no">가방에 없다</b>'}</p>`:'';
-  const m=$('#modal');
-  m.innerHTML=`<div class="win"><div class="whead"><div><h2>${d.n}</h2><small>${d.role} · ${G.area.b.name} ${G.area.f}층</small></div></div><div class="wbody"><div class="list">${d.lines.map(l=>`<div class="it">“${l}”</div>`).join('')}</div>
-    <p style="margin:8px 0 0;font-size:12px">거점에서: ${d.base}<br>같이 다니면: ${d.field}</p>${need}</div>
-    <div class="wfoot"><button onclick="talkEnd()">나중에</button><button class="pri" ${d.want.length&&!have?'disabled':''} onclick="recruit('${n.id}')">${d.want.length?`${have?ITEMS[have].n:'물건'} 주고 데려가기`:'데려가기'}</button></div></div>`;
-  m.classList.add('on');
+  const need=d.want.length?`<br>원하는 것 · ${ITEM_NAMES(d.want)} <b class="${have?'':'no'}">${have?'· 가방에 '+ITEMS[have].n+' 있음':'· 가방에 없음'}</b>`:'';
+  openDialogue({id:n.id,name:d.n,role:`${d.role} · ${G.area.b.name} ${G.area.f}층`,lines:d.lines,
+    detail:`거점 · ${d.base}<br>동행 · ${d.field}${need}`,
+    actions:[{label:'나중에',run:closeDialogue},{label:d.want.length?`${have?ITEMS[have].n:'물건'} 주고 데려가기`:'데려가기',primary:true,disabled:d.want.length&&!have,run:()=>recruit(n.id)}]});
 }
-function talkEnd(){CAMPFIRE=false;$('#modal').dataset.sk='';$('#modal').classList.remove('on');if(G.state==='talk'){G.state='field';last=performance.now()}}
+function talkEnd(){
+  DIALOGUE=null;CAMPFIRE=false;$('#modal').dataset.sk='';$('#modal').classList.remove('on');
+  if(G.state==='talk'){G.state='field';last=performance.now()}
+}
 function recruit(id){
   const d=SURV[id],have=d.want.find(i=>P.bag[i]);
-  if(d.want.length&&!have)return;
+  if(G.surv[id].st!=='lost'||d.want.length&&!have)return;
   if(have)take(P.bag,have);
   G.surv[id].st='base';NPCS=NPCS.filter(n=>n.id!==id);
   talkEnd();toast(`${d.n}이(가) 거점(청운 오피스텔)으로 향했다`,'green');saveGame();
@@ -1183,7 +1238,7 @@ function allyTab(){
     const d=SURV[id],s=G.surv[id];
     if(s.st==='lost'){const b=survBuilding(s);return `<div class="it"><div class="nm">❔ ${hinted(id)?`${d.role}의 구조 신호`:'아직 소식 없음'}<small>${hinted(id)&&b?`📻 「${b.name}」 ${s.f}층 쪽에서 목소리가 들린다 (지도에 ?)`:'무전기에 잡음뿐이다. 내일 다시 들어 보자'}</small></div></div>`}
     const on=G.follow===id,hurt=s.st==='hurt';
-    return `<div class="it"><div class="nm">${d.n} <small style="display:inline;color:var(--accent)">${d.role}${hurt?' · 부상':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div>${d.noFollow?'':`<button ${hurt?'disabled':''} onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':'같이 가기'}</button>`}</div>`;
+    return `<div class="it"><div class="nm">${d.n} <small style="display:inline;color:var(--accent)">${d.role}${hurt?' · 부상':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div><button onclick="baseCrewTalk('${id}')">대화</button>${d.noFollow?'':`<button ${hurt?'disabled':''} onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':'같이 가기'}</button>`}</div>`;
   }).join('');
   return `<div class="mats">동료 <b>${crew().length}/5</b> · 동료는 잘 때 먹을 것 1·물 1씩 먹는다 · 밖에는 한 명만 데려간다</div><div class="list">${rows}</div>`;
 }
@@ -1329,7 +1384,7 @@ function travel(l){
 function finalNeed(){const y=G.surv&&G.surv.yuna&&G.surv.yuna.st!=='lost';return y?{parts:5,tape:2,battery:2,cable:1}:{parts:8,tape:4,battery:3,cable:1}}
 function finalAsk(l){
   if(G.final)return;
-  if(!G.metHa){haneulTalk("finalAsk(links.find(k=>k.to==='final'))");return}
+  if(!G.metHa){haneulTalk(()=>finalAsk(l));return}
   const need=finalNeed(),ok=Object.entries(need).every(([k,v])=>(P.bag[k]||0)>=v);
   G.state='talk';P.search=null;
   const yuna=G.surv&&G.surv.yuna&&G.surv.yuna.st!=='lost';
@@ -1366,7 +1421,13 @@ function drawFinalBar(){
   ctx.fillStyle=near?'#ffd2b8':'#ff6b5a';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(near?`📡 구조 신호 송신 ${Math.floor(f.p*100)}%`:'⚠ 송신소에서 멀어졌다 — 송신이 멈췄다',W/2,y-7);
 }
 function winFinal(){
-  if((G.cnt.rob||0)>=3&&!G.robChoice){G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>헬기 조종사</h2><small>남산 정상</small></div></div><div class="wbody"><p class="desc note">"무장한 사람은 못 태웁니다. 오는 길에 사람들 물건 뺏었다는 소문 들었어요. 무기 내려놓으세요."</p></div><div class="wfoot"><button onclick="G.robChoice=2;winFinal()">거부한다</button><button class="pri" onclick="G.robChoice=1;winFinal()">무기를 내려놓는다</button></div></div>`;$('#modal').classList.add('on');return}
+  if((G.cnt.rob||0)>=3&&!G.robChoice){
+    const decide=choice=>{talkEnd();G.robChoice=choice;winFinal()};
+    openDialogue({id:'pilot',name:'헬기 조종사',role:'남산 정상',onDismiss:null,
+      lines:['무장한 사람은 못 태웁니다. 오는 길에 사람들 물건 뺏었다는 소문 들었어요. 무기 내려놓으세요.'],
+      actions:[{label:'거부한다',run:()=>decide(2)},{label:'무기를 내려놓는다',primary:true,run:()=>decide(1)}]});
+    return;
+  }
   G.won=1;G.state='over';clearSave();$('#modal').classList.remove('on');
   const c=crew().map(id=>SURV[id].n),k=G.robChoice===2?'B':endingKind(),E=ENDINGS[k];G.ending=k;
   showScreen(`<div class="win big"><small style="color:var(--dim)">구조 신호 · 엔딩 ${k}</small><h1>${E[0]}</h1><p>잡음 너머로 목소리가 돌아왔다. “…남산 송신소, 신호 확인. 해 뜨면 헬기 간다.”</p><p class="note">${G.robChoice===2?'「나」는 무기를 내려놓지 않았다. 헬기는 서하늘과 동료들만 태우고 떠났다.<br>':''}${E[1]}</p><p style="font-size:12px;color:var(--dim)">${G.day}일째 새벽${c.length?` · 함께한 사람: ${c.join(', ')}`:''}</p>${endStats('win')}<button class="btn pri" onclick="diffPick()">처음부터 다시</button><button class="btn" onclick="titleScreen()">처음 화면으로</button></div>`);
@@ -1861,6 +1922,7 @@ function newGame(diff){
   G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'pipe',dur:22},bag:{water:1,can:1,knife:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
+  DIALOGUE=null;
   V3.thirdView='orbit';applyCameraView(DIRECT_FIRST_CAMERA?'first':'orbit',0);
   Z=[];noises=[];fx=[];thrown=[];alarms=[];HORDE=[];NEST={};G.nest={};
   R=Math.random;
@@ -1955,7 +2017,7 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(!G)return;
   if(G.state==='map'&&(e.code==='Escape'||e.code==='KeyM')){closeMap();return}
-  if(G.state==='talk'&&e.code==='Escape'){talkEnd();return}
+  if(G.state==='talk'&&e.code==='Escape'){closeDialogue();return}
   if(G.state==='loot'&&(e.code==='Escape'||e.code==='KeyE')){closeLoot();return}
   if(G.state==='loot'&&e.code==='KeyR'){lootAll();return}
   if(G.state==='inv'&&e.code==='KeyR'){if(DRAG)dragRotate();else if(INVSEL&&INVSEL.id)invRotate(INVSEL.id);return}
@@ -2132,11 +2194,44 @@ let GO=null;
 const goKey=()=>G.zone+'|'+(G.area?G.area.b.x+','+G.area.b.y+','+G.area.f:'');
 const NO_BODIES=Object.freeze([]);
 const bodiesHere=()=>G.bodies?.[goKey()]||NO_BODIES;
+// Key poses: time, ground travel, crouch and pitch (all normalised).
+const FALL_MOTION={
+  walker:{duration:.66,offset:Math.PI,travel:17,poses:[[0,0,0,0],[.2,.08,.08,.17],[.42,.27,.12,.31],[.68,.66,.22,.68],[1,1,0,1]]},
+  runner:{duration:.43,offset:0,travel:37,poses:[[0,0,0,0],[.17,.24,.1,.24],[.46,.7,.07,.78],[.7,.88,0,1],[1,1,0,1]]},
+  screamer:{duration:.85,offset:Math.PI/2,travel:11,poses:[[0,0,0,0],[.25,0,.44,.06],[.5,.12,.58,.19],[.72,.41,.37,.58],[1,1,0,1]]}
+};
+const FALLS=new WeakMap();
+const reducedFall=matchMedia('(prefers-reduced-motion: reduce)');
+let fallClock=0;
 function leaveZombieBody(z){
-  const turn=hash(z.x|0,z.y|0),angle=Math.atan2(z.fy||0,z.fx||0)+(turn-.5)*1.9;
+  const motion=FALL_MOTION[z.type];
+  const side=z.type==='screamer'&&hash(z.x|0,z.y|0)<.5?-1:1;
+  const heading=(z.fx||z.fy)?Math.atan2(z.fy,z.fx):0;
+  const direction=heading+side*motion.offset,dx=Math.cos(direction),dy=Math.sin(direction);
+  const distance=motion.travel*characterScale2D();
+  let x=z.x,y=z.y;
+  for(let d=Math.min(4,distance);d>0;d=Math.min(d+4,distance)){
+    const tx=z.x+dx*d,ty=z.y+dy*d;
+    if(hitsSolid(tx,ty,z.r*.7))break;
+    x=tx;y=ty;if(d===distance)break;
+  }
   const key=goKey(),list=G.bodies[key]||(G.bodies[key]=[]);
-  list.push({x:z.x,y:z.y,angle,type:z.type});
+  const body={x,y,angle:direction+Math.PI,type:z.type};
+  list.push(body);
+  if(!reducedFall.matches)FALLS.set(body,{start:fallClock,x:z.x,y:z.y,fx:z.fx||0,fy:z.fy||0,ph:z.ph||0,direction,motion});
 }
+function fallPose(body){
+  const fall=FALLS.get(body);if(!fall)return null;
+  const t=clamp((fallClock-fall.start)/fall.motion.duration,0,1);
+  if(t>=1){FALLS.delete(body);return null}
+  const frames=fall.motion.poses;
+  const i=frames.findIndex(frame=>frame[0]>t);
+  const a=frames[i-1],b=frames[i],mix=(t-a[0])/(b[0]-a[0]);
+  const step=lerp(a[1],b[1],mix);
+  return {...fall,t,type:body.type,body,x:lerp(fall.x,body.x,step),y:lerp(fall.y,body.y,step),
+    crouch:lerp(a[2],b[2],mix),pitch:lerp(a[3],b[3],mix)};
+}
+
 
 function pickTarget(w){
   if(v3on()&&V3.tap){let z=null,zd=34;for(const q of Z){const p=v3proj(q.x,q.y,v3CharacterHeight(3,q)*.5);const d=hyp(p.x-V3.tap.sx,p.y-V3.tap.sy);if(d<zd){zd=d;z=q}}if(z)return {kind:'z',z,x:z.x,y:z.y};
@@ -2733,11 +2828,11 @@ function wanderTick(dt){
 function wanderArt(w){return w===HANEUL?'haneul':'wanderer'}
 function drawWander(w){const art=wanderArt(w);drawPerson(w,w.col,w.n,undefined,undefined,art);const s=.5+.5*Math.sin(performance.now()/250),y=w.y-(ART[art]?characterMark2D(58):58);ctx.fillStyle=`rgba(255,233,160,${.6+.4*s})`;ctx.beginPath();ctx.arc(w.x,y,9,0,7);ctx.fill();ctx.fillStyle='#2a1f10';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(w.badge||'?',w.x,y+5)}
 function wanderTalk(){
-  const w=WANDER;if(!w)return;G.state='talk';P.search=null;const have=(P.bag[w.want]||0)>=w.wn;
-  $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${w.n}</h2><small>떠도는 생존자 · 밤이 되면 떠난다</small></div></div><div class="wbody"><div class="list"><div class="it">“${w.line}”</div><div class="it">“${ITEMS[w.want].n} ${w.wn}개 주면 ${ITEMS[w.offer].n} ${w.on}개 주지.”</div></div>
-   <p style="margin:8px 0 0;font-size:12px">가방에 ${ITEMS[w.want].n} ${P.bag[w.want]||0}개 · ${have?'<b style="color:var(--green)">거래할 수 있다</b>':'<b class="no">모자라다</b>'}<br>위협하면 물건을 빼앗을 수 있지만, 덤벼들 수도 있고 동료들이 실망한다.</p></div>
-   <div class="wfoot"><button onclick="wanderAct('bye')">그냥 보낸다</button><button onclick="wanderAct('rob')">위협한다</button><button class="pri" ${have?'':'disabled'} onclick="wanderAct('trade')">거래</button></div></div>`;
-  $('#modal').classList.add('on');
+  const w=WANDER;if(!w)return;
+  const have=(P.bag[w.want]||0)>=w.wn;
+  openDialogue({id:'wanderer',name:w.n,role:'떠도는 생존자',lines:[w.line,`${ITEMS[w.want].n} ${w.wn}개 주면 ${ITEMS[w.offer].n} ${w.on}개 주지.`],
+    detail:`가방 · ${ITEMS[w.want].n} ${P.bag[w.want]||0}개${have?'':' · 거래 재료 부족'}<br>위협하면 반격을 받거나 동료가 실망할 수 있다.`,
+    actions:[{label:'그냥 보낸다',run:()=>wanderAct('bye')},{label:'위협한다',run:()=>wanderAct('rob')},{label:'거래',primary:true,disabled:!have,run:()=>wanderAct('trade')}]});
 }
 function giveP(id,n){let s=0;for(let i=0;i<n;i++){if(canCarry(id))addTo(P.bag,id);else{addTo(G.stash,id);s++}}if(s)toast(`가방이 차서 ${ITEMS[id].n} ${s}개는 거점 창고로 보냈다`,'')}
 function wanderAct(a){
@@ -2902,14 +2997,34 @@ const NIGHT_TALK={gangseok:['"문은 내가 본다. 자라."','"군대에서 배
   doyun:['"이 동네 지름길은 다 알아요. 배달 십 년이면."','"엄마 반찬 먹고 싶다…"','"오늘 몇 킬로 걸었지. 배달할 때보다 많이 걸었어요."'],
   yuna:['"아침 문자, 오늘도 왔죠? 저 사람 진짜 계속 보내요."','"송신기 회로도 그려 봤어요. 부품만 있으면 돼요."','"…집에 연락은 아직 안 돼요. 괜찮아요."'],
   malsun:['"밥은 먹었어? 국 남았어."','"시장 사람들 다 어디 갔을까. 다들 살았으면 좋겠다."','"할미가 텃밭은 맡을게. 너는 살아서 돌아와."']};
-function nightTalk(log){const cr=crew();if(!cr.length)return;const pt=(G.pevTalk||[]).shift();if(pt&&cr.includes(pt)){log.push(`💬 ${SURV[pt].n}: ${PEV[pt].talk}`);return}
-  const rob=(G.cnt.rob||0)>(G.lastRob||0);G.lastRob=G.cnt.rob||0;if(rob){const id=cr[G.day%cr.length];log.push(`💬 ${SURV[id].n}: "오늘 그 사람한테 한 거… 그건 아니었어요."`);return}
-  const id=cr[G.day%cr.length],a=NIGHT_TALK[id];log.push(`💬 ${SURV[id].n}: ${a[G.day%a.length]}`)}
+function nightTalk(){
+  const cr=crew();if(!cr.length)return null;
+  const pt=(G.pevTalk||[]).shift();if(pt&&cr.includes(pt))return {id:pt,line:PEV[pt].talk.slice(1,-1)};
+  const rob=(G.cnt.rob||0)>(G.lastRob||0);G.lastRob=G.cnt.rob||0;
+  const id=cr[G.day%cr.length],lines=NIGHT_TALK[id];
+  return {id,line:rob?'오늘 그 사람한테 한 거… 그건 아니었어요.':lines[G.day%lines.length].slice(1,-1)};
+}
+function nightDialogue(speech){
+  if(!speech)return '';
+  const name=SURV[speech.id].n;
+  return `<section class="night-dialogue" aria-label="밤 대화">${portraitFrame(speech.id,name)}<p class="dialogue-text"><strong>${name}</strong>${speech.line}</p></section>`;
+}
 // 서하늘 상병: 남산 송신소 앞
 function haneul(){if(G.zone!=='namsan'||G.area)return null;const l=links.find(k=>k.to==='final');if(!l)return null;return HANEUL&&HANEUL.lx===l.x?HANEUL:(HANEUL={x:(l.x+.5)*T+28,y:(l.y+1.4)*T,r:10,fx:0,fy:1,ph:0,n:'서하늘 상병',col:'#5a6a3a',badge:'!',lx:l.x})}
 let HANEUL=null;
 const HANEUL_MEET=['"…사람이다. 진짜 사람이에요."','"KBC 남산 송신소 통신병, 서하늘 상병입니다. 부대는 20일째에 철수했어요. 저는 송신기 지키라는 명령을 받고 남았고요. 그 명령 취소한 사람이 없어서… 아직 여기 있어요."','"아침 문자, 제가 보냈어요. 출력이 약해서 문자는 가는데 헬기를 부를 신호는 못 보내요. 부품이 있어야 해요."','"여기까지 온 사람은 당신이 처음이에요. 고마워요. 진짜로."'];
-function haneulTalk(after){G.metHa=1;G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>서하늘 상병</h2><small>KBC 남산 송신소 · 통신병</small></div></div><div class="wbody"><div class="list">${HANEUL_MEET.map(l=>`<div class="it">${l}</div>`).join('')}</div></div><div class="wfoot"><button class="pri" onclick="talkEnd();${after||''}">송신기를 본다</button></div></div>`;$('#modal').classList.add('on')}
+function haneulTalk(after){
+  G.metHa=1;
+  openDialogue({id:'haneul',name:'서하늘 상병',role:'KBC 남산 송신소 · 통신병',
+    lines:HANEUL_MEET.map(line=>line.slice(1,-1)),
+    actions:[{label:'송신기를 본다',primary:true,run:()=>{talkEnd();after?.()}}]});
+}
+function baseCrewTalk(id){
+  const survivor=SURV[id];if(!survivor||G.surv[id].st==='lost')return;
+  const lines=NIGHT_TALK[id],exit=()=>{DIALOGUE=null;G.state='base';renderBase()};
+  openDialogue({id,name:survivor.n,role:survivor.role+' · 옥탑방',lines:[lines[G.day%lines.length].slice(1,-1)],
+    onDismiss:exit,actions:[{label:'돌아가기',primary:true,run:closeDialogue}]});
+}
 // 엔딩
 function endingKind(){const c=crew().length,allP=SURV_ORDER.every(id=>G.pev&&G.pev[id]);return c>=5&&allP?'C':c>=3?'A':'B'}
 const ENDINGS={
@@ -3063,7 +3178,7 @@ function killZ(z,skill='melee'){
   skGain(skill,2);
   sfx('kill',{x:z.x,y:z.y});
   G.kills++;
-  if(BODY_PALETTES[z.type])leaveZombieBody(z);
+  if(FALL_MOTION[z.type])leaveZombieBody(z);
   else decals.push({x:z.x,y:z.y,r:12+R()*8,a:R()*6});
   if(z.type==='dog'){if(canCarry('dog')){addTo(P.bag,'dog');seenMark();fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:1,txt:'+들개',col:'#c6efb8'})}else toast('가방이 꽉 차 들개를 못 챙겼다','red','full');return}
   if(z.horde&&R()<.4){const id=['parts','tape','anti','battery','fire','can','water','bandage'][R()*8|0];if(canCarry(id)){addTo(P.bag,id);fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:1,txt:'+'+ITEMS[id].n,col:'#ffd27a'})}return}
@@ -3143,6 +3258,7 @@ function hurtPlayer(z){
 
 /* ───────── 갱신 ───────── */
 function update(dt){
+  fallClock+=dt;
   G.t+=dt;
   const night=G.t>NIGHT;
   const closeView=v3on()&&V3.view!=='orbit';
@@ -3544,7 +3660,7 @@ function sleep(){
   if(G.fac.rain){const n=G.fac.rain*(G.rain?2:1);addTo(G.stash,'water',n);log.push(`빗물 받이: 생수 +${n}${G.rain?' (비 온 날 두 배)':''}`)}
   if(G.fac.garden){addTo(G.stash,'veg',G.fac.garden);log.push(`옥상 텃밭: 채소 +${G.fac.garden}`)}
   if(G.fac.ratfarm){addTo(G.stash,'rat');log.push('쥐 사육장: 쥐 +1');if(R()<.15){P.inf=Math.min(100,P.inf+3);log.push('<span class="no">사육장 냄새에 잔기침이 난다 (감염 +3)</span>')}}
-  nightTalk(log);crewMorning(fed,log);
+  const speech=nightTalk();crewMorning(fed,log);
   G.day++;G.t=0;G.bodies={};G.warned=G.warn0=0;G.spT=0;P.lightManual=false;G.rain=R()<.3;
   for(const c of conts)if(c.empty&&R()<REFILL){c.empty=false;c.loot=null}
   for(const id in ZC)if(id!==G.zone)for(const c of ZC[id].conts)if(c.empty&&R()<REFILL){c.empty=false;c.loot=null}
@@ -3556,7 +3672,7 @@ function sleep(){
   if(P.inf>=100){gameOver('inf');return}
   saveGame();
   const m=$('#modal');
-  m.innerHTML=`<div class="win"><div class="whead"><div><h2>${day}일차 밤이 지났다</h2><small>${G.day}일차 아침 06:00</small></div></div><div class="wbody"><div class="list">${[`배고픔 −${hunger} · 갈증 −25 · 체력 +${heal}`,...log].map(s=>`<div class="it">${s}</div>`).join('')}</div></div><div class="wfoot"><button class="pri" onclick="renderBase();morningSms()">확인</button></div></div>`;
+  m.innerHTML=`<div class="win"><div class="whead"><div><h2>${day}일차 밤이 지났다</h2><small>${G.day}일차 아침 06:00</small></div></div><div class="wbody">${nightDialogue(speech)}<div class="list">${[`배고픔 −${hunger} · 갈증 −25 · 체력 +${heal}`,...log].map(s=>`<div class="it">${s}</div>`).join('')}</div></div><div class="wfoot"><button class="pri" onclick="renderBase();morningSms()">확인</button></div></div>`;
   m.classList.add('on');
 }
 
@@ -5133,7 +5249,7 @@ function render0(){
   drawGround(tx0,ty0,tx1,ty1);
   SHAFTS=[];if(G.area)drawShafts(tx0,tx1);
   for(const d of decals){if(d.k||d.x<vx0||d.x>vx1||d.y<vy0||d.y>vy1)continue;ctx.fillStyle='rgba(70,12,10,.5)';ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.6,d.a,0,7);ctx.fill()}
-  drawBodies(vx0,vy0,vx1,vy1);
+  const falling=drawBodies(vx0,vy0,vx1,vy1);
   // 거점 표시
   const hx=(HOME_TILE.x+.5)*T,hy=(HOME_TILE.y+.5)*T,pulse=.5+.5*Math.sin(performance.now()/400);
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle=`rgba(230,185,76,${.35+.35*pulse})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
@@ -5144,7 +5260,7 @@ function render0(){
   for(const c of conts){if(c.car||c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1)continue;drawCont(c)}
   drawHomeFurn();
   // 깊이 정렬
-  const objs=[];
+  const objs=falling.map(pose=>[pose.y,15,pose]);
   for(const b of buildings){const bx=b.x*T,by=b.y*T;if(bx+b.w*T<vx0||bx>vx1||by-48>vy1||by+b.h*T<vy0)continue;objs.push([by+b.h*T,0,b])}
   for(const c of cars){const cx=c.x*T,cy=c.y*T;if(cx>vx1||cx+64<vx0||cy>vy1||cy+64<vy0)continue;objs.push([cy+c.h*T,1,c])}
   for(const e of exits){const ex=e.x*T,ey=e.y*T;if(ex<vx0||ex>vx1||ey<vy0||ey>vy1)continue;objs.push([ey+2*T,6,e])}
@@ -5227,7 +5343,7 @@ function drawShafts(tx0,tx1){
     ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.fill();ctx.globalCompositeOperation='source-over';
   }
 }
-function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else drawFire(o)}
+function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else drawFire(o)}
 /* ───────── 화면 분위기: 무채색 + 네온 (?look=noir, &rain=1) ─────────
    1차로 땅·건물·차·나무를 그린 뒤 화면 전체 채도를 빼고, 2차로 간판·피·아이템 반짝임·사람/좀비만 원래 색으로 다시 그린다.
    밤에는 살아 있는 간판이 어둠을 뚫고 빛나며 바닥에 번진다(NEON). 일부 간판은 꺼져 있거나 깜박인다. */
@@ -5582,32 +5698,105 @@ function bodyArt(type){
   g.fillStyle=type==='walker'?'#9a7772':type==='runner'?'#b08a72':'#a1a7b7';g.fillRect(12,10,2,1);g.fillRect(14,11,3,1);
   BODY_ART.set(type,c);return c;
 }
+function drawBody(body,alpha=1){
+  const scale=bodyScale(),image=bodyArt(body.type);
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.translate(body.x,body.y);ctx.scale(scale,scale*.72);ctx.rotate(body.angle);
+  ctx.drawImage(image,-image.width/2,-image.height/2);ctx.restore();
+}
 function drawBodies(x0,y0,x1,y1){
-  const scale=bodyScale();
+  const falling=[];
   for(const body of bodiesHere()){
-    if(body.x<x0||body.x>x1||body.y<y0||body.y>y1)continue;
-    const image=bodyArt(body.type);
-    ctx.save();ctx.translate(body.x,body.y);ctx.scale(scale,scale*.72);ctx.rotate(body.angle);
-    ctx.drawImage(image,-image.width/2,-image.height/2);ctx.restore();
+    if(body.x<x0-44||body.x>x1+44||body.y<y0-44||body.y>y1+44)continue;
+    const pose=fallPose(body);
+    if(pose){
+      falling.push(pose);
+      if(pose.t>.75)drawBody(body,(pose.t-.75)*4);
+    }else drawBody(body);
   }
+  return falling;
+}
+const FALL_SPRITES=new Map();
+function fallSprite(type,frame){
+  const sheet=ART['z_'+type],key=type+':'+frame+':'+!!sheet;
+  if(FALL_SPRITES.has(key))return FALL_SPRITES.get(key);
+  const canvas=document.createElement('canvas');
+  canvas.width=sheet?sheet.width/3:28;canvas.height=sheet?sheet.height/4:52;
+  const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+  g.imageSmoothingEnabled=false;
+  if(sheet)g.drawImage(sheet,frame%3*w,(frame/3|0)*h,w,h,0,0,w,h);
+  else{
+    const [coat,rim,legs,skin]=BODY_PALETTES[type];
+    g.fillStyle=skin;g.fillRect(9,5,10,13);
+    g.fillStyle=coat;g.fillRect(6,17,16,18);
+    g.fillStyle=rim;g.fillRect(6,18,4,15);
+    g.fillStyle=legs;g.fillRect(8,34,5,16);g.fillRect(15,34,5,15);
+  }
+  FALL_SPRITES.set(key,canvas);return canvas;
+}
+function fallFrame(pose,yaw=0){
+  return walkFrame(pose,pose.t<.3&&pose.type!=='screamer',yaw);
+}
+function drawFall(pose){
+  const image=fallSprite(pose.type,fallFrame(pose));
+  const scale=characterScale2D()*TALL_H/TALL_FRAME_H;
+  const dx=Math.cos(pose.direction),dy=Math.sin(pose.direction),pitch=pose.pitch*Math.PI/2;
+  const width=image.width*scale,height=image.height*scale;
+  ctx.save();
+  ctx.globalAlpha=1-clamp((pose.t-.76)/.24,0,1);
+  ctx.translate(pose.x,pose.y);
+  ctx.rotate(Math.atan2(dx*Math.sin(pitch),Math.cos(pitch)+.18));
+  const squash=(1-pose.crouch*.64)*(1-Math.abs(dy)*pose.pitch*.74);
+  ctx.drawImage(image,-width/2,-(height-6)*squash,width,height*squash);
+  ctx.restore();
 }
 function v3Bodies(){
   const T3=V3.T;
-  if(!V3.bodyGroup){V3.bodyGroup=new T3.Group();V3.scene.add(V3.bodyGroup);V3.bodyGeometry=new T3.PlaneGeometry(44/T,24/T).rotateX(-Math.PI/2)}
-  const bodies=bodiesHere(),group=V3.bodyGroup,scale=bodyScale();
-  if(V3.bodyList===bodies&&V3.bodyCount===bodies.length)return;
-  V3.bodyList=bodies;V3.bodyCount=bodies.length;
-  group.clear();
-  for(const b of bodies){
-    const material=v3mat('fallen-'+b.type,()=>{
-      const tex=new T3.CanvasTexture(bodyArt(b.type));tex.colorSpace=T3.SRGBColorSpace;
-      tex.magFilter=tex.minFilter=T3.NearestFilter;tex.generateMipmaps=false;
-      return lam({map:tex,transparent:true,alphaTest:.12,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
-    });
-    const mesh=new T3.Mesh(V3.bodyGeometry,material);
-    mesh.position.set(b.x/T,.065,b.y/T);mesh.rotation.y=-b.angle;mesh.scale.set(scale,1,scale);
-    mesh.receiveShadow=true;group.add(mesh);
+  if(!V3.bodyGroup){
+    V3.bodyGroup=new T3.Group();V3.scene.add(V3.bodyGroup);
+    V3.bodyGeometry=new T3.PlaneGeometry(44/T,24/T).rotateX(-Math.PI/2);
+    V3.fallGroup=new T3.Group();V3.scene.add(V3.fallGroup);
+    V3.fallGeometry=new T3.PlaneGeometry(1,1).translate(0,.5,0);
+    V3.fallAxis=new T3.Vector3();
   }
+  const bodies=bodiesHere(),group=V3.bodyGroup,scale=bodyScale();
+  if(V3.bodyList!==bodies||V3.bodyCount!==bodies.length){
+    V3.bodyList=bodies;V3.bodyCount=bodies.length;group.clear();
+    for(const b of bodies){
+      const material=v3mat('fallen-'+b.type,()=>{
+        const tex=new T3.CanvasTexture(bodyArt(b.type));tex.colorSpace=T3.SRGBColorSpace;
+        tex.magFilter=tex.minFilter=T3.NearestFilter;tex.generateMipmaps=false;
+        return lam({map:tex,transparent:true,alphaTest:.12,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+      });
+      const mesh=new T3.Mesh(V3.bodyGeometry,material);
+      mesh.position.set(b.x/T,.065,b.y/T);mesh.rotation.y=-b.angle;mesh.scale.set(scale,1,scale);
+      mesh.receiveShadow=true;group.add(mesh);
+    }
+  }
+  let used=0;
+  for(const [i,body] of bodies.entries()){
+    const pose=fallPose(body);
+    group.children[i].visible=!pose||pose.t>.84;
+    if(!pose||pose.t>.94||hyp(pose.x-P.x,pose.y-P.y)>28*T)continue;
+    v3Fall(pose,used++);
+  }
+  for(let i=used;i<V3.fallGroup.children.length;i++)V3.fallGroup.children[i].visible=false;
+}
+function v3Fall(pose,index){
+  const T3=V3.T,frame=fallFrame(pose,V3.yaw),sprite=fallSprite(pose.type,frame);
+  const material=v3mat('collapse:'+pose.type+':'+frame+':'+!!ART['z_'+pose.type],()=>{
+    const texture=new T3.CanvasTexture(sprite);texture.colorSpace=T3.SRGBColorSpace;
+    texture.magFilter=texture.minFilter=T3.NearestFilter;texture.generateMipmaps=false;
+    return lam({map:texture,emissiveMap:texture,emissive:0xded3d4,emissiveIntensity:.48,alphaTest:.35,side:T3.DoubleSide});
+  });
+  let mesh=V3.fallGroup.children[index];
+  if(!mesh){mesh=new T3.Mesh(V3.fallGeometry,material);V3.fallGroup.add(mesh)}
+  mesh.visible=true;mesh.material=material;mesh.position.set(pose.x/T,.06,pose.y/T);
+  const height=V3_CHARACTER_HEIGHT*V3.characterYScale*characterScale3D();
+  mesh.scale.set(2.54*sprite.width/64*characterScale3D(),height*(1-.64*pose.crouch),1);
+  mesh.rotation.set(0,V3.yaw,0);
+  V3.fallAxis.set(Math.sin(pose.direction),0,-Math.cos(pose.direction));
+  mesh.rotateOnWorldAxis(V3.fallAxis,pose.pitch*Math.PI/2);
 }
 function drawZombie(z){
   const t=ZT[z.type],bob=Math.sin(z.ph)*1.6,x=z.x,y=z.y;

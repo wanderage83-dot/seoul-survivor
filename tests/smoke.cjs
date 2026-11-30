@@ -254,7 +254,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       G.drop=null;const d0=G.day;G.day=Math.max(2,G.day);const sp=dropSpot();G.drop={zone:'gangnam',x:sp.x,y:sp.y,name:sp.name,at:DROP_AT,st:'wait',day:G.day};const t0=G.t;G.t=DROP_AT+.1;const n0=Z.length;dropTick(.1);
       const dc=conts.find(c=>c.drop);r.drop=G.drop.st==='landed'&&!!dc&&Z.length>n0;dc.empty=true;dropTick(.1);r.dropDone=G.drop.st==='done';G.drop=null;conts.splice(conts.indexOf(dc),1);G.t=t0;Z=[];
       // 떠도는 생존자
-      let tries=0;do{spawnWander()}while(!WANDER&&tries++<40);r.wander=!!WANDER;P.x=WANDER.x;P.y=WANDER.y+30;r.near=!!nearWander();P.bag[WANDER.want]=5;interact();r.talk=G.state==='talk'&&$('#modal').textContent.includes('거래');const off=WANDER.offer,b0=(P.bag[off]||0)+(G.stash[off]||0);wanderAct('trade');r.trade=!WANDER&&(P.bag[off]||0)+(G.stash[off]||0)>b0&&G.state==='field';
+      let tries=0;do{spawnWander()}while(!WANDER&&tries++<40);r.wander=!!WANDER;P.x=WANDER.x;P.y=WANDER.y+30;r.near=!!nearWander();P.bag[WANDER.want]=5;interact();$('#modal .pri').click();r.talk=G.state==='talk'&&$('#modal').textContent.includes('거래');const off=WANDER.offer,b0=(P.bag[off]||0)+(G.stash[off]||0);wanderAct('trade');r.trade=!WANDER&&(P.bag[off]||0)+(G.stash[off]||0)>b0&&G.state==='field';
       {Z=[];G.floors['t,1,1']={conts:[],Z:[1]};const z0=Z.length;duskOut();r.dusk=Z.length>z0+5&&G.floors['t,1,1'].Z===null;delete G.floors['t,1,1'];Z=[]}
       G.day=d0;
       // 기록·업적
@@ -272,7 +272,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     {const st=await p.evaluate(()=>{const r={};r.ch=!!(G.chap&&G.chap.gangnam);const n0=(G.notes||[]).length,R0=R;R=()=>0;noteTry();R=R0;r.note=(G.notes||[]).length===n0+1;SMSQ.length=0;smsNext();
       r.pevData=Object.keys(PEV).length===5&&SURV_ORDER.every(id=>PEV[id]);r.notes=NOTE_IDS.length>=24;
       const k0=crew();r.endB=endingKind()==='B'||k0.length>=3;
-      const log=[];G.surv.malsun.st=G.surv.malsun.st==='lost'?'base':G.surv.malsun.st;nightTalk(log);r.talk=log.length===1&&log[0].startsWith('💬');
+      G.surv.malsun.st=G.surv.malsun.st==='lost'?'base':G.surv.malsun.st;const speech=nightTalk();r.talk=!!speech&&nightDialogue(speech).includes('portrait_'+speech.id);
       G.state='field';openBase();G.tab='log';renderBase();const w=$('#modal .win').getBoundingClientRect();r.log=$('#modal').textContent.includes('쪽지')&&w.bottom<=innerHeight+1;$('#modal').classList.remove('on');G.state='field';G.tab='stat';
       r.ends=['A','B','C'].every(k=>ENDINGS[k]&&ENDINGS[k][1].length>40);return r});
      ok(Object.values(st).every(Boolean),`${vp.w}: 이야기(장 카드·쪽지·사연·밤 대화·기록·엔딩) ${JSON.stringify(st)}`)}
@@ -330,8 +330,8 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       while(G.area.f<sv.f){let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;Z=[];interact()}
       r.npc=NPCS.length===1&&NPCS[0].id==='gangseok';
       const D=bfs((G.area?P.x:0),P.y);r.npcReach=D[(NPCS[0].y/T|0)*MW+(NPCS[0].x/T|0)]>=0;
-      P.bag={};P.x=NPCS[0].x+30;P.y=NPCS[0].y;interact();r.talk=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
-      P.bag={can:1};interact();$('#modal .pri').click();r.recruit=G.surv.gangseok.st==='base'&&!P.bag.can&&NPCS.length===0;
+      P.bag={};P.x=NPCS[0].x+30;P.y=NPCS[0].y;interact();while(DIALOGUE.page<2)$('#modal .pri').click();r.talk=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
+      P.bag={can:1};interact();while(DIALOGUE.page<2)$('#modal .pri').click();$('#modal .pri').click();r.recruit=G.surv.gangseok.st==='base'&&!P.bag.can&&NPCS.length===0;
       exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;Z=[];enterNow();openBase();
       G.tab='ally';renderBase();r.tab=$('#modal').textContent.includes('최강석');
       G.follow='gangseok';leaveBase();homeOut();r.follow=!!ALLY&&ALLY.id==='gangseok';
