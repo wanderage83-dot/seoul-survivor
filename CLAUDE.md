@@ -63,7 +63,7 @@
 
 - 낮·밤 좀비: spawnDay ×.55(낮 거리 적게), fillFloor 낮 ×1.6(최대 9)·밤 ×.4(최대 3), 해 질 때 `duskOut`(층 좀비 비우고 가까운 건물 문에서 무리 등장), 밤 증원 2.4초·상한 (52+11×일). 저장 `seenNon`·`seenSin`(seenBri면 둘 다 채움).
 - `G.state`: `field` → `base`(거점 창) / `map` / `loot` / `inv` / `talk` / `pause` → `over`. 건물 안에 있어도 state는 `field`이고 `G.area`로 구별한다. 잠은 거리의 거점에서만 잔다.
-- 밸런스 손잡이: `FLOOR_LOOT`(건물 안 상자 확률 배율 .5)·`RARE`(배율 안 받는 드문 물건)·`REFILL`(밤에 다시 채워짐 .15)·update의 배고픔 .085/갈증 .11. 근거와 측정값은 `notes/2026-11-27_목표와_밸런스.md`.
+- 밸런스 손잡이: `FLOOR_LOOT`(건물 안 상자 확률 배율 .5)·`RARE`(배율 안 받는 드문 물건)·`REFILL`(밤에 다시 채워짐 .15)·update의 배고픔 .0425/갈증 .055(하루 두 배라 반). 근거와 측정값은 `notes/2026-11-27_목표와_밸런스.md`.
 - 지금 할 일·메인 퀘스트: `mainQuest()`(작업대·동료 1명 + `goalSteps()`), `nowTask()`(급한 생존·시간 일 {u:1}, 스킬 포인트·가방 가득; 가방은 P.lay로만 센다 — relayout 금지, 끌어 놓기 중 배치가 바뀐다), `mqTick`(taskTick에서, 단계가 넘어가면 완료 알림, `MQI`는 newGame에서 −1), goalHud의 `.now`/`.mqh`.
 - 인물 크기: `characterScale2D/3D`(거리 .64/.43, 실내·지하 `indoorCharacters()` .8/.46 — 3D 실내 벽 1.6보다 낮게). 대신 실내·지하는 카메라를 당긴다: `INDOOR_CAM`(3D 쿼터뷰 거리 배율 .42, 옥탑방 .5)·`INDOOR_ZOOM2D`(2D zoom ×1.35, resize가 곱하고 render가 실내외가 바뀌면 resize). attack의 `touch`(z.r+P.r+18 안)는 1인칭에서도 시야·정면 판정 없이 맞고 `setOrbit`로 그쪽을 본다.
-- 하루 길이 `DAY=240`초, 밤 시작 `NIGHT=150`초. 날짜 제한 없음, 승리는 남산 송신.
+- 하루 길이 `DAY=480`초, 밤 시작 `NIGHT=300`초(2026-11-30 두 배, 배고픔 .0425·갈증 .055/달리기 .095로 반, `DROP_AT=160`). 해 지기 경고·페이드 같은 `NIGHT−30` 류 오프셋은 실제 초 그대로. 날짜 제한 없음, 승리는 남산 송신.

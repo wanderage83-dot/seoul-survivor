@@ -304,7 +304,7 @@ body.touch #hotbar b{display:none}
 <script>
 'use strict';
 /* ───────── 기본 상수 ───────── */
-const T=32,MW=84,MH=100,DAY=240,NIGHT=150,BAG_CAP=18;
+const T=32,MW=84,MH=100,DAY=480,NIGHT=300,BAG_CAP=18;// 하루 8분(밤 시작 5분). 2026-11-30 두 배로 — 배고픔·갈증은 하루 합이 같게 반으로
 let HOME_TILE={x:0,y:0};
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot;
@@ -2742,7 +2742,7 @@ LOOT.furn={n:'가구 전시장',t:[['wood',.8],['wood',.5],['cloth',.6],['nail',
 LOOT.market={n:'시장 좌판',t:[['veg',.6],['rice',.5],['kimchi',.45],['spam',.25],['can',.3],['jang',.2],['water',.3]]};
 LOOK.furn='cabinet';LOOK.market='fridge';
 LOOT.drop={n:'구호 물자 상자',t:[['can',.95],['water',.95],['water',.6],['bandage',.75],['anti',.55],['battery',.55],['parts',.6],['tape',.5],['molotov',.3]]};
-const DROP_AT=80;
+const DROP_AT=160;
 function dropSpot(){
   for(let k=0;k<400;k++){const tx=4+(Math.random()*(MW-8)|0),ty=4+(Math.random()*(MH-8)|0);const d=hyp(tx-HOME_TILE.x,ty-HOME_TILE.y);if(d<16||d>45)continue;if(!walk(tx,ty)||solid[ty*MW+tx])continue;
     let nb=null,nd=1e9;for(const b of buildings)if(b.name){const e=hyp(b.x+b.w/2-tx,b.y+b.h/2-ty);if(e<nd){nd=e;nb=b}}
@@ -3288,7 +3288,7 @@ function update(dt){
     move(P,ux*spd*dt,uy*spd*dt);P.ph+=dt*spd*.12;
     P.stepT-=dt;if(P.stepT<=0){P.stepT=run?.35:sneak?.8:.6;noise(P.x,P.y,run?150:(sneak?12:42)*(1-.1*skLv('sneak')),run?1:0,'255,255,255');sfx('step',{run,vol:sneak?.35:1})}
   }
-  P.food=Math.max(0,P.food-.085*DF().hun*dt);P.water=Math.max(0,P.water-(run?.19:.11)*(raining()?.5:1)*DF().hun*dt);
+  P.food=Math.max(0,P.food-.0425*DF().hun*dt);P.water=Math.max(0,P.water-(run?.095:.055)*(raining()?.5:1)*DF().hun*dt);
   if(P.food<=0||P.water<=0){P.hp-=.6*dt;P.cause='starve'}
   bleedTick(dt);
   P.atkCd-=dt;P.hurt-=dt;P.swing-=dt;
