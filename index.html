@@ -2310,11 +2310,11 @@ function enterHome(silent){
   homeCrew();flowD=null;flowT=0;
 }
 // 방에서 거리로(잠잘 때는 조용히 바꿨다가 다시 들어온다)
-function homeOut(silent){
+function homeOut(silent,keepCamera=false){
   if(RAID){const d=doorTile();solid[d.y*MW+d.x]=0;RAID=null}
   const b=G.area.b;tile.set(STREET.tile);solid.set(STREET.solid);sightB.set(STREET.sightB);mk.set(STREET.mk);
   ({buildings,cars,trees,conts,decals,exits,Z}=STREET);STREET=null;noises=[];thrown=[];alarms=[];G.area=null;flowD=null;flowT=0;HOMECREW=[];
-  if(silent)return;
+  if(silent){if(!keepCamera)restoreOutdoorCamera();return}
   P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T;freeSpot(P);P.fx=0;P.fy=1;
   restoreOutdoorCamera();
   for(const z of Z){if(hyp(z.x-P.x,z.y-P.y)<90){z.x+=(z.x-P.x)>0?90:-90}}
@@ -2322,7 +2322,7 @@ function homeOut(silent){
 }
 function homeSleep(){
   if(!inHome()){sleep();return}
-  const px=P.x,py=P.y;$('#modal').classList.remove('on');homeOut(true);sleep();
+  const px=P.x,py=P.y;$('#modal').classList.remove('on');homeOut(true,true);sleep();
   if(G.state==='over')return;enterHome(true);P.x=px;P.y=py;saveGame();
 }
 function sleepAsk(){
