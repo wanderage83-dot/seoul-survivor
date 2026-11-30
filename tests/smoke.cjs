@@ -190,7 +190,12 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
         const tc=V3.traps?V3.traps.children.reduce((a,m)=>a+m.count,0):0;{let det=0,neo=0;V3.stat.traverse(o=>{if(o.isMesh&&o.material&&o.material.vertexColors){if(o.material.userData.nb)neo++;else det++}});r.bdetail=det>buildings.length*.6&&neo>5}r.lots=LOTS.length>=6&&['park','parking','lot'].every(k=>LOTS.some(l=>l.k===k))&&LOTS.every(l=>!buildings.some(b=>b.x===l.x&&b.y===l.y));{const t0=G.t;G.t=NIGHT+60;await new Promise(res=>setTimeout(res,300));const LL=V3.lampList||[],nl=decorList().filter(d=>d.id==='lamp').length,px=P.x,py=P.y;if(LL[0]){P.x=LL[0].x*T;P.y=LL[0].z*T}let lp=false;for(let k=0;k<10&&!lp;k++){await new Promise(res=>setTimeout(res,120));lp=V3.pls.some(l=>l.intensity>0)}r.lamps=LL.length>0&&LL.length<nl*.4&&!!V3.poolMesh&&lp;P.x=px;P.y=py;G.t=t0}const dl=decorList();await new Promise(res=>setTimeout(res,200));r.decor=dl.length>40&&dl.some(d=>d.id==='lamp')&&V3.decor&&V3.decor.children.reduce((a,m)=>a+m.count,0)>dl.length;r.traps=tc>=VOXT.tripwire.length+VOXT.glass.length+VOXT.rattrap.length+RAT3.length;TRAPS.length=n0;return r}));
       await p.evaluate(()=>{Z=[];spawnZ(P.x+60,P.y,'walker');});
       v3.chars=await p.waitForFunction(()=>V3.sprites.some(s=>s.sp.visible&&s.im===ART.player)&&V3.sprites.some(s=>s.sp.visible&&s.im===ART.z_walker),null,{timeout:5000}).then(()=>true,()=>false);
-      await p.evaluate(()=>{Z=[];set3D(false)});await p.waitForTimeout(200);v3.off=await p.evaluate(()=>!v3on()&&$('#cv3').style.display==='none');
+      v3.mood=await p.evaluate(async()=>{const r={};const wait=ms=>new Promise(res=>setTimeout(res,ms));const t0=G.t,rn=G.rain;
+        G.t=10;await wait(200);const m=V3.sun.position.y,c0=V3.sun.color.r-V3.sun.color.b;G.t=75;await wait(200);r.sun=V3.sun.position.y>m+5&&c0>V3.sun.color.r-V3.sun.color.b;
+        r.layer=$('#v3mood').style.display!=='none'&&/gradient/.test($('#v3grade').style.background)&&V3.r.toneMapping===V3.T.ACESFilmicToneMapping;
+        r.props=V3.polCars.length>0&&V3.burnCars.length>0&&!!V3.flames;const c=V3.polCars[0],px=P.x,py=P.y;P.x=c.x*T;P.y=c.z*T;await wait(200);r.pol=V3.pol.intensity>0;P.x=px;P.y=py;
+        G.rain=true;G.t=100;V3.ltT=0;let lf=0;for(let i=0;i<20&&!lf;i++){await wait(30);lf=V3.mood.lf}r.lightning=lf>0;V3.ltT=99;G.rain=rn;G.t=t0;return r});
+      await p.evaluate(()=>{Z=[];set3D(false)});await p.waitForTimeout(200);v3.off=await p.evaluate(()=>!v3on()&&$('#cv3').style.display==='none');v3.moodOff=await p.evaluate(()=>$('#v3mood').style.display==='none');
       ok(Object.values(v3).every(Boolean),`${vp.w}: 3D 보기 켜고 끄기 ${JSON.stringify(v3)}`);
     }
     // 건물에서 나오면 막힌 곳에 서지 않는다
