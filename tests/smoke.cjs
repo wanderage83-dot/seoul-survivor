@@ -7,8 +7,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
   for(const vp of [{w:390,h:844,touch:true},{w:1280,h:720},{w:844,h:390,touch:true}]){
     const ctx=await b.newContext({viewport:{width:vp.w,height:vp.h},hasTouch:!!vp.touch,isMobile:!!vp.touch});
     const p=await ctx.newPage();const errs=[];
+    if(process.env.SLOW){const cdp=await ctx.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:+process.env.SLOW})}
     p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
-    await p.addInitScript(()=>{window.__noAnim=true});
+    await p.addInitScript(()=>{window.__noAnim=true;window.__until=(f,ms=20000)=>new Promise(res=>{const t0=performance.now();const k=()=>{let v=false;try{v=f()}catch(e){}if(v||performance.now()-t0>ms)res(!!v);else setTimeout(k,40)};k()})});
     await p.addInitScript(()=>{try{if(!sessionStorage.getItem('t3d')){localStorage.setItem('seoul-survivor-view2','2d');sessionStorage.setItem('t3d','1')}}catch(e){}});
     await p.goto(url);await p.waitForTimeout(300);
     ok(await p.isVisible('#screen.on'),`${vp.w}: 시작 화면`);
@@ -105,7 +106,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     const dbl=await p.evaluate(()=>({nojoy:getComputedStyle($('#joyzone')).display==='none'}));
     {const g1=await p.evaluate(()=>{Z=[];GO=null;const sx=P.x/T|0,sy=P.y/T|0;for(let r=4;r<12;r++)for(let i=-r;i<=r;i++)for(const j of [-r,r])for(const [u,v] of [[i,j],[j,i]])if(walk(sx+u,sy+v)){const x=(sx+u+.5)*T,y=(sy+v+.5)*T,a=(x-P.x)*zoom+W/2,b=(y-P.y+18)*zoom+H/2,el=document.elementFromPoint(a,b);if(el&&el.id==='cv'&&a>20&&b>20)return {a,b}}return null});
      if(g1){if(vp.touch){await p.touchscreen.tap(g1.a,g1.b);await p.waitForTimeout(90);await p.touchscreen.tap(g1.a,g1.b)}else{await p.mouse.click(g1.a,g1.b);await p.waitForTimeout(90);await p.mouse.click(g1.a,g1.b)}
-       await p.waitForTimeout(150);Object.assign(dbl,await p.evaluate(()=>({run:!!(GO&&GO.run&&P.run)})))}else dbl.run=false}
+       Object.assign(dbl,await p.evaluate(async()=>({run:await __until(()=>!!(GO&&GO.run&&P.run),4000)})))}else dbl.run=false}
     await p.evaluate(()=>{GO=null;P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T});
     ok(Object.values(dbl).every(Boolean),`${vp.w}: 조이스틱 없음·두 번 눌러 달리기 ${JSON.stringify(dbl)}`);
     // 소굴: 들키면 무리가 나온다 → 그날은 조용 → 잠자면 다시 → 저장
@@ -195,6 +196,14 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
         r.layer=$('#v3mood').style.display!=='none'&&/gradient/.test($('#v3grade').style.background)&&V3.r.toneMapping===V3.T.ACESFilmicToneMapping;
         r.props=V3.polCars.length>0&&V3.burnCars.length>0&&!!V3.flames;const c=V3.polCars[0],px=P.x,py=P.y;P.x=c.x*T;P.y=c.z*T;await wait(200);r.pol=V3.pol.intensity>0;P.x=px;P.y=py;
         G.rain=true;G.t=100;V3.ltT=0;let lf=0;for(let i=0;i<20&&!lf;i++){await wait(30);lf=V3.mood.lf}r.lightning=lf>0;V3.ltT=99;await wait(150);r.wet=V3.ground.material===V3.groundWet&&V3.refl.count>0;G.t=200;P.lightOn=true;P.bat=100;await wait(250);r.beam=V3.fbeam.visible&&V3.lbeam.count>0;G.rain=false;await wait(150);r.dry=V3.ground.material===V3.groundDry&&V3.refl.count===0;G.rain=rn;G.t=t0;return r});
+      v3.views=await p.evaluate(async()=>{const r={},fx=P.x,fy=P.y;const b=buildings.find(b=>b.kind==='villa'&&b.floors>=2&&!b.home)||buildings.find(b=>b.floors>=2&&!b.home);
+        for(const v of ['first','shoulder','orbit']){applyCameraView(v,1.2);Z=[];P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();await __until(()=>G.area&&G.state==='field');const a=V3.view===v;
+          let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;if(up!=null){P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;Z=[];interact();await __until(()=>G.area&&G.area.f===2&&G.state==='field')}const c=V3.view===v;
+          let ex=null;for(let i=0;i<MW*MH;i++)if(tile[i]===(G.area.f>1?9:10))ex=i;if(G.area.f>1){P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();await __until(()=>G.area&&G.area.f===1)}
+          for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();await __until(()=>!G.area&&G.state==='field');
+          r[v]=a&&c&&V3.view===v&&!hitsSolid(P.x,P.y,P.r)}
+        applyCameraView('orbit',0);P.x=fx;P.y=fy;return Object.values(r).every(Boolean)?true:JSON.stringify(r)});
+      v3.views=v3.views===true;
       await p.evaluate(()=>{Z=[];set3D(false)});await p.waitForTimeout(200);v3.off=await p.evaluate(()=>!v3on()&&$('#cv3').style.display==='none');v3.moodOff=await p.evaluate(()=>$('#v3mood').style.display==='none');
       ok(Object.values(v3).every(Boolean),`${vp.w}: 3D 보기 켜고 끄기 ${JSON.stringify(v3)}`);
     }
@@ -203,12 +212,10 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     // 화면 확대 단추: 1배 → 1.5배 → 2배 → 1배
     ok(await p.evaluate(()=>{const z0=zoom,r=[];for(let i=0;i<3;i++){$('#zoombtn').click();r.push([ZL,Math.round(zoom/z0*10)/10])}const ok=r[0][0]===1.5&&r[0][1]===1.5&&r[1][0]===2&&r[1][1]===2&&r[2][0]===1&&r[2][1]===1&&$('#zoombtn').textContent==='1×';return ok}),`${vp.w}: 화면 확대 단추`);
     // 건물에 들어가는 연출: 문 쪽으로 걸어가 흐려짐 → 어두워짐 → 안 → 밝아짐, 나올 때는 걸어 나옴
-    {const st=await p.evaluate(()=>{ANIM_ON=true;Z=[];const b=buildings.find(b=>b.floors&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;const y0=P.y;enterNow();return {trans:G.state==='trans',walk:TR&&TR.ph==='walk'}});
-     await p.waitForTimeout(250);const mid=await p.evaluate(()=>({fade:P.fadeA!=null&&P.fadeA<1}));
-     await p.waitForTimeout(1500);const end=await p.evaluate(()=>({inside:!!G.area,field:G.state==='field',clear:+$('#fade').style.opacity===0&&P.fadeA==null}));
-     await p.evaluate(()=>{let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact()});await p.waitForTimeout(1500);
-     const out=await p.evaluate(()=>{const r={out:!G.area,field:G.state==='field'};ANIM_ON=false;P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;return r});
-     const all=Object.assign({},st,mid,end,{out:out.out,field2:out.field});ok(Object.values(all).every(Boolean),`${vp.w}: 건물 들어가고 나오는 연출 ${JSON.stringify(all)}`)}
+    {const st=await p.evaluate(()=>{ANIM_ON=true;Z=[];const b=buildings.find(b=>b.floors&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();window.__tb=b;window.__fadeSeen=0;(function w(){if(P.fadeA!=null&&P.fadeA<1)window.__fadeSeen=1;if(G.state==='trans')requestAnimationFrame(w)})();return {trans:G.state==='trans',walk:TR&&TR.ph==='walk'}});
+     const end=await p.evaluate(async()=>{const ok=await __until(()=>G.area&&G.state==='field'&&+$('#fade').style.opacity===0&&P.fadeA==null);return {fade:!!window.__fadeSeen,inside:!!G.area,field:G.state==='field',clear:ok,spot:!hitsSolid(P.x,P.y,P.r)&&inTile()!==10}});
+     const out=await p.evaluate(async()=>{let ex=-1;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();await __until(()=>!G.area&&G.state==='field'&&+$('#fade').style.opacity===0);const b=window.__tb;const r={out:!G.area,field:G.state==='field',door:hyp(P.x-(b.door.x+.5)*T,P.y-(b.door.y+.5)*T)<90&&!hitsSolid(P.x,P.y,P.r)};ANIM_ON=false;P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;return r});
+     const all=Object.assign({},st,end,{out:out.out,field2:out.field,door:out.door});ok(Object.values(all).every(Boolean),`${vp.w}: 건물 들어가고 나오는 연출 ${JSON.stringify(all)}`)}
     // 거점 방: 걸어 들어가 가구 쓰기, 작업대가 있어야 도구 제작, 가구 만들기, 침대에서 자기, 저장·이어하기
     {const hm=await p.evaluate(()=>{const r={};Z=[];if(G.area)exitToStreet();G.furn={};P.bag={can:1};
       P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;enterNow();r.room=inHome()&&G.state==='field'&&!P.bag.can&&G.stash.can>=1;
@@ -282,7 +289,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.evaluate(()=>{keys.KeyS=true});await p.waitForTimeout(600);await p.evaluate(()=>{keys.KeyS=false});
     ok(await p.evaluate(()=>P.y>(HOME_TILE.y+1)*T),`${vp.w}: 이동`);
     // 뒤지기
-    const got=await p.evaluate(async()=>{const c=conts.find(c=>c.type==='mart');P.x=c.x;P.y=c.y+20;Z=[];const before=Object.values(P.bag).reduce((a,b)=>a+b,0)+(P.weapon.id!=='pipe'?1:0);interact();await new Promise(r=>setTimeout(r,1700));const win=G.state==='loot'&&$('#modal').textContent.includes('전부 줍기');const n0=Object.keys(P.bag).length;lootAll();closeLoot();return {s:!!P.search,c:(c.empty||c.loot!==null)&&win&&G.state==='field'&&Object.keys(P.bag).length>=n0}});
+    const got=await p.evaluate(async()=>{const c=conts.find(c=>c.type==='mart');P.x=c.x;P.y=c.y+20;Z=[];const before=Object.values(P.bag).reduce((a,b)=>a+b,0)+(P.weapon.id!=='pipe'?1:0);interact();await __until(()=>G.state==='loot'||!P.search);const win=G.state==='loot'&&$('#modal').textContent.includes('전부 줍기');const n0=Object.keys(P.bag).length;if(win)lootAll();closeLoot();return {s:!!P.search,c:(c.empty||c.loot!==null)&&win&&G.state==='field'&&Object.keys(P.bag).length>=n0}});
     ok(!got.s&&got.c,`${vp.w}: 편의점 선반 뒤지기 → 전리품 창 → 전부 줍기`);
     // 소리 → 좀비 조사
     ok(await p.evaluate(()=>{spawnZ(P.x+150,P.y);const z=Z[Z.length-1];z.fx=1;z.fy=0;noise(P.x,P.y,200,1);return z.state==='inv'}),`${vp.w}: 소리를 듣고 조사`);
@@ -291,7 +298,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     // 비명꾼
     ok(await p.evaluate(()=>{Z=[];spawnZ(P.x+120,P.y,'screamer');spawnZ(P.x+380,P.y,'walker');const s=Z[0],w=Z[1];s.fx=-1;s.fy=0;s.senseT=0;w.fy=1;w.fx=0;updateZ(s,.016,false);return s.state==='chase'&&w.state==='inv'}),`${vp.w}: 비명꾼이 다른 좀비를 부른다`);
     // 폭죽
-    ok(await p.evaluate(async()=>{Z=[];P.bag.fire=1;throwFire();await new Promise(r=>setTimeout(r,1100));return thrown.length===1&&thrown[0].st==='burn'}),`${vp.w}: 폭죽 터짐`);
+    ok(await p.evaluate(async()=>{Z=[];P.bag.fire=1;throwFire();await __until(()=>thrown.length===1&&thrown[0].st==='burn',15000);return thrown.length===1&&thrown[0].st==='burn'}),`${vp.w}: 폭죽 터짐`);
     // 건물 안: 들어가기 → 층 이동 → 뒤지기 → 나오기
     const inside=await p.evaluate(async()=>{
       Z=[];const b=buildings.find(b=>b.kind==='villa'&&b.floors>=3&&!b.home);
@@ -300,9 +307,12 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const D=bfs(P.x,P.y);r.reach=conts.every(c=>D[(c.y/T|0)*MW+(c.x/T|0)]>=0);
       let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;r.upReach=up!==null&&D[up]>=0;
       P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;Z=[];interact();r.f2=G.area&&G.area.f===2;
-      const c=conts[0];if(c){Z=[];P.x=c.x;P.y=c.y+14;interact();await new Promise(z=>setTimeout(z,1700));r.searched=c.empty||c.loot!==null;if(G.state==='loot')closeLoot()}else r.searched=true;
+      let c=conts[0];if(c){Z=[];P.x=c.x;P.y=c.y+14;c=nearCont()||c;const ci=conts.indexOf(c);interact();await __until(()=>G.state==='loot'||!P.search);r.searched=c.empty||c.loot!==null;r.ci=ci>=0;if(G.state==='loot')closeLoot()}else r.searched=true;
       let dn=null;for(let i=0;i<MW*MH;i++)if(tile[i]===9)dn=i;P.x=(dn%MW+.5)*T;P.y=((dn/MW|0)+.5)*T;Z=[];interact();r.back1=G.area&&G.area.f===1;
-      const kept=G.floors[`${b.x},${b.y},2`].conts[0];r.kept=!c||kept===c;
+      const fl2=G.floors[`${b.x},${b.y},2`];r.kept=!c||fl2.conts.includes(c);const was=c&&{e:c.empty,l:c.loot&&c.loot.slice()};
+      {let up2=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up2=i;P.x=(up2%MW+.5)*T;P.y=((up2/MW|0)+.5)*T;Z=[];interact();r.f2again=G.area&&G.area.f===2&&!hitsSolid(P.x,P.y,P.r);
+        if(c){const c2=conts.find(q=>q.x===c.x&&q.y===c.y);r.lootKept=!!c2&&c2.empty===was.e&&JSON.stringify(c2.loot)===JSON.stringify(was.l)}
+        let dn2=null;for(let i=0;i<MW*MH;i++)if(tile[i]===9)dn2=i;P.x=(dn2%MW+.5)*T;P.y=((dn2/MW|0)+.5)*T;Z=[];interact();r.f1again=G.area&&G.area.f===1&&!hitsSolid(P.x,P.y,P.r)}
       let ex=null;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();
       r.out=!G.area&&hyp(P.x-(b.door.x+.5)*T,P.y-(b.door.y+.8)*T)<80&&!hitsSolid(P.x,P.y,P.r)&&buildings.length>50&&!!solid[b.y*MW+b.x];
       return r});

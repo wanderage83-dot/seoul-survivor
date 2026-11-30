@@ -7,7 +7,7 @@
 - **기획은 ChatGPT가 맡을 수 있다(2026-11-29):** 인수인계서 `notes/2026-11-29_ChatGPT_기획인수인계.md`(마스터 프롬프트·고정 제약·시스템 수치·이야기·요청서 양식·데이터 부록). 사용자가 ChatGPT의 「기획 요청서」를 붙여 넣으면 그대로 구현한다. 갱신: 정적 서버 띄우고 `node tools/chatgpt-handoff-dump.cjs /tmp/gamedata.json`(8796 포트) → `python3 tools/chatgpt-handoff.py notes/<날짜>_ChatGPT_기획인수인계.md`(gamedata.json을 현재 폴더에서 읽음).
 - 기획 원본: `notes/2026-11-25_서울좀비생존_기획안.md`. 장르(탐색·제작·거점 생존)만 참고하는 원작이다. 다른 게임의 이름·인물·그림·맵을 가져오지 않는다.
 - 게임 내 문구는 한국어로 쓴다. 기능을 바꾸면 `README.md`도 고친다.
-- 세로 휴대폰(390×844)·가로 휴대폰(844×390)·PC(1280×720)에서 확인한다. 수정 후 `node tests/smoke.cjs <정적서버URL>`이 통과해야 한다.
+- 세로 휴대폰(390×844)·가로 휴대폰(844×390)·PC(1280×720)에서 확인한다. 수정 후 `node tests/smoke.cjs <정적서버URL>`이 통과해야 한다. 함께 `tests/scenes.cjs`(대화 초상·좀비 쓰러짐)·`tests/hud.cjs`(퀵메뉴·액션 배치)·`tests/crafting.cjs`(제작·원거리)도 돌린다. smoke의 시간 대기는 고정 시간 대신 페이지의 `__until(조건, ms)`로 실제 완료(전리품 창·전환 끝·층 도착)를 기다린다. 느린 기기 재현은 `SLOW=6 node tests/smoke.cjs …`(CDP CPU 6배 감속).
 - 그림: 요청은 `notes/2026-11-26_ChatGPT_한번에_프롬프트.md`. 원본(AI 그림)은 `art/raw/`(배포 제외), `python3 tools/build-art.py`가 있는 것만 도트로 바꿔 `art/`에 둔다(`tools/pixelize.py`: 마젠타 배경 제거·가장 큰 덩어리만·그림별 24색). 새 그림을 넣으면 index.html의 `ART_READY`에 이름을 더한다(목록에 없는 파일은 요청하지 않아 404가 없다).
 - md 메모는 `notes/YYYY-MM-DD_내용.md`에 둔다. `.vercelignore`가 notes·tests·md를 배포에서 뺀다.
 - 공개 주소: https://seoul-survivor-ashen.vercel.app (seoul-survivor.vercel.app은 이미 다른 사람이 써서 Vercel이 붙인 주소) (Vercel 프로젝트 seoul-survivor, 팀 bridgej). 새 버전은 main에 올린 뒤 create_deployment(gitSource ref main, target production)로 다시 배포한다.

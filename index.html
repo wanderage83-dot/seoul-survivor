@@ -1809,13 +1809,13 @@ function renderLoot(){
   m.classList.add('on');
 }
 function lootTake(id){
-  const c=LOOTC;let n=0;
+  const c=LOOTC;if(!c)return;let n=0;
   while(c.loot.includes(id)&&canCarry(id)){c.loot.splice(c.loot.indexOf(id),1);addTo(P.bag,id);n++}
   if(c.loot.includes(id)&&sortInv('size'))while(c.loot.includes(id)&&canCarry(id)){c.loot.splice(c.loot.indexOf(id),1);addTo(P.bag,id);n++}
   if(c.loot.includes(id))toast('가방 칸이 모자라다. 버리거나 정리하자','red','heavy');
   if(n){toast(`${ITEMS[id].n} ${n}개 획득`,'green');sfx('pick')}renderLoot();
 }
-function lootAll(){for(const [id] of groupList(LOOTC.loot))lootTake(id);if(!LOOTC.loot.length)closeLoot()}
+function lootAll(){if(!LOOTC)return;for(const [id] of groupList(LOOTC.loot))lootTake(id);if(!LOOTC.loot.length)closeLoot()}
 function closeLoot(){if(LOOTC&&!LOOTC.loot.length)LOOTC.empty=true;LOOTC=null;$('#modal').classList.remove('on');if(G.state==='loot'){G.state='field';last=performance.now()}if(noteTry2){noteTry2=0;noteTry()}}
 /* 가방 창 */
 function openInv(fromBase){if(!G||(G.state!=='field'&&G.state!=='base'))return;INVBACK=fromBase||G.state==='base'?'base':'field';G.state='inv';INVSEL=null;renderInv()}
