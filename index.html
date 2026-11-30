@@ -16,6 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hud .row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 #lcol{display:grid;gap:6px;width:min(51%,290px);min-width:0}
 #bars,#info,#goal{background:#131c2bec;border:1px solid #aebad338;border-radius:8px}
+#goal .now{color:#ffe7a8;font-weight:700;padding:2px 0 3px;border-bottom:1px dashed #aebad340;margin-bottom:2px}#goal .now.u{color:#ff9a8a;animation:nowP 1.4s ease-in-out infinite}@keyframes nowP{50%{opacity:.6}}@media (prefers-reduced-motion:reduce){#goal .now.u{animation:none}}#goal .mqh{font-size:10px;color:#9fb0c8;letter-spacing:.5px;margin-top:2px}
 #bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 7px;align-items:center;font-size:12px;padding:8px 9px}
 #bars span{color:#dddbe4;white-space:nowrap}
 #bars b{font-size:11px;text-align:right;min-width:2ch;font-variant-numeric:tabular-nums;color:#fff0e4}
@@ -1920,7 +1921,7 @@ function lightTick(dt,dark){
 /* ───────── 상태 ───────── */
 let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
-function newGame(diff){
+function newGame(diff){MQI=-1;
   G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'pipe',dur:22},bag:{water:1,can:1,knife:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
@@ -2505,7 +2506,7 @@ const TASKS=[
   {t:'작업대 만들기 (창고 상자 → 제작 → 🪑 가구)',ok:()=>hasF('workbench'),r:{tape:1,nail:2}},
   {t:'침낭에서 자고 2일차 아침 맞기',ok:()=>G.day>=2,r:{bandage:1}}
 ];
-function taskTick(){storyTick();
+function taskTick(){storyTick();mqTick();
   if(!G||G.task==null||G.task>=TASKS.length||G.state==='over')return;const k=TASKS[G.task];if(!k.ok())return;
   const got=[];for(const id in k.r){let n=k.r[id];while(n-->0){const st=!inHome()&&canCarry(id)?P.bag:G.stash;addTo(st,id)}got.push(`${ITEMS[id].n} ${k.r[id]}`)}
   G.task++;toast(`✔ 할 일 완료 · 보상 ${got.join(', ')}${G.task>=TASKS.length?' — 이제 남산을 향해!':''}`,'gold','task');sfx('done');
@@ -3994,10 +3995,44 @@ function drawGoalMark(){
   ctx.save();ctx.strokeStyle=`rgba(255,138,90,${.6+.4*p})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(g.x,g.y,22+p*6,(22+p*6)*.55,0,0,7);ctx.stroke();
   ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('🎯 '+g.lab,g.x,g.y-34-p*4);ctx.fillStyle='#ff9a6a';ctx.fillText('🎯 '+g.lab,g.x,g.y-34-p*4);ctx.restore();
 }
+// 메인 퀘스트: 엔딩까지의 큰 줄기(작업대·동료 → 구역 이동 → 재료 → 송신). 다음 단계와 「어떻게」를 함께 적는다
+function mainQuest(){
+  const found=SURV_ORDER.filter(id=>G.surv[id]&&G.surv[id].st!=='lost').length;
+  return [{t:'옥탑방 거점에 작업대 놓기 — 나무판 3·고철 2 (공구점·차 트렁크에서)',d:hasF('workbench')||!!G.seenSin},
+    {t:'동료 한 명 데려오기 — 아침 재난문자 「실종자 찾기」 건물 위층',d:found>=1||!!G.seenNon},
+    ...goalSteps()];
+}
+// 지금 할 일: 위험·생존·시간이 급하면 그것부터, 아니면 메인 퀘스트 다음 단계
+function nowTask(){
+  if(!G||!P)return null;const has=k=>(P.bag[k]||0)>0,cp=G.camps&&G.camps[G.zone];
+  if(P.bleed)return {u:1,t:has('bandage')?'🩸 출혈 — 아이템 줄의 붕대로 지혈하자':'🩸 출혈 — 붕대가 필요하다 (약국·병원·거점 제작)'};
+  if(P.hp<35)return {u:1,t:'❤ 체력이 낮다 — 붕대를 쓰거나 거점에서 쉬자'};
+  if(P.inf>=50)return {u:1,t:has('anti')?'☣ 감염이 높다 — 항생제를 쓰자':'☣ 감염이 높다 — 항생제를 구하자 (약국·병원)'};
+  if(P.water<25)return {u:1,t:'💧 목마르다 — 물을 마시자'};
+  if(P.food<25)return {u:1,t:'🍚 배고프다 — 먹을 것을 먹자'};
+  if(RAID||ORAID)return {u:1,t:'🚨 습격 — 바리케이드를 지키고 몰려오는 좀비를 막자'};
+  if(G.t>=NIGHT-30&&!inHome()){
+    if(cp)return {u:1,t:'🌆 해가 진다 — ⛺ 임시 거점으로 가서 자자'};
+    if(G.zone==='gangnam')return {u:1,t:'🌆 해가 진다 — ★ 거점(옥탑방)으로 돌아가 자자'};
+    if(typeof CAMP_ZONES!=='undefined'&&CAMP_ZONES.includes(G.zone))return {u:1,t:'🌆 해가 진다 — 강남 거점으로 돌아가거나 여기 ⛺ 임시 거점을 잡자 (멈춰 서면 단추)'};
+    return {u:1,t:'🌆 해가 진다 — 거점으로 돌아가자'};
+  }
+  if(G.day%3===0&&G.t>=NIGHT-70&&G.zone==='gangnam'&&G.raidWon!==G.day)return {u:1,t:'🚨 오늘 밤 강남 거점 습격 — 바리케이드를 올리거나 침낭에서 「습격 막기」'};
+  if(skPts()>0)return {t:`⭐ 스킬 포인트 ${skPts()}개 — 🎒 가방 → ⭐ 스킬에서 올리자`};
+  {const [W,H]=gridWH(),used=(P.lay||[]).reduce((a,t)=>a+(t.x>=0?t.w*t.h:0),0);if(!G.area&&G.state==='field'&&W*H-used<=1)return {t:'🎒 가방이 거의 찼다 — 거점이나 임시 거점에 맡기자'}}// relayout을 부르지 않는다(끌어 놓는 중 배치가 바뀌지 않게)
+  return null;
+}
+let MQI=-1;
+function mqTick(){
+  const q=mainQuest(),i=q.findIndex(x=>!x.d);
+  if(MQI>=0&&i>MQI){const done=q[MQI],nx=q[i];toast(`🏁 메인 퀘스트 완료 — ${done.t.split(' — ')[0]}${nx?` · 다음: ${nx.t.split(' — ')[0]}`:''}`,'gold','mq');sfx('done')}
+  MQI=i<0?q.length:i;
+}
 function goalHud(){
   const el=$('#goal');if(!el||!G)return;const st=goalSteps(),cur=st.find(x=>!x.d)||st[st.length-1],found=SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length;
   const tk=G.task!=null&&G.task<TASKS.length?`<div class="tk">📋 첫날 할 일 ${G.task}/${TASKS.length} · ${TASKS[G.task].t}</div>`:'';
-  const h=tk+evHud()+(GOALOPEN?st.map(x=>`<div class="${x.d?'done':x===cur?'cur':''}">${x.d?'✔':x===cur?'▶':'·'} ${x.t}</div>`).join(''):`<div class="cur">▶ ${cur.t}</div>`)+`<div class="td">${goalToday()}</div>`+(GOALOPEN?`<div class="sv">👥 생존자 ${found}/5 구출 (선택)</div>`:'');
+  const mq=mainQuest(),mi=mq.findIndex(x=>!x.d),mc=mq[mi<0?mq.length-1:mi],nw=nowTask();
+  const h=(nw?`<div class="now${nw.u?' u':''}">📌 지금: ${nw.t}</div>`:'')+tk+evHud()+`<div class="mqh">메인 퀘스트 ${Math.min(mq.length,(mi<0?mq.length:mi)+1)}/${mq.length}</div>`+(GOALOPEN?mq.map(x=>`<div class="${x.d?'done':x===mc?'cur':''}">${x.d?'✔':x===mc?'▶':'·'} ${x.t}</div>`).join(''):`<div class="cur">▶ ${mc.t}</div>`)+(nw&&nw.u?'':`<div class="td">${goalToday()}</div>`)+(GOALOPEN?`<div class="sv">👥 생존자 ${found}/5 구출 (선택)</div>`:'');
   const content=$('#goal-status'),toggle=$('#goal-toggle');
   if(content._h!==h){content.innerHTML=h;content._h=h}
   if(toggle.getAttribute('aria-expanded')!==String(GOALOPEN)){

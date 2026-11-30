@@ -23,9 +23,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       r.closed=G.state==='field';r.flag=localStorage.getItem('seoul-survivor-help')==='1';return r});
     ok(Object.values(help).every(Boolean),`${vp.w}: 첫 시작에 게임 방법 ${JSON.stringify(help)}`);
     ok(await p.evaluate(()=>G&&G.state==='field'&&Z.length>0),`${vp.w}: 게임 시작·좀비 생성`);
-    const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('신논현역 지나 논현'),today:t.includes('해 지기까지')};
-      G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;
-      G.t=NIGHT+5;hud();o.night=$('#goal').textContent.includes('잠자기');G.t=10;
+    const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('작업대'),today:t.includes('해 지기까지')};
+      const f0=G.furn,s0=G.surv[SURV_ORDER[0]].st;G.furn={workbench:1};G.surv[SURV_ORDER[0]].st='base';G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;G.furn=f0;G.surv[SURV_ORDER[0]].st=s0;
+      G.t=NIGHT+5;hud();o.night=/잠자기|자자/.test($('#goal').textContent);G.t=10;
       const open=GOALOPEN;g.click();o.toggle=GOALOPEN!==open;g.click();hud();return o});
     ok(Object.values(goal).every(Boolean),`${vp.w}: 목표 칸 ${JSON.stringify(goal)}`);
     // 기본 화면·재난문자·비·노선도
@@ -416,6 +416,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       for(let i=0;i<120&&G.zone!=='nonhyeon';i++)update(1/30);r.non=G.zone==='nonhyeon'&&!!links.find(k=>k.id==='nG')&&goalSteps()[0].d;
       const b=links.find(k=>k.id==='nG');P.x=(b.x+.5)*T;P.y=(b.y+.5)*T;interact(true);for(let i=0;i<120&&G.zone!=='gangnam';i++)update(1/30);r.back=G.zone==='gangnam';return r});
     ok(Object.values(road).every(Boolean),`${vp.w}: 강남대로로 논현 오가기 ${JSON.stringify(road)}`);
+    ok(await p.evaluate(async()=>{newGame();Z=[];const r={};G.t=30;G.xp=0;hud();r.mq=$('#goal').textContent.includes('메인 퀘스트 1/')&&$('#goal').textContent.includes('작업대');
+      P.bleed=1;hud();r.bleed=$('#goal .now.u')&&$('#goal .now').textContent.includes('출혈');P.bleed=0;G.t=NIGHT-10;hud();r.dusk=$('#goal .now').textContent.includes('해가 진다');G.t=30;hud();r.calm=!$('#goal .now');
+      taskTick();G.furn={workbench:1};taskTick();await new Promise(z=>setTimeout(z,50));r.toast=$('#toasts').textContent.includes('메인 퀘스트 완료');hud();r.next=$('#goal').textContent.includes('메인 퀘스트 2/');return Object.values(r).every(Boolean)}),`${vp.w}: 지금 할 일·메인 퀘스트`);
     // 임시 거점: 지하 안 됨 · 논현에 잡기(단서) · 짐·방벽 · 습격 막고 잠 · 저장
     const camp=await p.evaluate(()=>{const r={};newGame();Z=[];
       const go=(id)=>{const l=links.find(l=>l.to===id);P.x=(l.x+.5)*T;P.y=(l.y+.5)*T;interact();Z=[]};
