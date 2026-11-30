@@ -524,7 +524,14 @@ function gen(seed){
   HOME_TILE={x:home.door.x,y:home.door.y};
   const seen=new Set();
   conts=conts.filter(c=>{if(c.car)return true;const k=(c.y/T|0)*MW+(c.x/T|0);if(solid[k]||seen.has(k)||c.type==='none')return false;seen.add(k);return hyp(c.x-(HOME_TILE.x+.5)*T,c.y-(HOME_TILE.y+.5)*T)>3*T});
-  makeLots(seed);
+  makeLots(seed);mindClinic();
+}
+// 강남역 앞 「당신의 정신건강의학과」(사용자 요청 2026-11-30): 역에서 가장 가까운 2층 넘는 상가 건물 하나를 바꾼다(자리는 seed마다 같다)
+function mindClinic(){
+  const st=STATIONS.find(s=>s.n==='강남역');let b=null,bd=1e9;
+  for(const q of buildings){if(q.home||q.lm||q.kind==='tower'||q.kind==='cinema'||!(q.floors>=2))continue;const d=hyp(q.door.x-st.x,q.door.y-st.y);if(d<bd){bd=d;b=q}}
+  if(!b)return;for(const c of conts)if(!c.car&&c.label===b.name&&Math.abs(c.y/T-b.door.y-.5)<1&&Math.abs(c.x/T-b.door.x-.5)<2)c.label='당신의 정신건강의학과';
+  Object.assign(b,{name:'당신의 정신건강의학과',col:'#4f8fa0',loot:'clinic',mind:1});
 }
 /* ───────── 공터(주차장·작은 공원·빈 공터) ─────────
    gen 끝에서 일반 건물 약 20%를 별도 난수(seed^0x10ade)로 골라 비운다. 원래 난수 흐름을 건드리지 않아 다른 건물·차·상자 자리는 그대로.
@@ -649,6 +656,7 @@ function enterFloor(b,f,fromAbove){
   placeNpcs(L);if(ALLY){ALLY.x=P.x;ALLY.y=P.y}
   flowD=null;flowT=0;
   toast(`${b.name} ${f}층${f===b.floors?' · 꼭대기':''}`,'gold');
+  if(b.mind&&f===1){G.cnt=G.cnt||{};if(!G.cnt.mind){G.cnt.mind=1;sms('safe','당신의 정신건강의학과','대기실 테이블 위에 손글씨 메모가 남아 있다. 「오늘도 여기까지 잘 버텨 오셨어요. 숨 한 번 크게 쉬고 가세요.」');if(canCarry('anti')){addTo(P.bag,'anti');relayout();toast('진료실 서랍에서 항생제를 찾았다','green')}P.hp=Math.min(100,P.hp+10)}}
 }
 // 막힌 곳(차·화단·나무와 겹친 문 앞 등)에 서 있으면 가까운 빈자리로 옮긴다
 function freeSpot(e){if(!hitsSolid(e.x,e.y,e.r))return;for(let r=4;r<=72;r+=4)for(let a=0;a<16;a++){const x=e.x+Math.cos(a/16*Math.PI*2)*r,y=e.y+Math.sin(a/16*Math.PI*2)*r*(a<8?1:.8);if(!hitsSolid(x,y,e.r)&&walk(x/T|0,y/T|0)){e.x=x;e.y=y;return}}}
