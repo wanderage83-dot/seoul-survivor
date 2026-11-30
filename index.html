@@ -213,7 +213,7 @@ body:not(.ingame) #hud,body:not(.ingame) #btns,body:not(.ingame) #joyzone,body:n
       <span>💧 갈증</span><div class="bar"><i id="bWater" style="background:#5aa7e0"></i></div><b id="nWater"></b>
       <span>☣ 감염</span><div class="bar"><i id="bInf" style="background:#9be05a"></i></div><b id="nInf"></b>
     </div>
-    <div id="info"><div id="clock"></div><div id="bagn"></div><canvas id="mini" title="전체 지도"></canvas><div class="ib"><button id="zoombtn" title="화면 확대: 누를 때마다 1배 → 1.5배 → 2배 → 1배">🔍1×</button><button id="mapbtn">🗺 지도</button><button id="pausebtn">Ⅱ</button></div><div id="cam-controls" hidden role="group" aria-label="3D 시점"><button id="cam-left" aria-label="시점을 반시계 방향으로 돌리기" title="반시계 방향 45°">↶</button><button id="cam-angle" aria-label="시점 초기화" title="좌우로 끌어 시점 회전 · 누르면 초기화">0°</button><button id="cam-right" aria-label="시점을 시계 방향으로 돌리기" title="시계 방향 45°">↷</button><button id="cam-view" title="시점 바꾸기 (V)" aria-label="3D 시점 바꾸기">쿼터뷰</button></div></div>
+    <div id="info"><div id="clock"></div><div id="bagn"></div><canvas id="mini" title="전체 지도"></canvas><div class="ib"><button id="zoombtn" title="화면 확대: 누를 때마다 1배 → 1.5배 → 2배 → 1배">🔍1×</button><button id="mapbtn">🗺 지도</button><button id="pausebtn">Ⅱ</button></div><div id="cam-controls" hidden role="group" aria-label="3D 시점"><button id="cam-left" aria-label="시점을 반시계 방향으로 돌리기" title="반시계 방향 45°">↶</button><button id="cam-angle" aria-label="시점 초기화" title="좌우로 끌어 시점 회전 · 누르면 초기화">0°</button><button id="cam-right" aria-label="시점을 시계 방향으로 돌리기" title="시계 방향 45°">↷</button><button id="cam-view" title="1인칭으로 전환 (V)" aria-label="1인칭으로 전환">1인칭</button></div></div>
   </div>
   <div id="hotbar"></div>
   <div id="goal"></div>
@@ -852,7 +852,6 @@ function enterFloor(b,f,fromAbove){
   G.area={b,f,style:floorStyle(b,f),interior:L};P.search=null;
   const at=fromAbove?L.up:L.entry;P.x=(at.x+1.5)*T;P.y=(at.y+.5)*T;P.fx=1;P.fy=0;
   if(fromAbove){P.x=(at.x-.5)*T;P.fx=-1}
-  enterIndoorCamera(P.fx,P.fy);
   for(const z of Z)z.state='idle';
   placeNpcs(L);L.props=floorProps(L,conts,NPCS);if(ALLY){ALLY.x=P.x;ALLY.y=P.y}
   flowD=null;flowT=0;
@@ -867,7 +866,6 @@ function exitToStreet(){
   tile.set(STREET.tile);solid.set(STREET.solid);sightB.set(STREET.sightB);mk.set(STREET.mk);
   ({buildings,cars,trees,conts,decals,exits,Z}=STREET);STREET=null;noises=[];thrown=[];alarms=[];
   G.area=null;P.search=null;P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T;freeSpot(P);P.fx=0;P.fy=1;flowD=null;flowT=0;NPCS=[];if(ALLY){ALLY.x=P.x;ALLY.y=P.y+20}
-  restoreOutdoorCamera();
   toast('거리로 나왔다','', 'floor');
 }
 function useStairs(t){
@@ -1620,10 +1618,10 @@ function lightTick(dt,dark){
 let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
 function newGame(diff){
-  restoreOutdoorCamera();
   G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'pipe',dur:22},bag:{water:1,can:1,knife:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
+  V3.thirdView='orbit';applyCameraView(DIRECT_FIRST_CAMERA?'first':'orbit',0);
   Z=[];noises=[];fx=[];thrown=[];alarms=[];HORDE=[];NEST={};G.nest={};
   R=Math.random;
   spawnDay();
@@ -1730,7 +1728,7 @@ addEventListener('keydown',e=>{
   else if(/^Digit[1-5]$/.test(e.code))quickUse(+e.code.slice(5)-1);
   else if(e.code==='KeyM')openMap();
   else if(e.code==='KeyZ')zoomCycle();
-  else if(e.code==='KeyV')changeCameraView();
+  else if(e.code==='KeyV')changeCameraView(e.shiftKey);
   else if(e.code==='KeyX')toggleMouseLook();
   else if(e.code==='BracketLeft'||e.code==='BracketRight'){rotateOrbit(e.code==='BracketLeft'?-ORBIT_STEP:ORBIT_STEP);if(v3on())e.preventDefault()}
   else if(e.code==='KeyL')toggleLight();else if(e.code==='KeyC'&&G&&G.state==='field')toggleSneak();
@@ -1833,34 +1831,28 @@ function orbitDrag(target,button){
 orbitDrag($('#cv'),1);
 orbitDrag(orbitAngle,0);
 const CAMERA_VIEWS=['orbit','shoulder','first'];
-const CAMERA_LABELS={orbit:'쿼터뷰',shoulder:'어깨너머',first:'1인칭'};
 const cameraButton=$('#cam-view'),playCanvas=$('#cv');
 const eyeView=()=>v3on()&&V3.view==='first';
 function alignCameraFacing(){
   P.fx=-Math.sin(V3.yaw);P.fy=-Math.cos(V3.yaw);
 }
+function labelCameraButton(){
+  const next=V3.view==='first'?'3인칭':'1인칭';
+  cameraButton.textContent=next;
+  cameraButton.title=next+'으로 전환 (V)';
+  cameraButton.setAttribute('aria-label',next+'으로 전환');
+}
 function applyCameraView(view,yaw=V3.yaw){
   V3.view=view;
-  cameraButton.textContent=CAMERA_LABELS[view];
+  if(view!=='first')V3.thirdView=view;
+  labelCameraButton();
   setOrbit(yaw);
   syncCameraControls(v3on());
 }
-const headingYaw=(fx,fy)=>(fx||fy)?Math.atan2(-fx,-fy):0;
-function enterIndoorCamera(fx,fy){
-  if(!V3.outdoorCamera){
-    V3.outdoorCamera={view:V3.view,yaw:V3.yaw};
-    applyCameraView('first',headingYaw(fx,fy));
-  }else if(V3.view==='first')setOrbit(headingYaw(fx,fy));
-}
-function restoreOutdoorCamera(){
-  const outside=V3.outdoorCamera;
-  if(!outside)return;
-  V3.outdoorCamera=null;
-  applyCameraView(outside.view,outside.yaw);
-}
-function changeCameraView(){
+function changeCameraView(alternateThird=false){
   if(!v3on()||G.state!=='field')return;
-  applyCameraView(CAMERA_VIEWS[(CAMERA_VIEWS.indexOf(V3.view)+1)%CAMERA_VIEWS.length]);
+  if(alternateThird)applyCameraView(V3.thirdView==='orbit'?'shoulder':'orbit');
+  else applyCameraView(V3.view==='first'?V3.thirdView:'first');
 }
 function syncCameraControls(is3d){
   if(orbitControls.hidden===is3d)orbitControls.hidden=!is3d;
@@ -1871,7 +1863,7 @@ function syncCameraControls(is3d){
   }
   if(!active&&document.pointerLockElement===playCanvas)document.exitPointerLock();
 }
-cameraButton.addEventListener('click',changeCameraView);
+cameraButton.addEventListener('click',()=>changeCameraView());
 function toggleMouseLook(){
   if(document.pointerLockElement===playCanvas){document.exitPointerLock();return}
   if(!eyeView()||G.state!=='field'||!playCanvas.requestPointerLock)return;
@@ -2302,27 +2294,24 @@ function enterHome(silent){
   buildings=[];cars=[];trees=[];exits=[];decals=[];conts=[];Z=[];noises=[];thrown=[];alarms=[];NPCS=[];
   G.area={b,f:0,style:'villa',home:true};P.search=null;ALLY=null;GO=null;
   const d=homeLayout();
-  if(!silent){P.x=(d.x+.5)*T;P.y=(d.y-.5)*T;P.fx=0;P.fy=-1}
-  if(!silent||!V3.outdoorCamera)enterIndoorCamera(P.fx,P.fy);
-  if(!silent){
+  if(!silent){P.x=(d.x+.5)*T;P.y=(d.y-.5)*T;P.fx=0;P.fy=-1
     const got=Object.keys(P.bag);for(const id of got)addTo(G.stash,id,P.bag[id]);P.bag={};
     toast(got.length?'옥탑방 거점 · 가방을 창고 상자에 비웠다':'옥탑방 거점 · 가구를 눌러 쓰자','gold');saveGame()}
   homeCrew();flowD=null;flowT=0;
 }
 // 방에서 거리로(잠잘 때는 조용히 바꿨다가 다시 들어온다)
-function homeOut(silent,keepCamera=false){
+function homeOut(silent){
   if(RAID){const d=doorTile();solid[d.y*MW+d.x]=0;RAID=null}
   const b=G.area.b;tile.set(STREET.tile);solid.set(STREET.solid);sightB.set(STREET.sightB);mk.set(STREET.mk);
   ({buildings,cars,trees,conts,decals,exits,Z}=STREET);STREET=null;noises=[];thrown=[];alarms=[];G.area=null;flowD=null;flowT=0;HOMECREW=[];
-  if(silent){if(!keepCamera)restoreOutdoorCamera();return}
+  if(silent)return;
   P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T;freeSpot(P);P.fx=0;P.fy=1;
-  restoreOutdoorCamera();
   for(const z of Z){if(hyp(z.x-P.x,z.y-P.y)<90){z.x+=(z.x-P.x)>0?90:-90}}
   spawnAlly();if(ALLY)toast(`${SURV[ALLY.id].n}이(가) 함께 나선다`,'green');saveGame();
 }
 function homeSleep(){
   if(!inHome()){sleep();return}
-  const px=P.x,py=P.y;$('#modal').classList.remove('on');homeOut(true,true);sleep();
+  const px=P.x,py=P.y;$('#modal').classList.remove('on');homeOut(true);sleep();
   if(G.state==='over')return;enterHome(true);P.x=px;P.y=py;saveGame();
 }
 function sleepAsk(){
@@ -2967,7 +2956,7 @@ function updateZ(z,dt,night){
 }
 
 /* ───────── 거점 ───────── */
-function pause(){G.state='pause';showScreen(`<div class="win big"><h1>일시정지</h1><p>${G.day}일차 · ${clockText()}</p><div class="keys">이동 WASD·방향키 · 달리기 Shift · 지도 M<br>공격 Space·클릭 · 뒤지기/거점 E<br>폭죽 F·우클릭 · 아이템 1~5<br>실내에서 1인칭 자동 전환 · 시점 V · 좌우 드래그로 회전 · 마우스 고정 X</div><button class="btn pri" onclick="resume()">계속하기</button><button class="btn" onclick="openHelp(false)">게임 방법</button><button class="btn" onclick="toggleLook()">화면: ${LOOK_NAME[VLOOK]} (바꾸기)</button><button class="btn" onclick="setSound(!SND.on);pause()">소리: ${SND.on?'켜짐':'꺼짐'} (바꾸기)</button><button class="btn" onclick="set3D(!V3.want);pause()">화면: ${V3.want?'3D':'2D'} (바꾸기)</button><button class="btn" onclick="saveGame();titleScreen()">저장하고 처음 화면으로</button></div>`)}
+function pause(){G.state='pause';showScreen(`<div class="win big"><h1>일시정지</h1><p>${G.day}일차 · ${clockText()}</p><div class="keys">이동 WASD·방향키 · 달리기 Shift · 지도 M<br>공격 Space·클릭 · 뒤지기/거점 E<br>폭죽 F·우클릭 · 아이템 1~5<br>1·3인칭 전환 V · 좌우 드래그로 회전 · 마우스 고정 X</div><button class="btn pri" onclick="resume()">계속하기</button><button class="btn" onclick="openHelp(false)">게임 방법</button><button class="btn" onclick="toggleLook()">화면: ${LOOK_NAME[VLOOK]} (바꾸기)</button><button class="btn" onclick="setSound(!SND.on);pause()">소리: ${SND.on?'켜짐':'꺼짐'} (바꾸기)</button><button class="btn" onclick="set3D(!V3.want);pause()">화면: ${V3.want?'3D':'2D'} (바꾸기)</button><button class="btn" onclick="saveGame();titleScreen()">저장하고 처음 화면으로</button></div>`)}
 function resume(){G.state='field';closeScreen();last=performance.now()}
 function openBase(){
   G.state='base';P.search=null;ALLY=null;
@@ -3311,7 +3300,7 @@ function saveGame(){
     const d={v:2,at:Date.now(),
       G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
-      zones,floors,camera:V3.outdoorCamera||{view:V3.view,yaw:V3.yaw},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
+      zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
   }catch(e){return false}
 }
@@ -3325,13 +3314,15 @@ function loadGame(){
   Object.assign(P,d.P,{sta:100,tired:false,sneak:false,bag:d.P.bag||{},search:null,eq:Object.assign({head:null,body:null,pack:null,light:'light'},d.P.eq||{}),bat:d.P.bat??70,lightOn:false,lightManual:false});
   if(P.weapon.id==='fist')P.weapon.dur=Infinity;
   const camera=d.camera;
-  if(!DIRECT_FIRST_CAMERA&&CAMERA_VIEWS.includes(camera?.view)&&Number.isFinite(camera.yaw))applyCameraView(camera.view,camera.yaw);
+  if(!DIRECT_FIRST_CAMERA&&CAMERA_VIEWS.includes(camera?.view)&&Number.isFinite(camera.yaw)){
+    V3.thirdView=camera.thirdView==='shoulder'?'shoulder':'orbit';
+    applyCameraView(camera.view,camera.yaw);
+  }
   const zid=d.G.zone||'gangnam';
   if(zid!=="gangnam"){Z=[];stashZone();ZC.gangnam.day=-1;zoneGen(zid);G.zone=zid}
   spawnZone(G.zone);
   if(d.area&&d.area.f===0&&G.zone==='gangnam'){enterHome(true);P.x=d.P.x;P.y=d.P.y}
   else if(d.area){const b=buildings.find(b=>b.x===d.area.bx&&b.y===d.area.by);if(b){enterFloor(b,d.area.f,false);const entry={x:P.x,y:P.y};P.x=d.P.x;P.y=d.P.y;if(hitsSolid(P.x,P.y,P.r))freeSpot(P);if(hitsSolid(P.x,P.y,P.r))Object.assign(P,entry)}}
-  if(G.area&&V3.view==='first')setOrbit(headingYaw(d.P.fx,d.P.fy));
   $('#toasts').innerHTML='';
   toast(`${G.day}일차 ${clockText()} · ${ZONES[G.zone].n} · 이어서 시작`,'gold');
   dropRestore();
@@ -3361,7 +3352,7 @@ const HELP=[
  ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(제작 → 🪑 가구)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.<br><b>⛺ 임시 거점</b>: 논현·신사·한남대교·남산 바깥에서 잠깐 멈춰 서면 「여기에 거점 잡기」 단추가 뜬다(PC는 B, 나무판 2). 구역마다 한 곳. 잠·짐 8종·모닥불 요리가 되지만, 자리가 나쁘면 잘 때마다 무리가 온다. 고를 때 들리는 단서를 잘 듣자. 지하는 안 된다.'],
  ['📈 숙련·습격','하면 할수록 오른다. <b>근접 전투</b>(때리기) · <b>뒤지기</b>(빨라짐) · <b>요리</b>(한 그릇 더) · <b>제작</b>(재료 아낌) · <b>은신</b>(발소리 줄고 기습 강해짐). 거점 상태 탭에 막대로 나온다.<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
  ['🦶 기력·사건','<b>기력</b>(발밑 막대): 달리면 줄고 다 쓰면 숨이 차서 잠깐 못 달린다. <b>🦶 살금살금</b>(C·🦶): 느리지만 조용하고, 뒤에서 치면 크게 들어간다.<br><b>🩸 출혈</b>은 붕대로 멈춘다.<br><b>📦 보급 낙하</b>(정오, 좀비가 몰린다) · <b>📻 의뢰</b>(창고에 물건을 두면 보상) · <b>🧍 떠도는 생존자</b>(거래·위협·보내기)가 가끔 생긴다.'],
- ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·계단·사람을 누르면 가서 쓴다. 2D에서 누른 채 끌면 계속 따라간다. <b>건물</b>은 빛나는 입구(🚪) 앞에 서면 뜨는 <b>「🚪 들어가기」 단추</b>를 눌러야 들어간다<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 3D에서는 화면을 좌우로 끌어 회전 · 지도 옆 시점 버튼으로 1인칭 전환 · 오른쪽 ⚔ 공격 · ✋ 뒤지기 · 🚪 단추로 건물 들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
+ ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·계단·사람을 누르면 가서 쓴다. 2D에서 누른 채 끌면 계속 따라간다. <b>건물</b>은 빛나는 입구(🚪) 앞에 서면 뜨는 <b>「🚪 들어가기」 단추</b>를 눌러야 들어간다<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 3D에서는 화면을 좌우로 끌어 회전 · 지도 옆 버튼으로 1인칭과 3인칭 전환 · 오른쪽 ⚔ 공격 · ✋ 뒤지기 · 🚪 단추로 건물 들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
 ];
 let HELPI=0,HELPBACK=null,HELPSMS=false;
 function openHelp(fromTitle){HELPBACK=fromTitle?'title':G&&G.state;if(G&&G.state==='field')G.state='pause';HELPI=0;renderHelp()}
@@ -3541,7 +3532,7 @@ const TCOL=[['#2f3236','#2c2f33','#33363a'],['#6d6961','#68645c','#726e66'],['#3
    기본으로 켜짐. 주소 ?view=2d 또는 일시정지 「화면: 3D/2D」로 끈다(localStorage seoul-survivor-view2). */
 // 기본은 3D(2026-11-28). 주소 ?view=2d 또는 일시정지에서 끄면 2D. 예전 키(seoul-survivor-view)는 무시하고 새 키로 기억
 const DIRECT_FIRST_CAMERA=new URLSearchParams(location.search).get('camera')==='fps';
-var V3={want:/[?&]view=3d/.test(location.search)||!/[?&]view=2d/.test(location.search)&&(()=>{try{return localStorage.getItem('seoul-survivor-view2')!=='2d'}catch(e){return true}})(),ready:false,loading:false,key:null,sprites:[],tap:null,yaw:0,view:DIRECT_FIRST_CAMERA?'first':'orbit',outdoorCamera:null,characterYScale:1};
+var V3={want:/[?&]view=3d/.test(location.search)||!/[?&]view=2d/.test(location.search)&&(()=>{try{return localStorage.getItem('seoul-survivor-view2')!=='2d'}catch(e){return true}})(),ready:false,loading:false,key:null,sprites:[],tap:null,yaw:0,view:DIRECT_FIRST_CAMERA?'first':'orbit',thirdView:'orbit',characterYScale:1};
 const V3_URL='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
 const v3on=()=>V3.want&&V3.ready&&!!G;
 function load3D(){
@@ -5250,7 +5241,7 @@ function loop(now){
     hudT-=dt;if(G&&hudT<=0){hudT=.1;hud()}
   }catch(e){console.error(e)}
 }
-cameraButton.textContent=CAMERA_LABELS[V3.view];
+labelCameraButton();
 titleScreen();
 load3D();
 requestAnimationFrame(loop);
