@@ -64,4 +64,5 @@
 - 낮·밤 좀비: spawnDay ×.55(낮 거리 적게), fillFloor 낮 ×1.6(최대 9)·밤 ×.4(최대 3), 해 질 때 `duskOut`(층 좀비 비우고 가까운 건물 문에서 무리 등장), 밤 증원 2.4초·상한 (52+11×일). 저장 `seenNon`·`seenSin`(seenBri면 둘 다 채움).
 - `G.state`: `field` → `base`(거점 창) / `map` / `loot` / `inv` / `talk` / `pause` → `over`. 건물 안에 있어도 state는 `field`이고 `G.area`로 구별한다. 잠은 거리의 거점에서만 잔다.
 - 밸런스 손잡이: `FLOOR_LOOT`(건물 안 상자 확률 배율 .5)·`RARE`(배율 안 받는 드문 물건)·`REFILL`(밤에 다시 채워짐 .15)·update의 배고픔 .085/갈증 .11. 근거와 측정값은 `notes/2026-11-27_목표와_밸런스.md`.
+- 인물 크기: `characterScale2D/3D`(거리 .64/.43, 실내·지하 `indoorCharacters()` .8/.46 — 3D 실내 벽 1.6보다 낮게). attack의 `touch`(z.r+P.r+18 안)는 1인칭에서도 시야·정면 판정 없이 맞고 `setOrbit`로 그쪽을 본다.
 - 하루 길이 `DAY=240`초, 밤 시작 `NIGHT=150`초. 날짜 제한 없음, 승리는 남산 송신.

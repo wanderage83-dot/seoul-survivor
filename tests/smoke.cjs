@@ -204,6 +204,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
           r[v]=a&&c&&V3.view===v&&!hitsSolid(P.x,P.y,P.r)}
         applyCameraView('orbit',0);P.x=fx;P.y=fy;return Object.values(r).every(Boolean)?true:JSON.stringify(r)});
       v3.views=v3.views===true;
+      v3.indoor=await p.evaluate(async()=>{const b=buildings.find(b=>b.floors>=1&&!b.home),fx=P.x,fy=P.y;Z=[];P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();await __until(()=>G.area&&G.state==='field');const h=v3CharacterHeight(4,P),zh=(spawnZ(P.x+40,P.y,'walker'),v3CharacterHeight(3,Z[Z.length-1]));Z=[];
+        let ex=null;for(let i=0;i<MW*MH;i++)if(tile[i]===10)ex=i;P.x=(ex%MW+.5)*T;P.y=((ex/MW|0)+.5)*T;interact();await __until(()=>!G.area);P.x=fx;P.y=fy;return h<1.6&&zh<1.6&&h>.9});
+      v3.closeHit=await p.evaluate(()=>{applyCameraView('first',0);let ok=0;for(const a of [0,1.4,2])for(const d of [16,26]){Z=[];P.atkCd=0;P.search=null;P.sta=100;alignCameraFacing();const fa=Math.atan2(P.fy,P.fx);spawnZ(P.x+Math.cos(fa+a)*d,P.y+Math.sin(fa+a)*d,'walker');const z=Z[0];z.hp=999;attack();if(z.hp<999)ok++}Z=[];applyCameraView('orbit',0);return ok===6});
       await p.evaluate(()=>{Z=[];set3D(false)});await p.waitForTimeout(200);v3.off=await p.evaluate(()=>!v3on()&&$('#cv3').style.display==='none');v3.moodOff=await p.evaluate(()=>$('#v3mood').style.display==='none');
       ok(Object.values(v3).every(Boolean),`${vp.w}: 3D 보기 켜고 끄기 ${JSON.stringify(v3)}`);
     }

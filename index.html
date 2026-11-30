@@ -1457,8 +1457,10 @@ const TILE_ART={0:'t_asphalt',1:'t_sidewalk',2:'t_grass',3:'t_alley',4:'t_asphal
 const TALL_H=50,TALL_FRAME_H=52;
 // 실외 인물은 차와 상가의 게임 내 크기에 맞춘다.
 const streetCharacters=()=>G&&!G.area&&isStreet();
-const characterScale2D=()=>streetCharacters()?.64:1;
-const characterScale3D=()=>streetCharacters()?.43:1;
+// 인물 크기: 거리는 차·상가에 맞춰, 실내·지하는 벽(높이 1.6)보다 작게
+const indoorCharacters=()=>G&&(G.area||G.zone==='subway');
+const characterScale2D=()=>streetCharacters()?.64:indoorCharacters()?.8:1;
+const characterScale3D=()=>streetCharacters()?.43:indoorCharacters()?.46:1;
 const characterMark2D=h=>h-TALL_H*(1-characterScale2D());
 function facingRow(fx,fy,yaw=0){
   if(yaw){
@@ -3109,8 +3111,10 @@ function attack(){
   let hit=0;
   for(const z of Z){
     const dx=z.x-P.x,dy=z.y-P.y,d=hyp(dx,dy);
-    if(d>w.reach+z.r||first&&!los(P.x,P.y,z.x,z.y))continue;
-    if(Math.abs(angdiff(fa,Math.atan2(dy,dx)))>1.1&&(first||d>z.r+P.r+4))continue;
+    const touch=d<=z.r+P.r+18;// 몸에 붙은 적: 1인칭에서도 시야 판정·정면 각도 없이 맞는다(바짝 붙으면 화면 밖으로 빠지기 때문)
+    if(d>w.reach+z.r||first&&!touch&&!los(P.x,P.y,z.x,z.y))continue;
+    if(Math.abs(angdiff(fa,Math.atan2(dy,dx)))>(first&&touch?2.2:1.1)&&(first?!touch:d>z.r+P.r+4))continue;
+    if(first&&touch&&!hit&&Math.abs(angdiff(fa,Math.atan2(dy,dx)))>1.1)setOrbit(Math.atan2(-dx,-dy));// 옆·뒤에 붙은 적을 치면 그쪽으로 고개를 돌린다
     let dmg=w.dmg*(.85+R()*.3)*(1+.06*skLv('melee'));const sneak=z.state!=='chase';if(sneak){dmg*=1.6+.15*skLv('sneak')+(P.sneak?.9:0);skGain('sneak',P.sneak?3:2)}skGain('melee',1);
     z.hp-=dmg;z.hitT=.15;hit++;if(z.hp>0&&R()<.5)sfx('zhurt',{x:z.x,y:z.y});
     const l=d||1;move(z,dx/l*16,dy/l*16);
