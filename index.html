@@ -122,6 +122,8 @@ body.touch #btns{display:grid;position:fixed;right:14px;bottom:calc(18px + env(s
 .ctabs{display:flex;gap:4px;margin-bottom:6px}.ctabs button{flex:1;padding:5px 0;white-space:nowrap;min-width:0;overflow:hidden;border-radius:7px;border:1px solid var(--line);background:#1a1b20;color:var(--dim);font-size:12px}.ctabs button.on{background:#3a2d12;color:#ffd98a;border-color:#7a5a1c}
 .craft .chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px}.chip{font-size:10px;padding:0 4px;border-radius:5px;background:#24252b;color:#cfd2d8;white-space:nowrap}.chip.lack{color:#ff8a7a;background:#3a1c1c}.chip.tool{background:#2b2414;color:#ffd27a}
 .craft{gap:3px!important}@media (max-width:480px){.craft .it{padding:1px 6px}.craft .it button{padding:3px 7px}.craft .nm{line-height:1.28}}@media (min-width:640px){.list.craft{display:grid!important;grid-template-columns:1fr 1fr}.list.craft .unk{grid-column:1/-1}}.craft .it{padding:3px 8px}.craft .nm{font-size:13px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.craft .nm .d{font-size:10.5px;color:var(--dim)}.craft .chips{flex-wrap:nowrap!important;overflow:hidden}.craft .it button{padding:4px 8px;font-size:12px}
+.forge-progress{margin:6px 0 10px}.forge-progress ol{list-style:none;display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;padding:0}.forge-progress li{font-size:11px;border:1px solid #3b3c48;border-radius:4px;padding:2px 6px;color:var(--dim)}.forge-progress li.done{color:#b8d5b1;border-color:#576b59}.forge-progress li[aria-current]{color:#f0c792;border-color:#896d50}.forge-progress p{margin:5px 0;font-size:12px;color:var(--dim)}
+.craft .craft-stage{grid-column:1/-1;margin:8px 0 0;color:#e8c9a5;font-size:12px}.craft .craft-stage.locked{color:var(--dim)}.craft .craft-stage+.it{margin-top:0}.craft .it .nm{white-space:normal;overflow:visible;min-width:0}.craft .chips{flex-wrap:wrap!important;overflow:visible}.craft .it button{flex-shrink:0}.craft .locked .d{color:var(--dim)}
 .craft .unk .nm{color:#6d6f78}.craft img.px{display:inline-block!important;vertical-align:-3px}
 .goalbox{border:1px solid rgba(230,185,76,.5);background:rgba(230,185,76,.08);border-radius:10px;padding:10px;margin:10px 0;display:flex;flex-direction:column;gap:3px}
 .goalbox small{color:var(--accent);font-size:11px}.goalbox b{font-size:15px}.goalbox span{font-size:12px;color:var(--dim)}
@@ -267,6 +269,9 @@ const ITEMS={
   dog:{n:'들개',ic:'🐕',raw:1}, dogmeat:{n:'개고기',food:12,inf:10,ic:'🥩',rot:1,raw:1}, suyuk:{n:'개고기 수육',food:50,hp:15,ic:'🍖',rot:2,dish:1,dogd:1}, bosin:{n:'보신탕',food:60,water:20,hp:25,ic:'🍲',rot:1,dish:1,dogd:1},
   jerky:{n:'육포',food:16,ic:'🥓',rot:6}, ssuk:{n:'쑥',ic:'🌿',mat:1}, ssukddeok:{n:'쑥떡',food:22,ic:'🍡',rot:3,dish:1}, ssukoint:{n:'쑥 연고',hp:15,inf:-5,ic:'🌱'},
   spear:{n:'각목창',ic:'🗡',wpn:1}, molotov:{n:'화염병',ic:'🧪',thr:1}, bomb:{n:'부탄가스 폭탄',ic:'💣',thr:1},
+  fitting:{n:'보강 부품',ic:'🧩',mat:1}, toolroll:{n:'휴대 공구',ic:'🧰',tool:1},
+  bow:{n:'활',ic:'🏹',wpn:1}, pistol:{n:'권총',ic:'🔫',wpn:1}, shotgun:{n:'산탄총',ic:'🔫',wpn:1},
+  arrow:{n:'화살',ic:'➶',ammo:1}, cartridge:{n:'권총탄',ic:'▰',ammo:1}, shell:{n:'산탄',ic:'▮',ammo:1},
   pipe:{n:'쇠파이프',ic:'🔧',wpn:1}, bat:{n:'야구방망이',ic:'🏏',wpn:1}, nailbat:{n:'못방망이',ic:'🏏',wpn:1}, shovel:{n:'삽',ic:'⛏',wpn:1}, axe:{n:'소방도끼',ic:'🪓',wpn:1}
 };
 const WEAP={
@@ -276,15 +281,18 @@ const WEAP={
   bat:{n:'야구방망이',dmg:12,dur:30,cd:.4,reach:52,col:'#c9a36a'},
   nailbat:{n:'못방망이',dmg:17,dur:24,cd:.5,reach:52,col:'#a8875a'},
   shovel:{n:'삽',dmg:18,dur:45,cd:.6,reach:60,col:'#8f9a8a'},
-  axe:{n:'소방도끼',dmg:26,dur:50,cd:.65,reach:56,col:'#d0483d'}
+  axe:{n:'소방도끼',dmg:26,dur:50,cd:.65,reach:56,col:'#d0483d'},
+  bow:{n:'활',dmg:25,dur:36,cd:.85,reach:280,col:'#b6a38a',ammo:'arrow',noise:45},
+  pistol:{n:'권총',dmg:34,dur:44,cd:.42,reach:245,col:'#e8c186',ammo:'cartridge',noise:320},
+  shotgun:{n:'산탄총',dmg:13,dur:35,cd:1.05,reach:155,col:'#f1a56d',ammo:'shell',noise:430,pellets:[-.21,-.1,0,.1,.21]}
 };
 const LOOT={
   bin:{n:'쓰레기통',t:[['cloth',.45],['scrap',.3],['wood',.25],['tape',.15],['can',.1]]},
   parcel:{n:'택배 상자',t:[['cloth',.4],['can',.3],['parts',.25],['fire',.15],['tape',.15]]},
-  trunk:{n:'차 트렁크',t:[['scrap',.5],['parts',.35],['water',.3],['tape',.2],['bat',.08]]},
+  trunk:{n:'차 트렁크',t:[['scrap',.5],['parts',.47],['water',.3],['tape',.2],['bat',.08]]},
   mart:{n:'편의점 선반',t:[['can',.6],['ramen',.5],['water',.7],['water',.3],['bandage',.12]]},
   pharm:{n:'약국 선반',t:[['bandage',.6],['anti',.35],['water',.2],['bandage',.2]]},
-  hard:{n:'공구 진열대',t:[['scrap',.5],['tape',.5],['parts',.4],['wood',.4],['pipe',.15],['shovel',.1],['axe',.05]]},
+  hard:{n:'공구 진열대',t:[['scrap',.5],['tape',.5],['parts',.4],['wood',.64],['wood',.38],['scrap',.30],['pipe',.15],['shovel',.1],['axe',.05]]},
   bus:{n:'버스 안',t:[['water',.4],['cloth',.4],['parts',.3],['can',.15],['bat',.05]]},
   cafe:{n:'카페 주방',t:[['water',.6],['water',.3],['ramen',.25],['cloth',.2]]},
   fast:{n:'주방',t:[['can',.3],['ramen',.5],['water',.4],['scrap',.2]]},
@@ -299,7 +307,7 @@ const LOOT={
   book:{n:'서가',t:[['cloth',.2],['tape',.4],['wood',.3],['parts',.1],['water',.2]]},
   cinema:{n:'매점',t:[['ramen',.5],['water',.5],['cloth',.3],['can',.1]]},
   apparel:{n:'옷 진열대',t:[['cloth',.8],['cloth',.5],['tape',.1]]},
-  mil:{n:'군 보급 상자',t:[['can',.4],['water',.4],['bandage',.4],['anti',.2],['tape',.35],['parts',.35],['pipe',.1],['axe',.08]]},
+  mil:{n:'군 보급 상자',t:[['can',.4],['water',.4],['bandage',.4],['anti',.2],['tape',.35],['parts',.62],['scrap',.55],['scrap',.35],['pipe',.1],['axe',.08]]},
   train:{n:'열차 칸',t:[['water',.4],['cloth',.4],['parts',.35],['bandage',.15],['can',.15],['tape',.15]]}
 };
 const ZT={
@@ -312,6 +320,17 @@ const DIFFS={easy:{n:'쉬움',d:'물건이 많고 좀비가 적고 느리고 약
   normal:{n:'보통',d:'처음 만든 그대로의 균형.',loot:1,zn:1,zs:1,zd:1,hun:1},
   hard:{n:'어려움',d:'물건이 적고 좀비가 많고 빠르고 세다. 배고픔·갈증이 빨리 준다.',loot:.75,zn:1.3,zs:1.1,zd:1.25,hun:1.2}};
 const DF=()=>DIFFS[(G&&G.diff)||'normal']||DIFFS.normal;
+const CRAFT_STAGES=[
+  {zone:'gangnam',name:'강남',hint:'공구점 진열대와 차량 트렁크에서 나무판·고철·부품을 모은다.'},
+  {zone:'subway',flag:'seenSub',name:'지하철',hint:'휴대 공구를 챙기면 이후 임시 거점에서 장비를 제작할 수 있다.'},
+  {zone:'nonhyeon',flag:'seenNon',name:'논현',hint:'가구점에서 활과 화살에 쓸 나무판을 찾는다.'},
+  {zone:'sinsa',flag:'seenSin',name:'신사',hint:'상가 창고와 차량에서 권총 제작에 쓸 부품을 모은다.'},
+  {zone:'bridge',flag:'seenBri',name:'한남대교',hint:'검문소 보급 상자와 버려진 차량을 뒤져 산탄총을 마련한다.'},
+  {zone:'namsan',flag:'seenNam',name:'남산',hint:'송신소 방어에 대비해 탄약을 묶음으로 비축한다.'}
+];
+function craftStage(){
+  return CRAFT_STAGES.reduce((level,s,i)=>G.zone===s.zone||(s.flag&&G[s.flag])?i:level,0);
+}
 const RECIPES=[
   {c:'prep',n:'쥐 손질',need:{rat:1},out:{ratmeat:1},knife:1,hand:1,key:'rat',d:'식칼로 손질 · 날로 먹으면 감염'},
   {c:'prep',n:'비둘기 손질',need:{pigeon:1},out:{birdmeat:1},knife:1,hand:1,key:'pigeon',d:'식칼로 손질'},
@@ -336,14 +355,28 @@ const RECIPES=[
   {c:'def',n:'쥐덫',need:{scrap:1,string:1},out:{rattrap:1},hand:1,key:'string',d:'골목·지하에 놓으면 1분쯤 뒤 쥐가 걸린다'},
   {c:'med',n:'소독 붕대',need:{bandage:1,soju:1},out:{cleanband:1},hand:1,key:'soju',d:'체력 +30 · 감염 −10'},
   {c:'tool',n:'폭죽 ×2',need:{parts:1,cloth:1,tape:1},out:{fire:2},d:'던져서 좀비를 끌어낸다'},
-  {c:'tool',n:'못방망이',need:{wood:2,scrap:1},out:{nailbat:1},d:'공격 17 · 내구 24'},
   {c:'tool',n:'쇠파이프',need:{scrap:2,tape:1},out:{pipe:1},d:'공격 14 · 내구 40'},
   {c:'tool',n:'각목창',need:{wood:1,knife:1,tape:1},out:{spear:1},key:'knife',d:'공격 15 · 내구 30 · 멀리서 찌른다(사거리 72)'},
   {c:'tool',n:'화염병',need:{soju:1,cloth:1},out:{molotov:1},hand:1,key:'soju',d:'던지면 4초 불길 · 좀비 무리를 태운다 · 큰 소리'},
   {c:'tool',n:'부탄가스 폭탄',need:{butane:2,tape:1,nail:2},out:{bomb:1},hand:1,key:'butane',d:'1.5초 뒤 폭발 · 넓게 큰 피해 · 가까우면 나도 다친다'},
+  {c:'arms',stage:0,n:'못방망이',need:{wood:2,scrap:1},out:{nailbat:1},d:'시작 무기가 닳기 전에 마련할 근접 무기'},
+  {c:'arms',stage:0,n:'보강 부품',need:{scrap:2,parts:1},out:{fitting:1},camp:1,d:'활과 총기를 만드는 데 쓰는 공용 부품'},
+  {c:'arms',stage:1,n:'휴대 공구',need:{wood:1,scrap:2,tape:1},out:{toolroll:1},hand:1,d:'가방에 넣고 임시 거점에서 작업대를 펼친다'},
+  {c:'med',stage:1,n:'현장 붕대 ×2',need:{cloth:3,tape:1},out:{bandage:2},hand:1,d:'탐색 중에 감을 붕대를 미리 챙긴다'},
+  {c:'def',stage:2,n:'두꺼운 패딩',need:{cloth:5,zip:2},out:{padding:1},camp:1,d:'받는 피해와 물릴 위험을 줄인다'},
+  {c:'arms',stage:2,n:'활',need:{wood:3,tape:1,fitting:1},out:{bow:1},camp:1,d:'소리가 작고 사거리가 길다'},
+  {c:'arms',stage:2,n:'화살 ×5',need:{wood:1,scrap:1},out:{arrow:5},hand:1,d:'활 발사 1회에 화살 1개'},
+  {c:'med',stage:3,n:'소독 붕대 묶음 ×3',need:{bandage:3,soju:1},out:{cleanband:3},hand:1,d:'체력 회복과 감염 완화를 함께'},
+  {c:'arms',stage:3,n:'권총',need:{fitting:2,parts:2,tape:1},out:{pistol:1},camp:1,d:'빠른 단발 · 총성이 주변에 퍼진다'},
+  {c:'arms',stage:3,n:'권총탄 ×6',need:{scrap:1,parts:1},out:{cartridge:6},camp:1,d:'권총 발사 1회에 권총탄 1개'},
+  {c:'def',stage:4,n:'방검 조끼',need:{fitting:1,cloth:4,tape:2},out:{vest:1},camp:1,d:'무겁지만 받는 피해를 크게 줄인다'},
+  {c:'arms',stage:4,n:'산탄총',need:{fitting:2,parts:3,wood:2},out:{shotgun:1},camp:1,d:'가까이서 강하고 옆으로 퍼진다 · 큰 총성'},
+  {c:'arms',stage:4,n:'산탄 ×3',need:{scrap:2,parts:1},out:{shell:3},camp:1,d:'산탄총 발사 1회에 산탄 1개'},
+  {c:'arms',stage:5,n:'권총탄 비축 ×15',need:{scrap:2,parts:2},out:{cartridge:15},camp:1,d:'기본 제작보다 같은 재료로 탄약을 더 얻는다'},
+  {c:'arms',stage:5,n:'산탄 비축 ×8',need:{scrap:3,parts:2},out:{shell:8},camp:1,d:'송신소 방어를 위한 산탄 비축'},
   {c:'tool',n:'무기 수리',need:{tape:1,scrap:1},act:'repair',d:'든 무기 내구 +15'}
 ];
-const RCAT=[['prep','🔪 손질'],['food','🍳 요리'],['med','🩹 의료'],['tool','🔨 도구'],['def','🛡 방어']];
+const RCAT=[['prep','🔪 손질'],['food','🍳 요리'],['med','🩹 의료'],['arms','무기·탄약'],['tool','🔨 도구'],['def','🛡 방어']];
 const FACS={
   rain:{n:'빗물 받이',max:2,need:{scrap:3,cloth:2},d:'매일 아침 생수 +1 (레벨당)'},
   garden:{n:'옥상 텃밭',max:2,need:{wood:3,cloth:1,water:1},d:'매일 아침 채소 +1 (레벨당)'},
@@ -1214,6 +1247,7 @@ function nearLink(){if(G.area)return null;let b=null,bd=34;for(const l of links)
 function travel(l){
   if(l.to==='final'){finalAsk(l);return}
   if(G.final){G.final=null;toast('송신이 끊겼다','red')}
+  const oldCraftStage=craftStage();
   P.search=null;trapsLeave();stashZone();
   const id=l.to,c=ZC[id];
   if(c){restoreZone(c);if(isStreet(id))useMap(id)}else zoneGen(id);
@@ -1228,6 +1262,11 @@ function travel(l){
   if(id==='sinsa'&&!G.seenSin){G.seenSin=1;sms('safe','강남구청','신사동 가로수길 통행 가능. 성형외과·피부과 밀집 지역에 의약품이 남아 있을 수 있습니다. 북쪽 끝은 한남대교 남단입니다.')}
   if(id==='bridge'&&!G.seenBri){G.seenBri=1;sms('urgent','서울시','한남대교 중앙 구간 붕괴. 통행 시 오른쪽 난간 점검로를 이용하십시오.')}
   if(id==='namsan'&&!G.seenNam){G.seenNam=1;sms('safe','국방부','남산 송신소 비상 송신 장비 가동 가능. 생존자는 정상으로 집결하십시오.')}
+  const newCraftStage=craftStage();
+  if(newCraftStage>oldCraftStage){
+    const unlocked=RECIPES.filter(r=>r.stage>oldCraftStage&&r.stage<=newCraftStage);
+    toast(`새 제작법 ${unlocked.length}개 · 제작 메뉴에서 확인`,'green');
+  }
   saveGame();
 }
 /* 마지막: 남산 송신소 */
@@ -1329,17 +1368,27 @@ const ATTACK_MOTION={
   sweep:{duration:.28,frames:[[-2,-3,-9,29,-5,-17,10],[0,5,-12,29,7,-22,4],[3,13,-4,27,23,-9,1],[2,8,9,26,14,19,-2],[0,3,6,23,4,16,-6]]},
   thrust:{duration:.29,frames:[[-2,-3,-3,27,23,-2,3],[1,7,-3,26,25,-1,3],[4,16,-3,26,28,0,3],[3,13,-3,26,26,0,3],[0,3,-3,24,23,-2,3]]},
   scoop:{duration:.33,frames:[[-2,2,-7,12,10,-12,-6],[-1,8,-6,14,18,-4,-7],[2,13,-3,21,19,0,5],[1,9,4,33,10,7,18],[0,4,6,24,9,7,-6]]},
-  chop:{duration:.34,frames:[[-2,-4,-8,39,-8,-3,18],[-1,0,-6,43,1,-2,16],[4,12,-5,30,18,-2,-6],[3,14,-1,19,16,1,-12],[0,4,-3,23,11,4,3]]}
+  chop:{duration:.34,frames:[[-2,-4,-8,39,-8,-3,18],[-1,0,-6,43,1,-2,16],[4,12,-5,30,18,-2,-6],[3,14,-1,19,16,1,-12],[0,4,-3,23,11,4,3]]},
+  draw:{duration:.48,frames:[[-1,15,-4,30,10,0,3],[-2,16,-4,32,12,0,3],[0,17,-4,32,12,0,2],[1,15,-4,29,10,0,1],[0,8,-4,25,8,2,0]]},
+  fire:{duration:.24,frames:[[-3,10,-4,34,13,0,6],[-2,11,-4,32,15,0,4],[0,14,-4,29,16,0,0],[0,12,-4,28,16,0,0],[0,7,-4,25,13,1,0]]},
+  blast:{duration:.42,frames:[[-4,9,-5,33,24,0,8],[-3,10,-5,32,26,0,6],[0,14,-4,29,27,0,0],[0,10,-5,25,23,0,-4],[0,7,-5,24,21,0,-3]]}
 };
-const ATTACK_KIND={fist:'fist',pipe:'sweep',bat:'sweep',nailbat:'sweep',spear:'thrust',shovel:'scoop',axe:'chop'};
+const ATTACK_KIND={fist:'fist',pipe:'sweep',bat:'sweep',nailbat:'sweep',spear:'thrust',shovel:'scoop',axe:'chop',bow:'draw',pistol:'fire',shotgun:'blast'};
 const ATTACK_W=112,ATTACK_H=80,ATTACK_FRAMES=5;
 // 방향별 기본 스프라이트에서 기존 손과 파이프가 겹치는 부분.
 const ATTACK_ERASE=[
   [[3,29,8,8],[2,36,7,8]], [[4,33,10,7]], [[19,32,10,8]], [[22,29,9,12]]
 ];
 const ATTACK_CACHE=new Map();
-function playerAttackFrame(o,yaw=0){
-  if(!o.attackVisual||o.swing<=0||!ART.player)return null;
+function playerAttackFrame(o,yaw=0,frame=walkFrame(o,false,yaw)){
+  if(!ART.player)return null;
+  if(!o.attackVisual||o.swing<=0){
+    const id=o.weapon.id;
+    if(!WEAP[id].ammo)return null;
+    const key=id+':carry:'+frame;
+    if(!ATTACK_CACHE.has(key))ATTACK_CACHE.set(key,paintAttackFrame(id,frame/3|0,ATTACK_MOTION[ATTACK_KIND[id]].frames[4],-1,frame%3));
+    return ATTACK_CACHE.get(key);
+  }
   const {id,fx,fy}=o.attackVisual;
   const row=yaw&&fx!==undefined?facingRow(fx,fy,yaw):o.attackVisual.row;
   const motion=ATTACK_MOTION[ATTACK_KIND[id]];
@@ -1356,6 +1405,24 @@ function attackStroke(c,a,b,width,color){
 function paintAttackWeapon(c,id,hand,tip){
   const at=t=>[lerp(hand[0],tip[0],t),lerp(hand[1],tip[1],t)];
   const outline='#1d1928',metal='#c6c3c8',wood='#ab795d';
+  if(WEAP[id].ammo){
+    const dx=tip[0]-hand[0],dy=tip[1]-hand[1],l=hyp(dx,dy)||1;
+    const side=(p,n)=>[p[0]-dy*n/l,p[1]+dx*n/l];
+    if(id==='bow'){
+      const center=at(.84),a=side(at(.37),9),b=side(at(.37),-9);
+      attackStroke(c,a,b,1,'#bcb4b5');
+      attackStroke(c,a,center,4,outline);attackStroke(c,center,b,4,outline);
+      attackStroke(c,a,center,2,wood);attackStroke(c,center,b,2,wood);
+      attackStroke(c,hand,center,2,'#d0bd9b');
+    }else{
+      const receiver=side(at(.28),-3),end=side(tip,-3);
+      attackStroke(c,receiver,end,id==='shotgun'?6:5,outline);
+      attackStroke(c,receiver,end,2,'#92929e');
+      attackStroke(c,hand,receiver,4,outline);
+      if(id==='shotgun'){attackStroke(c,hand,at(.67),5,outline);attackStroke(c,hand,at(.67),3,wood)}
+    }
+    return;
+  }
   attackStroke(c,hand,tip,4,outline);
   attackStroke(c,hand,tip,2,id==='pipe'?metal:wood);
   if(id==='spear'){attackStroke(c,at(.79),at(.96),5,outline);attackStroke(c,at(.83),tip,2,'#d7d4d4');return}
@@ -1381,10 +1448,10 @@ function paintAttackWeapon(c,id,hand,tip){
     }
   }else attackStroke(c,at(.87),tip,2,'#ebe1cf');
 }
-function paintAttackFrame(id,row,f,phase){
+function paintAttackFrame(id,row,f,phase,col=1){
   const im=ART.player,fw=im.width/3,fh=im.height/4;
   const body=document.createElement('canvas');body.width=fw;body.height=fh;
-  const b=body.getContext('2d');b.drawImage(im,fw,row*fh,fw,fh,0,0,fw,fh);
+  const b=body.getContext('2d');b.drawImage(im,col*fw,row*fh,fw,fh,0,0,fw,fh);
   for(const cut of ATTACK_ERASE[row])b.clearRect(...cut);
   const canvas=document.createElement('canvas');canvas.width=ATTACK_W;canvas.height=ATTACK_H;
   const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
@@ -1402,7 +1469,7 @@ function paintAttackFrame(id,row,f,phase){
     attackStroke(c,from,elbow,4,sleeve);attackStroke(c,elbow,to,3,'#56485d');
     attackStroke(c,to,to,5,'#332839');attackStroke(c,[to[0],to[1]-1],to,3,'#ddad91');
   };
-  if(phase===2||phase===3){
+  if(!WEAP[id].ammo&&(phase===2||phase===3)){
     const trail=ATTACK_KIND[id]==='chop'||ATTACK_KIND[id]==='scoop'?[tip[0]-fx*4-4,tip[1]+(id==='axe'?-9:8)]:point(forward+bladeF-5,side+bladeS-5,lift+bladeZ);
     c.globalAlpha=phase===2?.40:.22;
     attackStroke(c,trail,tip,2,'#dfd3cf');c.globalAlpha=1;
@@ -1410,7 +1477,7 @@ function paintAttackFrame(id,row,f,phase){
   c.drawImage(body,0,33,fw,fh-33,ox,foot+33,fw,fh-33);
   c.drawImage(body,0,0,fw,33,ox+shift,foot+rise,fw,33);
   if(id!=='fist')paintAttackWeapon(c,id,hand,tip);
-  if(id==='spear'||id==='shovel')arm([center+shift-[-7,-1,2,7][row],shoulder[1]+1],point(forward-7,side+3,lift-1),'#51465a');
+  if(id==='spear'||id==='shovel'||id==='shotgun'||id==='bow')arm([center+shift-[-7,-1,2,7][row],shoulder[1]+1],point(forward-7,side+3,lift-1),'#51465a');
   arm(shoulder,hand,'#756379');
   return canvas;
 }
@@ -1423,7 +1490,7 @@ Object.assign(ITEMS,{
   helmet:{n:'오토바이 헬멧',ic:'⛑'}, padding:{n:'두꺼운 패딩',ic:'🧥'}, vest:{n:'방검 조끼',ic:'🦺'},
   backpack:{n:'등산 배낭',ic:'🎒'}, light:{n:'손전등',ic:'🔦'}, battery:{n:'건전지',ic:'🔋'}
 });
-const WT={cable:.3,spear:1.4,molotov:.5,bomb:.8,zip:.05,nail:.1,string:.1,bottle:.3,cardoor:6,fence:2,sandbag:4,jang:.5,plankbar:1,tripwire:.3,glass:.5,rattrap:.4,rod:.6,fish:.4,maeuntang:.7,dog:6,dogmeat:.4,suyuk:.6,bosin:.8,jerky:.1,ssuk:.05,ssukddeok:.2,ssukoint:.1,rat:.3,pigeon:.4,ratmeat:.2,birdmeat:.2,knife:.3,burner:1.2,butane:.3,rice:1,kimchi:.4,spam:.3,soju:.4,skewer:.3,ratramen:.6,baeksuk:.6,budae:.7,kjj:.6,jumeok:.2,cleanband:.05,rotten:.3,can:.4,ramen:.2,veg:.3,water:.5,bandage:.05,anti:.05,fire:.2,scrap:1,cloth:.2,wood:.8,tape:.1,parts:.3,pipe:1.5,bat:1,nailbat:1.3,shovel:2,axe:2.5,helmet:1.2,padding:.9,vest:3,backpack:.8,light:.3,battery:.1};
+const WT={bow:1.2,pistol:1,shotgun:3.2,arrow:.04,cartridge:.025,shell:.05,fitting:.35,toolroll:.8,cable:.3,spear:1.4,molotov:.5,bomb:.8,zip:.05,nail:.1,string:.1,bottle:.3,cardoor:6,fence:2,sandbag:4,jang:.5,plankbar:1,tripwire:.3,glass:.5,rattrap:.4,rod:.6,fish:.4,maeuntang:.7,dog:6,dogmeat:.4,suyuk:.6,bosin:.8,jerky:.1,ssuk:.05,ssukddeok:.2,ssukoint:.1,rat:.3,pigeon:.4,ratmeat:.2,birdmeat:.2,knife:.3,burner:1.2,butane:.3,rice:1,kimchi:.4,spam:.3,soju:.4,skewer:.3,ratramen:.6,baeksuk:.6,budae:.7,kjj:.6,jumeok:.2,cleanband:.05,rotten:.3,can:.4,ramen:.2,veg:.3,water:.5,bandage:.05,anti:.05,fire:.2,scrap:1,cloth:.2,wood:.8,tape:.1,parts:.3,pipe:1.5,bat:1,nailbat:1.3,shovel:2,axe:2.5,helmet:1.2,padding:.9,vest:3,backpack:.8,light:.3,battery:.1};
 const GEAR={helmet:{slot:'head',def:.12,bite:0},padding:{slot:'body',def:.08,bite:.3},vest:{slot:'body',def:.25,bite:.15},backpack:{slot:'pack',cap:10},light:{slot:'light'}};
 const SLOTS=[['weapon','무기'],['head','머리'],['body','몸'],['pack','가방'],['light','손전등']];
 LOOT.trunk.t.push(['helmet',.06],['light',.08],['battery',.15]);
@@ -1445,21 +1512,22 @@ const kg=v=>(Math.round(v*10)/10).toFixed(1);
 /* 가방 칸: 가방은 W×H 칸 격자(기본 6×4, 배낭 8×5, 박도윤 동행 +1줄). 물건마다 크기(SZ)와 한 칸 묶음 수(STK).
    P.bag(종류별 개수)이 원본이고 P.lay(칸 배치)는 relayout이 맞춘다: 있던 자리는 그대로, 새로 생긴 묶음은 빈자리에(못 들어가면 회전).
    sortInv('type'|'size'): 정렬(종류별) / 정리(큰 것부터 빈틈없이). 못 들어간 묶음은 x=-1(넘침). */
-const SZ={cable:[1,1],spear:[1,4],molotov:[1,2],bomb:[1,1],zip:[1,1],nail:[1,1],string:[1,1],bottle:[1,1],cardoor:[2,3],fence:[1,3],sandbag:[2,1],jang:[1,1],plankbar:[1,2],tripwire:[1,1],glass:[1,1],rattrap:[1,1],rod:[1,3],fish:[1,1],maeuntang:[1,1],dog:[2,2],dogmeat:[1,1],suyuk:[1,1],bosin:[1,1],jerky:[1,1],ssuk:[1,1],ssukddeok:[1,1],ssukoint:[1,1],rat:[1,1],pigeon:[1,1],ratmeat:[1,1],birdmeat:[1,1],knife:[1,2],burner:[2,1],butane:[1,1],rice:[1,2],kimchi:[1,1],spam:[1,1],soju:[1,2],skewer:[1,1],ratramen:[1,1],baeksuk:[1,1],budae:[1,1],kjj:[1,1],jumeok:[1,1],cleanband:[1,1],rotten:[1,1],can:[1,1],ramen:[1,1],veg:[1,1],water:[1,2],bandage:[1,1],anti:[1,1],fire:[1,1],scrap:[2,1],cloth:[1,1],wood:[1,3],tape:[1,1],parts:[1,1],pipe:[1,3],bat:[1,3],nailbat:[1,3],shovel:[1,4],axe:[2,3],helmet:[2,2],padding:[2,2],vest:[2,3],backpack:[2,2],light:[1,2],battery:[1,1]};
-const STK={cable:2,molotov:2,bomb:1,zip:5,nail:6,string:4,bottle:3,fence:2,sandbag:1,jang:3,plankbar:2,tripwire:3,glass:2,rattrap:2,fish:3,maeuntang:2,dogmeat:4,suyuk:2,bosin:2,jerky:5,ssuk:5,ssukddeok:4,ssukoint:4,rat:3,pigeon:2,ratmeat:4,birdmeat:4,butane:2,rice:2,kimchi:3,spam:4,soju:2,skewer:4,ratramen:2,baeksuk:2,budae:2,kjj:2,jumeok:4,cleanband:5,rotten:4,can:4,ramen:4,veg:4,water:2,bandage:5,anti:5,fire:3,scrap:3,cloth:5,wood:2,tape:5,parts:5,battery:6};
+const SZ={bow:[1,3],pistol:[1,2],shotgun:[1,4],toolroll:[2,1],cable:[1,1],spear:[1,4],molotov:[1,2],bomb:[1,1],zip:[1,1],nail:[1,1],string:[1,1],bottle:[1,1],cardoor:[2,3],fence:[1,3],sandbag:[2,1],jang:[1,1],plankbar:[1,2],tripwire:[1,1],glass:[1,1],rattrap:[1,1],rod:[1,3],fish:[1,1],maeuntang:[1,1],dog:[2,2],dogmeat:[1,1],suyuk:[1,1],bosin:[1,1],jerky:[1,1],ssuk:[1,1],ssukddeok:[1,1],ssukoint:[1,1],rat:[1,1],pigeon:[1,1],ratmeat:[1,1],birdmeat:[1,1],knife:[1,2],burner:[2,1],butane:[1,1],rice:[1,2],kimchi:[1,1],spam:[1,1],soju:[1,2],skewer:[1,1],ratramen:[1,1],baeksuk:[1,1],budae:[1,1],kjj:[1,1],jumeok:[1,1],cleanband:[1,1],rotten:[1,1],can:[1,1],ramen:[1,1],veg:[1,1],water:[1,2],bandage:[1,1],anti:[1,1],fire:[1,1],scrap:[2,1],cloth:[1,1],wood:[1,3],tape:[1,1],parts:[1,1],pipe:[1,3],bat:[1,3],nailbat:[1,3],shovel:[1,4],axe:[2,3],helmet:[2,2],padding:[2,2],vest:[2,3],backpack:[2,2],light:[1,2],battery:[1,1]};
+const STK={arrow:15,cartridge:24,shell:12,fitting:4,cable:2,molotov:2,bomb:1,zip:5,nail:6,string:4,bottle:3,fence:2,sandbag:1,jang:3,plankbar:2,tripwire:3,glass:2,rattrap:2,fish:3,maeuntang:2,dogmeat:4,suyuk:2,bosin:2,jerky:5,ssuk:5,ssukddeok:4,ssukoint:4,rat:3,pigeon:2,ratmeat:4,birdmeat:4,butane:2,rice:2,kimchi:3,spam:4,soju:2,skewer:4,ratramen:2,baeksuk:2,budae:2,kjj:2,jumeok:4,cleanband:5,rotten:4,can:4,ramen:4,veg:4,water:2,bandage:5,anti:5,fire:3,scrap:3,cloth:5,wood:2,tape:5,parts:5,battery:6};
 const CAT=id=>WEAP[id]?0:GEAR[id]?1:(ITEMS[id].food||ITEMS[id].water)?2:(ITEMS[id].hp||ITEMS[id].inf||id==='battery'||id==='fire')?3:4;
 function gridWH(){const big=P.eq&&P.eq.pack,extra=(ALLY&&ALLY.id==='doyun')||(G&&G.state==='base'&&G.follow==='doyun')?1:0;return [big?8:6,(big?5:4)+extra]}
 function occ(lay,W,H){const g=new Uint8Array(W*H);for(const s of lay)if(s.x>=0)for(let j=0;j<s.h;j++)for(let i=0;i<s.w;i++)g[(s.y+j)*W+s.x+i]=1;return g}
 function spot(g,W,H,w,h){for(let y=0;y+h<=H;y++)for(let x=0;x+w<=W;x++){let ok=1;for(let j=0;j<h&&ok;j++)for(let i=0;i<w;i++)if(g[(y+j)*W+x+i]){ok=0;break}if(ok)return [x,y]}return null}
 function put(lay,g,W,H,id,n){let [w,h]=SZ[id]||[1,1];let p=spot(g,W,H,w,h);if(!p&&w!==h){[w,h]=[h,w];p=spot(g,W,H,w,h)}if(!p)[w,h]=SZ[id]||[1,1];
   const s={id,n,x:p?p[0]:-1,y:p?p[1]:-1,w,h};lay.push(s);if(p)for(let j=0;j<h;j++)for(let i=0;i<w;i++)g[(p[1]+j)*W+p[0]+i]=1;return !!p}
-function relayout(){
-  const [W,H]=gridWH(),keep=[];const need={...P.bag};
-  for(const s of (P.lay||[])){if(!need[s.id]||s.x<0||s.x+s.w>W||s.y+s.h>H)continue;s.n=Math.min(STK[s.id]||1,need[s.id]);need[s.id]-=s.n;keep.push(s)}
+function bagLayout(bag,layout){
+  const [W,H]=gridWH(),keep=[];const need={...bag};
+  for(const s of layout){if(!need[s.id]||s.x<0||s.x+s.w>W||s.y+s.h>H)continue;const n=Math.min(STK[s.id]||1,need[s.id]);need[s.id]-=n;keep.push({...s,n})}
   const g=occ(keep,W,H);
   for(const id of Object.keys(ITEMS))while(need[id]>0){const n=Math.min(STK[id]||1,need[id]);need[id]-=n;put(keep,g,W,H,id,n)}
-  P.lay=keep;return keep;
+  return keep;
 }
+function relayout(){return P.lay=bagLayout(P.bag,P.lay||[])}
 function sortInv(mode){
   const [W,H]=gridWH(),lay=[],g=new Uint8Array(W*H),stacks=[];
   for(const id of Object.keys(P.bag)){let n=P.bag[id];while(n>0){const k=Math.min(STK[id]||1,n);stacks.push([id,k]);n-=k}}
@@ -1478,6 +1546,7 @@ function canCarry(id,n=1){
 const freeCells=()=>{const [W,H]=gridWH();return W*H-relayout().reduce((a,s)=>a+(s.x>=0?s.w*s.h:0),0)};
 const ICONS={};
 function picon(k,ch){if(ICONS[k])return ICONS[k];const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');
+  if(WEAP[k]?.ammo){paintAttackWeapon(x,k,[3,10],[13,6]);return ICONS[k]=c.toDataURL()}
   x.font='13px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch||ITEMS[k].ic,8,9);
   const d=x.getImageData(0,0,16,16);for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]>90?255:0;x.putImageData(d,0,0);return ICONS[k]=c.toDataURL()}
 const pimg=(k,px,ch)=>`<img class="px" src="${picon(k,ch)}" style="width:${px}px;height:${px}px" alt="">`;
@@ -1489,7 +1558,10 @@ function itemDesc(id){
   const it=ITEMS[id],w=WEAP[id],g=GEAR[id],o=[];
   if(it.food)o.push(`배고픔 ${it.food>0?'+':''}${it.food}`);if(it.water)o.push(`갈증 ${it.water>0?'+':''}${it.water}`);
   if(it.hp)o.push(`체력 +${it.hp}`);if(it.inf)o.push(`감염 ${it.inf>0?'+':''}${it.inf}`);if(it.rot)o.push(`<span class="no">${rotText(id)}</span>`);if(it.raw)o.push('손질·요리 재료');if(it.tool)o.push(id==='knife'?'쥐·비둘기를 손질한다(닳지 않음)':'길에서도 요리할 수 있다(부탄가스 필요, 소리 남)');
-  if(w)o.push(`공격 ${w.dmg} · 내구 ${w.dur} · 속도 ${(1/w.cd).toFixed(1)}/초`);
+  if(id==='toolroll')return '가방에 넣고 임시 거점에서 작업대 사용';
+  if(w)o.push(`공격 ${w.dmg}${w.pellets?' ×'+w.pellets.length:''} · 내구 ${w.dur} · 속도 ${(1/w.cd).toFixed(1)}/초`);
+  if(w?.ammo)o.push(`사거리 ${(w.reach/T).toFixed(1)}칸 · ${ITEMS[w.ammo].n} 사용`);
+  if(it.ammo)o.push(`탄약 · ${Object.values(WEAP).find(w=>w.ammo===id).n} 전용`);
   if(g&&g.def!==undefined)o.push(`받는 피해 −${Math.round(g.def*100)}%`);if(g&&g.bite)o.push(`물릴 확률 −${Math.round(g.bite*100)}%`);
   if(g&&g.cap)o.push(`들 수 있는 무게 +${g.cap}kg`);
   if(id==='light')o.push('밤·실내에서 앞을 비춘다 (건전지 사용)');if(id==='battery')o.push('손전등 건전지 100%로 교체');
@@ -1943,7 +2015,8 @@ function goStep(dt){
   if(t.kind==='z'){
     if(t.cr?(!CR.includes(t.z)||t.z.fly):(!Z.includes(t.z)||t.z.hp<=0)){GO=null;return null}
     const w=WEAP[P.weapon.id],dx=t.z.x-P.x,dy=t.z.y-P.y,d=hyp(dx,dy)||1;
-    if(d<w.reach+t.z.r-(t.cr?10:4)){
+    if(w.ammo&&!P.bag[w.ammo]){GO=null;toast(`${ITEMS[w.ammo].n}이(가) 없다`,'red','noammo');return null}
+    if(d<w.reach+t.z.r-(t.cr?10:4)&&(!w.ammo||los(P.x,P.y,t.z.x,t.z.y)&&shotWall(dx/d,dy/d,w.reach)>d-t.z.r)){
       if(eyeView()&&(dx*P.fx+dy*P.fy<d*.45||!los(P.x,P.y,t.z.x,t.z.y))){GO=null;return null}
       P.fx=dx/d;P.fy=dy/d;if(P.atkCd<=0)attack();return null;
     }
@@ -2048,12 +2121,17 @@ function critterTick(dt){
   }
   CR=CR.filter(c=>!(c.fly>1.6));
 }
+function takeCritter(c){
+  c.dead=1;
+  for(let i=0;i<4;i++)fx.push({k:'blood',x:c.x,y:c.y-4,vx:(R()-.5)*70,vy:(R()-.5)*70,t:0,life:.4});
+  if(canCarry(c.k)){addTo(P.bag,c.k);fx.push({k:'txt',x:c.x,y:c.y-26,vx:0,vy:-30,t:0,life:1,txt:'+'+ITEMS[c.k].n,col:'#c6efb8'});seenMark()}
+  else toast('가방이 꽉 찼다','red','full');
+}
 function hitCritters(fa,reach){
   let got=0;
   for(const c of CR){if(c.fly||(c.k==='pigeon'&&G.t>NIGHT))continue;const dx=c.x-P.x,dy=c.y-P.y,d=hyp(dx,dy);if(d>reach+8)continue;
     if(Math.abs(angdiff(fa,Math.atan2(dy,dx)))>1.2&&d>22)continue;
-    c.dead=1;got++;for(let i=0;i<4;i++)fx.push({k:'blood',x:c.x,y:c.y-4,vx:(R()-.5)*70,vy:(R()-.5)*70,t:0,life:.4});
-    if(canCarry(c.k)){addTo(P.bag,c.k);fx.push({k:'txt',x:c.x,y:c.y-26,vx:0,vy:-30,t:0,life:1,txt:'+'+ITEMS[c.k].n,col:'#c6efb8'});seenMark()}else toast('가방이 꽉 찼다','red','full')}
+    takeCritter(c);got++}
   if(got)CR=CR.filter(c=>!c.dead);return got;
 }
 function drawCritters(){
@@ -2192,6 +2270,9 @@ function sfx(name,o){
   switch(name){
     case 'step':nz(out,t,.07,o&&o.run?900:600,1,o&&o.run?.35:.18);break;
     case 'swing':{const f=nz(out,t,.16,1800,2,.25,'bandpass');f.frequency.exponentialRampToValueAtTime(500,t+.15);break}
+    case 'bowShot':osc(out,t,'triangle',410,130,.13,.38);nz(out,t,.1,1350,2,.22,'bandpass');break;
+    case 'pistolShot':nz(out,t,.17,2100,.75,.75);osc(out,t,'triangle',180,60,.16,.42);break;
+    case 'shotgunShot':nz(out,t,.29,1100,.65,.85);osc(out,t,'sine',115,42,.24,.78);break;
     case 'hit':osc(out,t,'sine',140,45,.18,.9);nz(out,t,.06,2500,1,.5);break;
     case 'kill':osc(out,t,'sine',110,35,.3,.9);nz(out,t,.2,700,1,.5);break;
     case 'groan':{// 기계음: 끊기는 톱니 클릭 + 계단식으로 떨어지는 낮은 버즈(소 울음 같은 미끄러짐 없음)
@@ -2286,7 +2367,7 @@ const FURN={
   bed:{n:'침낭',ic:'🛏',at:[1,0,2,1],col:'#4a5a7a',use:'sleep',d:'잠자기'},
   box:{n:'창고 상자',ic:'📦',at:[6,0,2,1],col:'#8a6a44',use:'pack',d:'창고·상태'},
   firepit:{n:'간이 화로',ic:'🔥',at:[11,0,1,1],col:'#6a4a3a',use:'cook',d:'손질·요리'},
-  workbench:{n:'작업대',ic:'🛠',at:[1,5,3,1],col:'#7a5a36',use:'craft',d:'도구·방어·의료 제작, 시설 짓기',need:{wood:3,scrap:2}},
+  workbench:{n:'작업대',ic:'🛠',at:[1,5,3,1],col:'#7a5a36',use:'craft',d:'무기·도구·방어·의료 제작, 시설 짓기',need:{wood:3,scrap:2}},
   stove:{n:'가스레인지',ic:'🍳',at:[12,0,2,1],col:'#9aa0a6',use:'cook',d:'부탄가스 1통으로 요리 4번(화로 3번)',need:{scrap:3,parts:1,butane:1}},
   bed2:{n:'매트리스 침대',ic:'🛌',at:[1,2,2,2],col:'#7a8aa8',use:'sleep',d:'잘 때 체력 +10 더',need:{cloth:4,wood:2,nail:2}},
   shelf:{n:'찬장',ic:'🗄',at:[9,0,2,1],col:'#6a5038',use:'pack',d:'창고 음식이 하룻밤 늦게 상한다',need:{wood:3,nail:2}},
@@ -2341,7 +2422,7 @@ function useFurn(id){
   const u=FURN[id].use;
   if(u==='sleep'){sleepAsk();return}
   if(!u){toast(`${FURN[id].n}: ${FURN[id].d}`);return}
-  openBase();G.tab=u==='cook'||u==='craft'?'craft':u==='ally'?'ally':u==='pack'?'pack':'stat';if(u==='cook')G.ccat='food';if(u==='craft')G.ccat=G.ccat==='food'||G.ccat==='prep'||!G.ccat?'tool':G.ccat;renderBase();
+  openBase();G.tab=u==='cook'||u==='craft'?'craft':u==='ally'?'ally':u==='pack'?'pack':'stat';if(u==='cook')G.ccat='food';if(u==='craft')G.ccat=G.ccat==='food'||G.ccat==='prep'||!G.ccat?'arms':G.ccat;renderBase();
 }
 function drawHomeFurn(){
   if(!inHome())return;drawRaid();
@@ -2736,9 +2817,13 @@ function take(s,id,n=1){s[id]-=n;if(s[id]<=0)delete s[id]}
 function attack(){
   if(P.atkCd>0||P.search)return;
   const first=eyeView();if(first)alignCameraFacing();
-  const id=P.weapon.id,w=WEAP[id];P.atkCd=w.cd*(P.sta<15?1.6:1);P.sta=Math.max(0,P.sta-7);
+  const id=P.weapon.id,w=WEAP[id];
+  if(w.ammo&&!P.bag[w.ammo]){toast(`${ITEMS[w.ammo].n}이(가) 없다. 가방에 챙기자`,'red','noammo');return}
+  P.atkCd=w.cd*(P.sta<15?1.6:1);P.sta=Math.max(0,P.sta-(w.ammo?(id==='bow'?5:2):7));
   P.attackVisual={id,fx:P.fx,fy:P.fy,row:walkFrame(P,false)/3|0};P.swing=ATTACK_MOTION[ATTACK_KIND[id]].duration;
-  const fa=Math.atan2(P.fy,P.fx);let hit=0;
+  const fa=Math.atan2(P.fy,P.fx);
+  if(w.ammo){fireWeapon(id,w,fa);return}
+  let hit=0;
   for(const z of Z){
     const dx=z.x-P.x,dy=z.y-P.y,d=hyp(dx,dy);
     if(d>w.reach+z.r||first&&!los(P.x,P.y,z.x,z.y))continue;
@@ -2757,8 +2842,57 @@ function attack(){
   noise(P.x,P.y,hit?95:35,0);sfx(hit?'hit':'swing');
   if(hit)shake=Math.max(shake,3);
 }
-function killZ(z){
-  skGain('melee',2);
+function drawShot(a,b,col,alpha){
+  if(a.behind||b.behind)return;
+  ctx.save();ctx.globalAlpha=alpha*.7;ctx.strokeStyle=col;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+}
+function shotWall(dx,dy,reach){
+  for(let d=1;d<=reach;d+=3){
+    const x=Math.floor((P.x+dx*d)/T),y=Math.floor((P.y+dy*d)/T);
+    if(x<0||x>=MW||y<0||y>=MH||sightB[y*MW+x])return Math.max(0,d-3);
+  }
+  return reach;
+}
+function fireWeapon(id,w,angle){
+  take(P.bag,w.ammo);
+  const targets=[...Z,...CR.filter(c=>!c.fly&&(c.k!=='pigeon'||G.t<=NIGHT))];
+  const damage=new Map();
+  for(const offset of w.pellets||[0]){
+    const dx=Math.cos(angle+offset),dy=Math.sin(angle+offset);
+    const limit=shotWall(dx,dy,w.reach);
+    let end=limit,target=null;
+    for(const z of targets){
+      const x=z.x-P.x,y=z.y-P.y,along=x*dx+y*dy,lateral=x*dy-y*dx;
+      if(along<0||Math.abs(lateral)>=z.r||!los(P.x,P.y,z.x,z.y))continue;
+      const entry=Math.max(0,along-Math.sqrt(z.r*z.r-lateral*lateral));
+      if(entry>=end)continue;
+      end=entry;target=z;
+    }
+    if(target){
+      const falloff=w.pellets?1-.4*end/w.reach:1;
+      damage.set(target,(damage.get(target)||0)+w.dmg*falloff);
+    }
+    const start=Math.min(end,24);
+    fx.push({k:'shot',x:P.x+start*dx,y:P.y+start*dy,ex:P.x+end*dx,ey:P.y+end*dy,vx:0,vy:0,t:0,life:id==='bow'?.17:.09,col:w.col});
+  }
+  for(const [z,dmg] of damage){
+    if(z.k){takeCritter(z);continue}
+    z.hp-=dmg;z.hitT=.15;
+    if(z.state!=='chase'){z.state='chase';z.lost=0;if(z.type==='screamer'&&z.hp>0)scream(z)}
+    fx.push({k:'txt',x:z.x,y:z.y-30,vx:0,vy:-36,t:0,life:.65,txt:String(Math.round(dmg)),col:'#fff'});
+    for(let i=0;i<4;i++)fx.push({k:'blood',x:z.x,y:z.y-10,vx:(R()-.5)*85,vy:(R()-.5)*85,t:0,life:.38});
+    if(z.hp<=0)killZ(z,'ranged');
+  }
+  Z=Z.filter(z=>z.hp>0);CR=CR.filter(c=>!c.dead);
+  P.weapon.dur--;
+  if(P.weapon.dur<=0){toast(`${w.n}이(가) 망가졌다!`,'red');P.weapon={id:'fist',dur:Infinity};GO=null}
+  noise(P.x,P.y,w.noise,id!=='bow','255,170,115');
+  sfx(id==='bow'?'bowShot':id==='pistol'?'pistolShot':'shotgunShot');
+  shake=Math.max(shake,id==='shotgun'?5:id==='pistol'?2.5:0);
+}
+function killZ(z,skill='melee'){
+  skGain(skill,2);
   sfx('kill',{x:z.x,y:z.y});
   G.kills++;
   if(BODY_PALETTES[z.type])leaveZombieBody(z);
@@ -3019,9 +3153,9 @@ function renderBase(){
     const w=WEAP[P.weapon.id];
     const wl=Object.keys(G.stash).filter(k=>ITEMS[k].wpn);
     const cc=G.ccat||'food';
-    body=`<div class="ctabs">${RCAT.map(([k,n])=>`<button class="${cc===k?'on':''}" onclick="G.ccat='${k}';renderBase()">${n}</button>`).join('')}</div>`+(cc==='food'||cc==='prep'?`<div class="mats">${fuelText(G.stash)} · ${G.stash.knife?'🔪 식칼 있음':'<span class="no">🔪 식칼 없음</span>'}</div>`:mats)+craftList(false)+(cc!=='tool'?'':`<div class="list">
+    body=`<div class="ctabs">${RCAT.map(([k,n])=>`<button class="${cc===k?'on':''}" onclick="G.ccat='${k}';renderBase()">${n}</button>`).join('')}</div>`+(cc==='food'||cc==='prep'?`<div class="mats">${fuelText(G.stash)} · ${G.stash.knife?'🔪 식칼 있음':'<span class="no">🔪 식칼 없음</span>'}</div>`:mats)+craftList(false)+(!['tool','arms'].includes(cc)?'':`<div class="list">
     <div class="it"><div class="nm">든 무기: ${w.n}<small>공격 ${w.dmg} · 내구 ${P.weapon.id==='fist'?'∞':P.weapon.dur+'/'+w.dur}</small></div></div>
-    ${wl.map(k=>`<div class="it"><div class="nm">${ITEMS[k].ic} ${ITEMS[k].n} ×${G.stash[k]}<small>공격 ${WEAP[k].dmg} · 내구 ${WEAP[k].dur}</small></div><button onclick="equip('${k}')">장착</button></div>`).join('')}</div>`);
+    ${wl.map(k=>`<div class="it"><div class="nm">${ITEMS[k].ic} ${ITEMS[k].n} ×${G.stash[k]}<small>${itemDesc(k)}</small></div><button onclick="equip('${k}')">장착</button></div>`).join('')}</div>`);
   }else if(tab==='fac'){
     body=mats+`<div class="list">${Object.keys(FACS).map(id=>{const f=FACS[id],lv=G.fac[id]||0,full=lv>=f.max,nd=facNeed(id),nx=f.lv&&!full?` → ${f.lv[lv][0]}`:'',ch=Object.entries(nd).map(([k,v])=>{const h=G.stash[k]||0;return `<span class="chip${h>=v?'':' lack'}">${ITEMS[k].ic}${ITEMS[k].n} ${h}/${v}</span>`}).join('');
       return `<div class="it"><div class="nm">${f.n} <span class="cnt">Lv${lv}/${f.max}${nx}</span><small>${f.d}</small><small class="chips" style="display:flex;flex-wrap:wrap;gap:3px">${full?'최고 단계':ch}</small></div><button ${!full&&has(nd)?'':'disabled'} onclick="build('${id}')">${lv?'강화':'짓기'}</button></div>`}).join('')}</div>
@@ -3031,8 +3165,14 @@ function renderBase(){
   }else if(tab==='log'){
     body=logTab();
   }else{
-    const ids=['can','ramen','veg','water','bandage','anti','fire','battery',...Object.keys(G.stash).filter(k=>G.stash[k]&&(WEAP[k]||GEAR[k]||ITEMS[k].food||ITEMS[k].water||ITEMS[k].hp||ITEMS[k].inf||ITEMS[k].tool||k==='butane'))].filter((v,i,a)=>a.indexOf(v)===i);
-    body=`<div class="mats">가방 <b>${kg(bagWeight())}/${capKg()}kg</b> · 거점에 들어오면 가방은 자동으로 비워진다 <button class="btn" style="flex:0;padding:2px 8px;font-size:12px" onclick="openInv(true)">🎒 가방·장비</button></div><div class="list">${ids.map(id=>`<div class="it"><div class="nm">${ITEMS[id].ic} ${ITEMS[id].n}<small>창고 ${G.stash[id]||0}</small></div><button ${P.bag[id]?'':'disabled'} onclick="pack('${id}',-1)">−</button><span class="cnt">${P.bag[id]||0}</span><button ${G.stash[id]&&bagCount()<bagCap()?'':'disabled'} onclick="pack('${id}',1)">+</button></div>`).join('')}</div>`;
+    const mode=G.packMode||'supplies';
+    const stock=[...new Set([...Object.keys(P.bag),...Object.keys(G.stash)])].filter(k=>P.bag[k]||G.stash[k]);
+    const ids=mode==='materials'?stock.filter(k=>ITEMS[k].mat||k==='toolroll')
+      :mode==='arms'?stock.filter(k=>ITEMS[k].wpn||ITEMS[k].ammo)
+      :[...new Set(['can','ramen','veg','water','bandage','anti','fire','battery',...stock.filter(k=>GEAR[k]||ITEMS[k].food||ITEMS[k].water||ITEMS[k].hp||ITEMS[k].inf||ITEMS[k].tool&&k!=='toolroll'||k==='butane')])];
+    const pick=[['supplies','생존 물자'],['arms','무기·탄약'],['materials','제작 재료']].map(([k,n])=>`<button class="${mode===k?'on':''}" onclick="G.packMode='${k}';renderBase()">${n}</button>`).join('');
+    const list=ids.map(id=>`<div class="it"><div class="nm">${ITEMS[id].ic} ${ITEMS[id].n}<small>창고 ${G.stash[id]||0}</small></div><button ${P.bag[id]?'':'disabled'} onclick="pack('${id}',-1)">−</button><span class="cnt">${P.bag[id]||0}</span><button ${G.stash[id]&&canCarry(id)?'':'disabled'} onclick="pack('${id}',1)">+</button>${ITEMS[id].ammo?`<button ${G.stash[id]&&canCarry(id)?'':'disabled'} onclick="pack('${id}',${STK[id]})" title="탄약 한 묶음 챙기기">묶음</button>`:''}</div>`).join('');
+    body=`<div class="mats">가방 <b>${kg(bagWeight())}/${capKg()}kg</b> · 거점에 들어오면 가방은 자동으로 비워진다 <button class="btn" style="flex:0;padding:2px 8px;font-size:12px" onclick="openInv(true)">🎒 가방·장비</button></div><div class="ctabs">${pick}</div><div class="list">${list||'<p class="desc">창고와 가방에 해당 물건이 없다.</p>'}</div>`;
   }
   m.innerHTML=`<div class="win"><div class="whead"><div><h2>옥상 거점 · 청운 오피스텔</h2><small>${G.day}일차 · ${clockText()} · 처치 ${G.kills} · 💾 자동 저장됨</small></div></div><div class="tabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot">${inHome()?`<button class="pri" onclick="leaveBase()">닫기 · 방으로</button><small class="sleephint">🛏 잠은 침낭에서</small>`:`<button onclick="leaveBase()">밖으로 나가기</button><button class="pri" onclick="homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;
   m.classList.add('on');
@@ -3054,27 +3194,42 @@ function crewReact(r,field){
   else if(r.out&&r.out.budae)for(const id of who)say(id,10,id==='yuna'?'부대찌개다! 라면사리 내 거.':'부대찌개 냄새 좋네.');
   else if(r.out&&r.out.ssukddeok&&who.includes('malsun'))say('malsun',5,'쑥은 이렇게 쪄야 향이 살지.');
 }
+function craftFits(r){
+  const bag={...P.bag};
+  for(const [id,n] of Object.entries(r.need))take(bag,id,n);
+  if(r.fire&&!G.gas){
+    if(P.bag.butane)take(bag,'butane');
+    else if(CAMPFIRE)take(bag,'wood');
+  }
+  for(const [id,n] of Object.entries(r.out))addTo(bag,id,n);
+  return bagLayout(bag,P.lay||[]).every(s=>s.x>=0);
+}
 function craftWhy(r,field){
+  if(r.stage>craftStage())return '구역 미도달';
   const st=field?P.bag:G.stash;
   if(r.furn&&hasF(r.furn))return '설치됨';
-  if(!field&&!hasF('workbench')&&(r.c==='tool'||r.c==='def'||(r.c==='med'&&r.n!=='붕대')||(r.furn&&r.furn!=='workbench')))return '작업대 필요';
-  if(field&&!r.hand&&!(CAMPFIRE&&r.c==='food'))return '거점에서만';
+  if(!field&&!hasF('workbench')&&(r.c==='tool'||r.c==='def'||r.c==='arms'&&!r.hand||(r.c==='med'&&r.stage===undefined&&r.n!=='붕대')||(r.furn&&r.furn!=='workbench')))return '작업대 필요';
+  if(field===2&&(!nearCamp()||!P.bag.toolroll))return '휴대 공구 필요';
+  if(field&&!r.hand&&!(field===2&&r.camp)&&!(field!==2&&CAMPFIRE&&r.c==='food'))return r.camp?'임시 거점 작업대 필요':'거점에서만';
   if(r.knife&&!st.knife)return '식칼 필요';
   if(r.fire&&field&&!st.burner&&!CAMPFIRE)return '버너 필요';
   if(r.fire&&!fuelOk(st,field))return field?'부탄가스 필요':'연료(부탄가스·나무판) 필요';
   if(!hasIn(st,r.need))return '재료 부족';
   if(r.act==='repair'&&P.weapon.id==='fist')return '든 무기 없음';
+  if(r.act==='repair'&&P.weapon.dur>=WEAP[P.weapon.id].dur)return '수리 불필요';
+  if(field&&r.out&&!craftFits(r))return '가방 공간 부족';
   return '';
 }
 function craft(i,field){
-  const r=RECIPES[i],st=field?P.bag:G.stash;if(craftWhy(r,field))return;
+  const r=RECIPES[i],st=field?P.bag:G.stash;
+  seenMark();if(!r||!known(r)||craftWhy(r,field))return;
   if(r.furn){for(const k in r.need)take(st,k,r.need[k]);G.furn=G.furn||{};G.furn[r.furn]=1;skGain('craft',3);sfx('craft');toast(`${FURN[r.furn].n} 설치 — ${FURN[r.furn].d}`,'gold');if(inHome()){homeLayout();freeSpot(P)}renderBase();return}
   if(r.act==='repair')P.weapon.dur=Math.min(WEAP[P.weapon.id].dur,P.weapon.dur+15+4*skLv('craft'));
   for(const k in r.need)take(st,k,r.need[k]);
   if(r.fire)useFuel(st,field);
   if(r.out)for(const k in r.out)addTo(st,k,r.out[k]);
-  if(r.fire){skGain('cook',2);if(r.out&&R()<.2*skLv('cook')){const k0=Object.keys(r.out)[0];addTo(st,k0);toast(`요리 숙련 — ${ITEMS[k0].n} 하나 더!`,'gold')}}
-  else if(r.c==='tool'||r.c==='def'||r.c==='med'){skGain('craft',2);if(R()<.12*skLv('craft')){const k0=Object.keys(r.need)[0];addTo(st,k0);toast(`손재주 — ${ITEMS[k0].n} 하나 아꼈다`,'gold')}}
+  if(r.fire){skGain('cook',2);if(r.out&&R()<.2*skLv('cook')){const k0=Object.keys(r.out)[0];if(!field||canCarry(k0)){addTo(st,k0);toast(`요리 숙련 — ${ITEMS[k0].n} 하나 더!`,'gold')}}}
+  else if(r.c==='tool'||r.c==='def'||r.c==='med'||r.c==='arms'){skGain('craft',2);if(R()<.12*skLv('craft')){const k0=Object.keys(r.need)[0];if(!field||canCarry(k0)){addTo(st,k0);toast(`손재주 — ${ITEMS[k0].n} 하나 아꼈다`,'gold')}}}
   cntAdd('craft');if(r.c==='prep'){(G.cnt=G.cnt||{}).butcher=(G.cnt.butcher||0)+1}
   if(r.out&&r.out.ssukddeok&&!field&&crew().includes('malsun'))addTo(st,'ssukddeok');
   if(r.out&&r.out.bosin&&!field&&crew().includes('malsun'))addTo(st,'bosin');
@@ -3082,17 +3237,31 @@ function craft(i,field){
   crewReact(r,field);
   if(field){if(r.fire){noise(P.x,P.y,90,1,'255,170,80');for(let k=0;k<6;k++)fx.push({k:'spark',x:P.x,y:P.y-10,vx:(R()-.5)*50,vy:-40-R()*40,t:0,life:.6,col:'#ffb060'})}else noise(P.x,P.y,30,0)}
   toast(`${r.n} 완료${r.fire&&field?' · 불 냄새가 퍼진다':''}`,'green');seenMark();sfx(r.fire?'crackle':'craft');
-  if(field){if(CAMPFIRE)campCook();else renderInv()}else renderBase();
+  if(field===2)campWork();else if(field&&CAMPFIRE)campCook();else if(field)renderInv();else renderBase();
+}
+function craftProgress(level,context){
+  return `<div class="forge-progress"><b>제작법 · ${CRAFT_STAGES[level].name}</b>
+  <ol aria-label="구역별 제작법">${CRAFT_STAGES.map((s,i)=>`<li class="${i<=level?'done':''}" ${i===level?'aria-current="step"':''}>${s.name}</li>`).join('')}</ol>
+  <p>${CRAFT_STAGES[level].hint}</p>${context?`<p>${context}</p>`:''}</div>`;
 }
 function craftList(field){
-  seenMark();const st=field?P.bag:G.stash,cat=field?null:(G.ccat||'food');
-  const rows=RECIPES.map((r,i)=>[r,i]).filter(([r])=>(field?(CAMPFIRE?r.c==='food':r.hand):r.c===cat));
+  seenMark();const st=field?P.bag:G.stash,cat=G.ccat||'food',level=craftStage(),camp=field===2;
+  const rows=RECIPES.map((r,i)=>[r,i]).filter(([r])=>camp?(r.camp||r.c==='arms'&&r.hand):field?(CAMPFIRE?r.c==='food':r.hand):r.c===cat);
   const chip=(k,v)=>{const h=st[k]||0;return `<span class="chip${h>=v?'':' lack'}">${ITEMS[k].ic}${ITEMS[k].n} ${h}/${v}</span>`};
   const unk=rows.filter(([r])=>!known(r)),keys=[...new Set(unk.map(([r])=>ITEMS[r.key].n))];
-  return `<div class="list craft">${rows.filter(([r])=>known(r)).map(([r,i])=>{
+  const draw=([r,i])=>{
     const why=craftWhy(r,field),tags=(r.knife?'<span class="chip tool">🔪</span>':'')+(r.fire?`<span class="chip tool">🔥${field?'버너':'화덕'}</span>`:'');
     const out=r.out?Object.keys(r.out)[0]:null;
-    return `<div class="it"><div class="nm"><b>${out?pimg(out,16)+' ':''}${r.n}</b> <span class="d">${r.d}</span><small class="chips">${Object.entries(r.need).map(([k,v])=>chip(k,v)).join('')}${tags}</small></div><button ${why?'disabled':''} onclick="craft(${i},${field?1:0})" title="${why}">${why&&why!=='재료 부족'?why:'만들기'}</button></div>`}).join('')}${unk.length?`<div class="it unk"><div class="nm">??? 제작법 ${unk.length}개 더 <small>${keys.join('·')}을(를) 구하면 열린다</small></div></div>`:''}</div>`;
+    return `<div class="it"><div class="nm"><b>${out?pimg(out,16)+' ':''}${r.n}</b> <span class="d">${r.d}</span><small class="chips">${Object.entries(r.need).map(([k,v])=>chip(k,v)).join('')}${tags}</small></div><button ${why?'disabled':''} onclick="craft(${i},${Number(field)})" title="${why}">${why||'만들기'}</button></div>`;
+  };
+  const progress=camp||!field&&cat==='arms';
+  const available=rows.filter(([r])=>known(r));
+  const body=progress?CRAFT_STAGES.map((s,i)=>{
+    const group=available.filter(([r])=>r.stage===i);
+    return group.length?`<h3 class="craft-stage${i>level?' locked':''}">${s.name}${i>level?' · 도착하면 해금':''}</h3>`+group.map(draw).join(''):'';
+  }).join(''):available.map(draw).join('');
+  const bench=camp?'가방 속 휴대 공구와 재료로 제작한다.':hasF('workbench')?'옥탑방 작업대 · 창고 재료로 제작한다.':'제작 → 가구에서 작업대를 먼저 설치하자. 나무판 3개 · 고철 2개';
+  return (progress?craftProgress(level,bench):'')+`<div class="list craft">${body}${unk.length?`<div class="it unk"><div class="nm">??? 제작법 ${unk.length}개 더 <small>${keys.join('·')}을(를) 구하면 열린다</small></div></div>`:''}</div>`;
 }
 const fuelText=st=>`연료: 연 부탄가스 ${G.gas||0}번 · 부탄가스 ${st.butane||0} · 나무판 ${st.wood||0}`;
 // 상함: 잘 때마다 확인. 처음 잠잘 때 「들인 날」을 적고, rot일 지나면 그 종류(가방+창고)가 모두 상한 음식으로 바뀐다
@@ -3117,8 +3286,8 @@ function build(id){
   for(const k in nd)take(G.stash,k,nd[k]);G.fac[id]++;toast(`${FACS[id].n} Lv${G.fac[id]} 완료`,'gold');renderBase();
 }
 function pack(id,d){
-  if(d>0&&G.stash[id]&&canCarry(id)){take(G.stash,id);addTo(P.bag,id)}
-  else if(d<0&&P.bag[id]){take(P.bag,id);addTo(G.stash,id)}
+  for(let n=0;n<d&&G.stash[id]&&canCarry(id);n++){take(G.stash,id);addTo(P.bag,id)}
+  if(d<0&&P.bag[id]){take(P.bag,id);addTo(G.stash,id)}
   renderBase();
 }
 function sleep(){
@@ -3220,6 +3389,7 @@ function campOpen(){
   <button class="pri" onclick="campSleepAsk()">🛏 잠자기</button>
   <button onclick="campStash()">📦 짐 맡기기</button>
   <button onclick="campCook()">🔥 모닥불 요리</button>
+  <button ${P.bag.toolroll?'':'disabled'} onclick="campWork()">${P.bag.toolroll?'작업대':'작업대 · 휴대 공구 필요'}</button>
   <button ${fortOk?'':'disabled'} onclick="campFort()" title="${needTxt(CAMP_FORT)}">🪵 방벽 보강${(c.barr||0)>=3?' (최대)':''}</button>
   <button onclick="campLeave()">버리기</button></div></div>`;
   $('#modal').classList.add('on');
@@ -3239,6 +3409,12 @@ function campStash(){
 }
 function campPut(k){const c=nearCamp();if(!c||!P.bag[k])return;if(!c.stash[k]&&Object.keys(c.stash).length>=CAMP_KINDS)return;take(P.bag,k);addTo(c.stash,k);if(k===P.weapon.id&&!P.bag[k]){}relayout();campStash()}
 function campGet(k){const c=nearCamp();if(!c||!c.stash[k]||!canCarry(k))return;take(c.stash,k);addTo(P.bag,k);relayout();campStash()}
+function campWork(){
+  if(!nearCamp()||!P.bag.toolroll)return;
+  G.state='talk';CAMPFIRE=false;
+  const modal=$('#modal');modal.classList.add('on');
+  modal.innerHTML=`<div class="win"><div class="whead"><h2>임시 거점 작업대</h2><button class="x" onclick="campOpen()" aria-label="돌아가기">✕</button></div><div class="wbody">${craftList(2)}</div><div class="wfoot"><button class="pri" onclick="campOpen()">돌아가기</button></div></div>`;
+}
 function campCook(){
   const c=nearCamp();if(!c)return;CAMPFIRE=true;
   $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>🔥 모닥불 요리</h2><small>가방 재료로 · 연료는 부탄가스 또는 나무판 · 불 냄새가 퍼진다</small></div><button class="x" onclick="CAMPFIRE=false;campOpen()">✕</button></div><div class="wbody">${craftList(true)}<p class="desc">${fuelText(P.bag)}</p></div><div class="wfoot"><button class="pri" onclick="CAMPFIRE=false;campOpen()">돌아가기</button></div></div>`;
@@ -3483,7 +3659,11 @@ function hud(){
   const night=G.t>NIGHT;const c=$('#clock');c.textContent=`${G.day}일차 ${G.rain?'☔':night?'🌙':'☀'} ${clockText()}`;c.classList.toggle('night',night);
   const bh=(G.area?`<div style="color:#ffd76a">📍 ${G.area.b.name} ${G.area.f}층</div>`:'')+`${ZONES[G.zone].n}`;const be=$('#bagn');if(be._h!==bh){be.innerHTML=bh;be._h=bh}
   const w=WEAP[P.weapon.id],wid=P.weapon.id,dr=wid==='fist'?1:P.weapon.dur/w.dur,load=bagWeight()/capKg();
-  const q=`<button class="wp" data-k="w" title="${w.n}${wid==='fist'?'':` ${P.weapon.dur}/${w.dur}`}">${pimg(wid==='fist'?'fist':wid,26,wid==='fist'?'👊':undefined)}${wid==='fist'?'':`<i><u style="width:${dr*100|0}%;background:${dr<.3?'#e0574d':'#7fbf6a'}"></u></i>`}</button><span class="gap"></span>`+
+  const ammo=w.ammo?(P.bag[w.ammo]||0):null,atk=$('#bAtk');
+  const attackLabel=w.ammo?'발사':'공격';
+  if(atk._label!==attackLabel){atk.innerHTML=`<span>${w.ammo?'⌖':'⚔'}</span>${attackLabel}`;atk._label=attackLabel}
+  atk.title=w.ammo?`${ITEMS[w.ammo].n} ${ammo}개`:'공격';
+  const q=`<button class="wp" data-k="w" title="${w.n}${wid==='fist'?'':` ${P.weapon.dur}/${w.dur}`}${w.ammo?` · ${ITEMS[w.ammo].n} ${ammo}개`:''}">${pimg(wid==='fist'?'fist':wid,26,wid==='fist'?'👊':undefined)}${ammo===null?'':`<em${ammo?'':' class="no"'}>${ammo}</em>`}${wid==='fist'?'':`<i><u style="width:${dr*100|0}%;background:${dr<.3?'#e0574d':'#7fbf6a'}"></u></i>`}</button><span class="gap"></span>`+
     QUICK.map(([k,ic,n],i)=>{const tk=k==='fire'?throwKind():null;const cnt=k==='food'?Object.keys(P.bag).filter(id=>ITEMS[id]&&ITEMS[id].food&&!ITEMS[id].raw&&id!=='rotten').reduce((a,id)=>a+P.bag[id],0):tk?(P.bag[tk]||0):(P.bag[k]||0);return `<button data-k="${i}" title="${tk?ITEMS[tk].n:n}" ${cnt?'':'disabled'}><b>${i+1}</b>${tk?pimg(tk,24):pimg('q'+i,24,ic)}${cnt?`<em>${cnt}</em>`:''}</button>`}).join('')+
     `<span class="gap"></span><button data-k="l" class="${P.lightOn&&P.bat>0?'on':''}" title="손전등 (L)" ${P.eq.light?'':'disabled'}>${pimg('light',24)}<i><u style="width:${P.bat|0}%;background:${P.bat<20?'#e0574d':'#ffd76a'}"></u></i></button>`+
     `<button data-k="b" title="가방 (Tab)">${pimg('backpack',24)}<i><u style="width:${Math.min(100,load*100)|0}%;background:${load>.85?'#e0574d':'#5aa7e0'}"></u></i></button>`;
@@ -4124,7 +4304,7 @@ function v3characters(ents,dt,nk){
     if(!im){fallback.push([k,o]);continue}
     const moving=o===P?(!!GO||joy.on||G.state==='trans'||MOVE_KEYS.some(key=>keys[key])):k===3?o.state!=='idle'||!!o.wander:!!o.moving;
     const frame=walkFrame(o,moving,V3.yaw),fw=im.width/3,fh=im.height/4,sprite=v3sprite(used++);
-    const pose=o===P?playerAttackFrame(o,V3.yaw):null,{width,height}=sprite.c;
+    const pose=o===P?playerAttackFrame(o,V3.yaw,frame):null,{width,height}=sprite.c;
     if(sprite.im!==im||sprite.frame!==frame||sprite.pose!==pose){
       sprite.x.clearRect(0,0,width,height);
       if(pose)sprite.x.drawImage(pose,0,0);
@@ -4588,7 +4768,9 @@ function drawFirstPerson(){
     attackStroke(g,[77,82],[wrist[0]-3,wrist[1]+1],4,'#625269');
     attackStroke(g,wrist,hand,12,'#332737');attackStroke(g,wrist,hand,8,'#b7897a');
     if(id!=='fist'){
-      const tip=pose?[hand[0]+pose[5]*1.5-12,hand[1]-24-pose[6]*.6]:[hand[0]-13,hand[1]-(id==='spear'?49:34)];
+      const length={spear:49,bow:37,pistol:24,shotgun:47}[id]||34;
+      const tip=WEAP[id].ammo?[hand[0]-13,hand[1]-length-(pose?pose[6]*.75:0)]
+        :pose?[hand[0]+pose[5]*1.5-12,hand[1]-24-pose[6]*.6]:[hand[0]-13,hand[1]-length];
       paintAttackWeapon(g,id,hand,tip);
       attackStroke(g,[hand[0]-3,hand[1]+1],[hand[0]+3,hand[1]+1],5,'#d2a48e');
     }else attackStroke(g,[hand[0]-4,hand[1]-2],[hand[0]+3,hand[1]-2],6,'#cc9b89');
@@ -4644,7 +4826,8 @@ function render3D(){
   V3.r.render(V3.scene,V3.cam);
   // 위에 얹는 2D: 글자·불꽃·피·진행 막대·화살표
   ctx=mctx;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  for(const f of fx){const a=1-f.t/f.life,q=v3proj(f.x,f.y,f.k==='txt'?.6:.4);
+  for(const f of fx){const a=1-f.t/f.life,q=v3proj(f.x,f.y,f.k==='txt'?.6:f.k==='shot'?.85:.4);
+    if(f.k==='shot'){drawShot(q,v3proj(f.ex,f.ey,.85),f.col,a);continue}
     if(f.k==='boom'){const r=(20+f.t/f.life*110)*zoom;ctx.globalAlpha=Math.max(0,a);const gr=ctx.createRadialGradient(q.x,q.y,2,q.x,q.y,r);gr.addColorStop(0,'rgba(255,240,200,.95)');gr.addColorStop(.4,'rgba(255,150,60,.7)');gr.addColorStop(1,'rgba(120,60,40,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();ctx.globalAlpha=1}
     else if(f.k==='txt'){ctx.globalAlpha=a;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(f.txt,q.x+1,q.y+1);ctx.fillStyle=f.col;ctx.fillText(f.txt,q.x,q.y);ctx.globalAlpha=1}
     else{ctx.fillStyle=f.k==='blood'?`rgba(140,20,18,${a})`:f.col;ctx.globalAlpha=f.k==='blood'?1:a;ctx.fillRect(q.x-2,q.y-2,4,4);ctx.globalAlpha=1}}
@@ -4734,6 +4917,7 @@ function render0(){
   // 효과
   for(const f of fx){
     const a=1-f.t/f.life;
+    if(f.k==='shot'){drawShot({x:f.x,y:f.y-12},{x:f.ex,y:f.ey-12},f.col,a);continue}
     if(f.k==='boom'){const r=20+f.t/f.life*110;ctx.globalAlpha=Math.max(0,a);const g=ctx.createRadialGradient(f.x,f.y-10,2,f.x,f.y-10,r);g.addColorStop(0,'rgba(255,240,200,.95)');g.addColorStop(.4,'rgba(255,150,60,.7)');g.addColorStop(1,'rgba(120,60,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f.x,f.y-10,r,0,7);ctx.fill();ctx.globalAlpha=1}
     else if(f.k==='txt'){ctx.globalAlpha=a;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(f.txt,f.x+1,f.y+1);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y);ctx.globalAlpha=1}
     else{ctx.fillStyle=f.k==='blood'?`rgba(140,20,18,${a})`:f.col;ctx.globalAlpha=f.k==='blood'?1:a;ctx.fillRect(f.x-1.5,f.y-1.5,3,3);ctx.globalAlpha=1}
@@ -5210,7 +5394,7 @@ function drawPlayer(){
   if(ART.player){
     const scale=characterScale2D();
     ctx.strokeStyle='rgba(120,220,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,14*scale,6*scale,0,0,7);ctx.stroke();
-    const alpha=P.fadeA!=null?P.fadeA:P.hurt>0?.6:1,pose=playerAttackFrame(P);
+    const alpha=P.fadeA!=null?P.fadeA:P.hurt>0?.6:1,pose=playerAttackFrame(P,0,walkFrame(P,moving||G.state==='trans'));
     if(pose){
       const s=TALL_H/TALL_FRAME_H*scale;
       ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(x,y+2,11*scale,4*scale,0,0,7);ctx.fill();
@@ -5224,9 +5408,9 @@ function drawPlayer(){
   ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(x,y+2,10,4,0,0,7);ctx.fill();
   ctx.fillStyle='#2c3440';ctx.fillRect(x-5,y-7+Math.max(0,bob),4,9);ctx.fillRect(x+1,y-7+Math.max(0,-bob),4,9);
   const fa=Math.atan2(P.fy,P.fx),w=WEAP[P.weapon.id];
-  const drawW=()=>{const sw=P.swing>0?(P.swing/.2-.5)*2.2:0,a=fa+sw,len=P.weapon.id==='fist'?8:w.reach*.42;
+  const drawW=()=>{const sw=P.swing>0?(P.swing/.2-.5)*2.2:0,a=fa+sw,len=P.weapon.id==='fist'?8:w.ammo?(P.weapon.id==='shotgun'?24:14):w.reach*.42;
     ctx.strokeStyle=w.col;ctx.lineWidth=P.weapon.id==='fist'?5:3.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+P.fx*6,y-13);ctx.lineTo(x+P.fx*6+Math.cos(a)*len,y-13+Math.sin(a)*len*.75);ctx.stroke();
-    if(P.swing>.05){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-12,w.reach,w.reach*.7,0,fa-1,fa+1);ctx.stroke()}};
+    if(!w.ammo&&P.swing>.05){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-12,w.reach,w.reach*.7,0,fa-1,fa+1);ctx.stroke()}};
   if(up)drawW();
   if(!up){ctx.fillStyle='#5a4a33';ctx.fillRect(x-7-P.fx*3,y-22,14,12)}
   ctx.fillStyle=P.hurt>0?'#ff8a80':'#3d6a9e';ctx.beginPath();ctx.ellipse(x,y-13,8,9,0,0,7);ctx.fill();
