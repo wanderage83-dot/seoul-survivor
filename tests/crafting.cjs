@@ -13,9 +13,20 @@ async function checkCrafting(page) {
     renderBase();
   });
   assert.equal(await page.locator('.forge-progress [aria-current]').textContent(), '강남');
-  assert.equal(await page.getByRole('button', {name: '구역 미도달', exact: true}).count(), 9);
+  assert.equal(await page.getByRole('button', {name: '구역 미도달', exact: true}).count(), 8);
   assert.match(await page.locator('#modal').textContent(), /나무판 3개 · 고철 2개/);
 
+  await page.locator('.recipe-card').filter({has:page.getByRole('heading',{name:'못방망이',exact:true})})
+    .getByRole('button',{name:/손질 목재 가공법/}).click();
+  assert.equal(await page.locator('.recipe-card:focus h4').textContent(), '손질 목재 ×2');
+  await page.getByRole('button',{name:'제작 가능만'}).click();
+  assert.equal(await page.locator('.recipe-card').count(), 0);
+  await page.getByRole('button',{name:'제작 가능만'}).click();
+  assert.equal(await page.locator('.recipe-card').count(), 4);
+  assert.equal(await page.evaluate(() => {
+    const panel = document.querySelector('#modal .wbody');
+    return panel.scrollWidth <= panel.clientWidth + 1;
+  }),true);
   const result = await page.evaluate(() => {
     const index = (id, stage) => RECIPES.findIndex(r => r.out?.[id] && (stage === undefined || r.stage === stage));
     const result = {};
@@ -27,39 +38,55 @@ async function checkCrafting(page) {
       G.stash = stash;
     };
 
-    prepare({}, {wood:12, scrap:14, parts:10, tape:4});
+    prepare({}, {wood:12, scrap:13, parts:10, tape:4, cloth:2});
     craftItem('nailbat');
     result.noBench = !G.stash.nailbat;
     craft(RECIPES.findIndex(r => r.furn === 'workbench'));
-    result.benchCost = hasF('workbench') && G.stash.wood === 9 && G.stash.scrap === 12;
-    for (let i = 0; i < 5; i++) craftItem('fitting');
-    result.parts = G.stash.fitting === 5 && G.stash.scrap === 2 && G.stash.parts === 5;
+    result.benchCost = hasF('workbench') && G.stash.wood === 9 && G.stash.scrap === 11;
+    craft(index('fitting'),0,3);
+    craft(index('fitting'),0,3);
+    craft(index('blank'),0,3);
+    result.parts = G.stash.fitting === 5 && G.stash.scrap === 1 && G.stash.parts === 5;
+    result.lumber = G.stash.blank === 6 && G.stash.wood === 3;
+    craftItem('nailbat');
+    result.nailbat = G.stash.nailbat === 1 && G.stash.blank === 4 && !G.stash.scrap;
+    craft(index('binding'),0,3);
+    result.batch = G.stash.binding === 4 && !G.stash.cloth && G.stash.tape === 2;
     craftItem('bow');
-    result.locked = !G.stash.bow && G.stash.wood === 9;
+    result.locked = !G.stash.bow && G.stash.blank === 4;
 
     leaveBase();
     travel(links.find(l => l.to === 'nonhyeon'));
     result.shortcut = craftStage() === 2 && !G.seenSub;
     Z = [];
-    prepare({wood:5, scrap:3, tape:2, fitting:1}, G.stash);
+    prepare({wood:5, scrap:3, tape:2, fitting:1, cloth:5}, G.stash);
+    craftItem('binding', 1);
+    craftItem('paddingkit', 1);
+    result.fieldPrep = P.bag.binding === 2 && P.bag.paddingkit === 2 && P.bag.cloth === 1;
+    craftItem('bandage', 1, 1);
+    result.fieldBandage = P.bag.bandage === 2 && P.bag.paddingkit === 1;
+
+    craftItem('binding', 1);
     craftItem('toolroll', 1);
     result.kit = P.bag.toolroll === 1;
     G.campScan = {x:P.x, y:P.y, risk:.2, clues:[]};
     campClaim();
-    P.bag.wood = 3;
+    P.bag.wood = 4;
     campWork();
+    craft(index('blank'),2,3);
+    result.campProcess = P.bag.blank === 4 && !P.bag.wood;
     result.camp = $('#modal').textContent.includes('임시 거점 작업대') && !craftWhy(recipe('bow'), 2);
     craftItem('bow', 2);
-    result.bow = P.bag.bow === 1 && !P.bag.fitting && !P.bag.wood;
+    result.bow = P.bag.bow === 1 && !P.bag.fitting && P.bag.blank === 1 && !P.bag.wood;
     talkEnd();
 
-    prepare({wood:1, scrap:2, can:88}, G.stash);
+    prepare({blank:1, scrap:2, can:88}, G.stash);
     result.full = craftWhy(recipe('arrow'), 1) === '가방 공간 부족';
     craftItem('arrow', 1);
-    result.atomic = P.bag.wood === 1 && P.bag.scrap === 2 && !P.bag.arrow;
+    result.atomic = P.bag.blank === 1 && P.bag.scrap === 2 && !P.bag.arrow;
     P.bag.can = 4;
     craftItem('arrow', 1);
-    result.arrows = P.bag.arrow === 5 && !P.bag.wood && P.bag.scrap === 1;
+    result.arrows = P.bag.arrow === 5 && !P.bag.blank && P.bag.scrap === 1;
     travel(links.find(l => l.to === 'sinsa'));
     result.sinsa = craftStage() === 3 && craftWhy(recipe('shotgun'), false) === '구역 미도달';
     G.stash.scrap = 3;
@@ -115,6 +142,9 @@ async function checkCrafting(page) {
     hud();
     result.spread = left.hp < left.max && right.hp < right.max && behind.hp === behind.max && P.bag.shell === 1;
     result.hud = $('#hotbar .wp em').textContent === '1' && $('#bAtk').textContent.includes('발사');
+    const icons = Object.keys(ITEMS).map(id => picon(id));
+    result.iconCoverage = icons.every(icon => icon.startsWith('data:image/png;base64,'));
+    result.distinct = new Set(['bow','pistol','shotgun','arrow','cartridge','shell','wood','blank','binding','paddingkit','fitting'].map(id=>picon(id))).size === 11;
     result.motion = ['bow','pistol','shotgun'].every(id => ATTACK_MOTION[ATTACK_KIND[id]].frames.length === 5);
     return result;
   });

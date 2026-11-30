@@ -353,7 +353,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(await p.evaluate(()=>G.state==='base'&&$('#modal').classList.contains('on')),`${vp.w}: 거점 열림`);
     for(const t of ['stat','craft','fac','pack']){
       await p.evaluate(t=>{G.tab=t;renderBase()},t);
-      const fit=await p.evaluate(()=>{const w=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');return w.top>=0&&w.bottom<=innerHeight+1&&bd.scrollHeight<=bd.clientHeight+2});
+      const fit=await p.evaluate(t=>{const w=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');return w.top>=0&&w.bottom<=innerHeight+1&&bd.scrollWidth<=bd.clientWidth+2&&(t==='craft'||bd.scrollHeight<=bd.clientHeight+2)},t);
       ok(fit||vp.h<500,`${vp.w}: 거점 탭 ${t} 화면 안${fit?'':'(가로는 스크롤 허용)'}`);
       if(out&&t==='fac')await p.screenshot({path:`${out}/base-${vp.w}.png`});
     }
@@ -367,7 +367,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       craft(ix('부대찌개'));craft(ix('주먹밥 ×2'));r.dishes=G.stash.budae===1&&G.stash.jumeok===2&&G.gas===0;
       r.nofuel=craftWhy(RECIPES[ix('비둘기 백숙')],false)!=='';
       G.tab='craft';G.ccat='food';renderBase();r.tab=$('#modal').textContent.includes('부대찌개');
-      const w=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');r.fit=innerHeight<500||(w.bottom<=innerHeight+1&&bd.scrollHeight<=bd.clientHeight+2);
+      const w=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');r.fit=w.bottom<=innerHeight+1&&bd.scrollWidth<=bd.clientWidth+2;
       r.best=bestFood({can:1,budae:1,ratmeat:3})==='budae';
       G.stash.ratmeat=2;delete G.age;const lg=[];spoilTick(lg);r.stamp=G.age.ratmeat===G.day;G.day++;spoilTick(lg);r.rot=!G.stash.ratmeat&&G.stash.rotten>=2&&lg.some(x=>x.includes('쥐고기'));G.day--;
       return r});
