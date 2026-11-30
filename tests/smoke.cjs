@@ -394,6 +394,26 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       r.win=G.state==='over'&&$('#screen').textContent.includes('구조 신호')&&!readSave();
       return r});
     ok(Object.values(zone).every(Boolean),`${vp.w}: 구역 이동·연결·송신 승리 ${JSON.stringify(zone)}`);
+    // 임시 거점: 지하 안 됨 · 논현에 잡기(단서) · 짐·방벽 · 습격 막고 잠 · 저장
+    const camp=await p.evaluate(()=>{const r={};newGame();Z=[];
+      const go=(id)=>{const l=links.find(l=>l.to===id);P.x=(l.x+.5)*T;P.y=(l.y+.5)*T;interact();Z=[]};
+      go('subway');P.stillT=3;r.noSub=!campOK()&&!enterTarget();go('nonhyeon');
+      let spot=null;for(let k=0;k<4000&&!spot;k++){const tx=2+(Math.random()*(MW-4)|0),ty=2+(Math.random()*(MH-4)|0);if(!walk(tx,ty))continue;P.x=(tx+.5)*T;P.y=(ty+.5)*T;if(!nearCont()&&!nearLink()&&!doorBuilding()&&!nearWander())spot=1}
+      P.stillT=3;const et=enterTarget();r.offer=!!(et&&et.claim);
+      P.bag={wood:4};enterNow();r.clues=G.state==='talk'&&document.querySelectorAll('#modal .list .it').length>=2&&!$('#modal .pri').disabled;$('#modal .pri').click();
+      const c=G.camps.nonhyeon;r.claim=!!c&&P.bag.wood===2&&G.state==='field';
+      P.x=c.x;P.y=c.y;r.open=enterTarget().camp===1;enterNow();r.menu=$('#modal').textContent.includes('잠자기');
+      P.bag={can:2,wood:3,scrap:2};campPut('can');campFort();r.stash=c.stash.can===1&&P.bag.can===1&&c.barr===1;
+      campCook();r.cook=CAMPFIRE&&$('#modal').textContent.includes('모닥불');talkEnd();r.fireOff=!CAMPFIRE;
+      c.risk=1;G.t=NIGHT+10;campOpen();{const R0=R;R=()=>0;campSleepAsk();R=R0}r.raidOn=!!ORAID;
+      for(let i=0;i<2400&&ORAID;i++){P.hp=100;update(1/30);Z=Z.filter(z=>!z.oraid)}
+      r.raid=!ORAID&&c.won===G.day&&c.raids===1;
+      const d0=G.day;campOpen();campSleepAsk();$('#modal .wfoot button').click();
+      r.slept=G.day===d0+1&&G.zone==='nonhyeon'&&G.state==='field'&&c.nights===1&&c.heat===1;
+      saveGame();loadGame();const c2=G.camps&&G.camps.nonhyeon;r.saved=!!c2&&c2.stash.can===1&&c2.heat===1&&c2.barr===1&&G.zone==='nonhyeon';
+      r.arrow=goalToday().includes('⛺')||G.t<NIGHT-30;
+      return r});
+    ok(Object.values(camp).every(Boolean),`${vp.w}: 임시 거점 ${JSON.stringify(camp)}`);
     // 사망
     await p.evaluate(()=>{newGame();P.hp=0});await p.waitForTimeout(200);
     ok(await p.evaluate(()=>G.state==='over'),`${vp.w}: 체력 0이면 끝`);

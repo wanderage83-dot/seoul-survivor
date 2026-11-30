@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #prompt{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.7);border:1px solid rgba(230,185,76,.5);padding:6px 14px;border-radius:16px;font-size:13px;pointer-events:none;z-index:5;white-space:nowrap;display:none}
 body:not(.touch) #prompt{bottom:86px}
 #enterBtn{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom));transform:translateX(-50%) scale(.9);z-index:6;display:none;align-items:center;gap:8px;padding:12px 22px;border-radius:28px;border:2px solid #ffd76a;background:linear-gradient(#6b4a1a,#3a2608);color:#fff3cf;font-size:15px;font-weight:bold;box-shadow:0 0 18px rgba(255,200,90,.55);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;transition:transform .15s}
-#enterBtn span{font-size:22px}#enterBtn b{color:#ffd76a}
+#enterBtn span{font-size:22px}.wfoot.camp{flex-wrap:wrap;gap:6px}.whead .x{min-width:36px;height:36px;padding:0;font-size:18px;color:#e8dcc0;background:transparent;border:1px solid var(--line);border-radius:8px}.wfoot.camp button{flex:1 1 30%}#enterBtn b{color:#ffd76a}
 #enterBtn.on{display:flex;transform:translateX(-50%) scale(1);animation:enterPulse 1.2s ease-in-out infinite}
 @keyframes enterPulse{50%{box-shadow:0 0 30px rgba(255,210,100,.9)}}
 body:not(.touch) #enterBtn{bottom:130px}
@@ -749,7 +749,7 @@ function talkTo(n){
     <div class="wfoot"><button onclick="talkEnd()">나중에</button><button class="pri" ${d.want.length&&!have?'disabled':''} onclick="recruit('${n.id}')">${d.want.length?`${have?ITEMS[have].n:'물건'} 주고 데려가기`:'데려가기'}</button></div></div>`;
   m.classList.add('on');
 }
-function talkEnd(){$('#modal').classList.remove('on');if(G.state==='talk'){G.state='field';last=performance.now()}}
+function talkEnd(){CAMPFIRE=false;$('#modal').classList.remove('on');if(G.state==='talk'){G.state='field';last=performance.now()}}
 function recruit(id){
   const d=SURV[id],have=d.want.find(i=>P.bag[i]);
   if(d.want.length&&!have)return;
@@ -1461,6 +1461,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyM')openMap();
   else if(e.code==='KeyZ')zoomCycle();
   else if(e.code==='KeyL')toggleLight();else if(e.code==='KeyC'&&G&&G.state==='field')toggleSneak();
+  if(e.code==='KeyB'&&G&&G.state==='field'){if(nearCamp())campOpen();else if(campOK()&&!campHere())campAsk();else if(campHere())toast('이 구역엔 이미 ⛺ 임시 거점이 있다','');else toast('여기선 거점을 잡을 수 없다 (논현·신사·한남대교·남산 바깥에서만)','')}
   else if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();openInv()}
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -2116,9 +2117,10 @@ function diffPick(){
 /* ───────── 건물 들어가기 단추·입구 강조 ─────────
    거리에서 건물 문(또는 ★ 거점) 앞에 서면 #enterBtn 「🚪 ○○ 들어가기」가 뜨고, 그 단추(또는 PC의 E)를 눌러야 들어간다.
    ✋ 단추와 땅 누르기로는 들어가지 않는다(문까지 걸어갈 뿐). drawDoors가 가까운 입구를 바닥 빛·문틀·🚪 표시로 강조한다. */
-function enterTarget(){if(!G||G.state!=='field'||G.area)return null;if(nearHome())return {home:1,name:'청운 오피스텔 · 옥탑방 거점'};const b=doorBuilding();return b?{b,name:b.name}:null}
+function enterTarget(){if(!G||G.state!=='field'||G.area)return null;if(nearHome())return {home:1,name:'청운 오피스텔 · 옥탑방 거점'};const b=doorBuilding();return b?{b,name:b.name}:campTarget()}
 function enterNow(){
   const t=enterTarget();if(!t)return false;
+  if(t.camp){campOpen();return true}if(t.claim){campAsk();return true}
   if(t.home)doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});
   else{const db=t.b;doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)})}
   return true;
@@ -2126,7 +2128,7 @@ function enterNow(){
 function enterBtnTick(){
   const el=$('#enterBtn');if(!el)return;const t=enterTarget();
   if(!t){if(el._on){el.classList.remove('on');el._on=0}return}
-  const h=`<span>🚪</span><b>${t.name}</b> 들어가기`;if(el._h!==h){el.innerHTML=h;el._h=h}
+  const h=t.camp?`<span>⛺</span><b>임시 거점</b> 열기`:t.claim?`<span>⛺</span><b>여기에 거점</b> 잡기`:`<span>🚪</span><b>${t.name}</b> 들어가기`;if(el._h!==h){el.innerHTML=h;el._h=h}
   if(!el._on){el.classList.add('on');el._on=1;el._t0=performance.now()}
 }
 function doorList(){const o=[];if(isStreet()&&!G.area){if(G.zone==='gangnam')o.push({x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T,name:'★ 거점',home:1});for(const b of buildings)if(b.floors)o.push({x:(b.door.x+.5)*T,y:(b.door.y+.5)*T,name:b.name,b})}return o}
@@ -2343,7 +2345,7 @@ function interact(noDoor){
   if(P.search)return;
   const tr=nearTrap();if(tr){checkTrap(tr);return}
   if(G.area){if(inHome()){if(nearDoor()){if(!G.stash.wood){toast('나무판이 없다 — 창고에 나무판이 있어야 고친다','red');return}P.search={repair:1,t:0,dur:1};return}if(RAID&&inTile()===10){toast('습격 중에는 나갈 수 없다','red');return}const f=nearFurn();if(f){useFurn(f);return}}const n=nearNpc();if(n){talkTo(n);return}const t=inTile();if(t){const {b,f}=G.area;doTrans({label:t===10?'거리':`${b.name} ${t===8?f+1:f-1}층`,out:t===10,quick:t!==10,fn:()=>useStairs(t)});return}}
-  else{if(nearWander()){wanderTalk();return}if(noDoor&&enterTarget()&&!nearCont()){toast('🚪 「들어가기」 단추를 누르면 들어간다','gold','enter');return}if(!noDoor&&nearHome()&&!nearCont()){doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});return}const l=nearLink();if(l){if(l.to==='final')travel(l);else doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return}const db=noDoor||nearCont()?null:doorBuilding();if(db){doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)});return}}
+  else{if(nearWander()){wanderTalk();return}if(nearCamp()&&!nearCont()){campOpen();return}{const et=enterTarget();if(noDoor&&et&&!et.claim&&!et.camp&&!nearCont()){toast('🚪 「들어가기」 단추를 누르면 들어간다','gold','enter');return}}if(!noDoor&&nearHome()&&!nearCont()){doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});return}const l=nearLink();if(l){if(l.to==='final')travel(l);else doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return}const db=noDoor||nearCont()?null:doorBuilding();if(db){doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)});return}}
   const c=nearCont();
   if(!c&&nearWater()){if(!P.bag.rod){toast('낚싯대가 있으면 붕어를 낚을 수 있다');return}P.search={fish:1,t:0,dur:6};noise(P.x,P.y,25,0);return}
   if(!c)return;
@@ -2436,7 +2438,7 @@ function update(dt){
   // 좀비
   for(const z of Z)updateZ(z,dt,night);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);critterTick(dt);trapTick(dt);raidTick(dt);dropTick(dt);wanderTick(dt);
+  allyUpdate(dt);finalTick(dt);nestTick(dt);critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
@@ -2605,8 +2607,8 @@ function renderBase(){
 const seenMark=()=>{G.seen=G.seen||[];for(const st of [P.bag,G.stash])for(const k in st)if(st[k]&&!G.seen.includes(k))G.seen.push(k)};
 const known=r=>!r.key||(G.seen||[]).includes(r.key);
 const hasIn=(st,need)=>Object.entries(need).every(([k,v])=>(st[k]||0)>=v);
-const fuelOk=(st,field)=>(G.gas||0)>0||st.butane>0||(!field&&st.wood>0);
-function useFuel(st,field){if((G.gas||0)>0){G.gas--;return}if(st.butane>0){take(st,'butane');G.gas=!field&&hasF('stove')?3:2;return}if(!field&&st.wood>0)take(st,'wood')}
+const fuelOk=(st,field)=>(G.gas||0)>0||st.butane>0||((!field||CAMPFIRE)&&st.wood>0);
+function useFuel(st,field){if((G.gas||0)>0){G.gas--;return}if(st.butane>0){take(st,'butane');G.gas=!field&&hasF('stove')?3:2;return}if((!field||CAMPFIRE)&&st.wood>0)take(st,'wood')}
 // 동료 기분(0~100, 처음 70). 30 아래면 아침 도움을 쉰다. 밤마다 +8. 개고기 요리·부대찌개·쑥떡에 반응한다
 const moodOf=id=>(G.mood||(G.mood={}))[id]??70;
 const DOG_TALK={malsun:[5,'옛날엔 다 먹었어. 남기지 말고.'],gangseok:[0,'먹어야 산다. 그게 다야.'],jisu:[0,'푹 익히기만 해. 덜 익은 건 안 돼.'],yuna:[-20,'…나 안 먹어. 말 걸지 마.'],doyun:[-8,'배달 가던 집에 개 키우던 애가 있었는데.']};
@@ -2621,9 +2623,9 @@ function craftWhy(r,field){
   const st=field?P.bag:G.stash;
   if(r.furn&&hasF(r.furn))return '설치됨';
   if(!field&&!hasF('workbench')&&(r.c==='tool'||r.c==='def'||(r.c==='med'&&r.n!=='붕대')||(r.furn&&r.furn!=='workbench')))return '작업대 필요';
-  if(field&&!r.hand)return '거점에서만';
+  if(field&&!r.hand&&!(CAMPFIRE&&r.c==='food'))return '거점에서만';
   if(r.knife&&!st.knife)return '식칼 필요';
-  if(r.fire&&field&&!st.burner)return '버너 필요';
+  if(r.fire&&field&&!st.burner&&!CAMPFIRE)return '버너 필요';
   if(r.fire&&!fuelOk(st,field))return field?'부탄가스 필요':'연료(부탄가스·나무판) 필요';
   if(!hasIn(st,r.need))return '재료 부족';
   if(r.act==='repair'&&P.weapon.id==='fist')return '든 무기 없음';
@@ -2645,11 +2647,11 @@ function craft(i,field){
   crewReact(r,field);
   if(field){if(r.fire){noise(P.x,P.y,90,1,'255,170,80');for(let k=0;k<6;k++)fx.push({k:'spark',x:P.x,y:P.y-10,vx:(R()-.5)*50,vy:-40-R()*40,t:0,life:.6,col:'#ffb060'})}else noise(P.x,P.y,30,0)}
   toast(`${r.n} 완료${r.fire&&field?' · 불 냄새가 퍼진다':''}`,'green');seenMark();sfx(r.fire?'crackle':'craft');
-  if(field)renderInv();else renderBase();
+  if(field){if(CAMPFIRE)campCook();else renderInv()}else renderBase();
 }
 function craftList(field){
   seenMark();const st=field?P.bag:G.stash,cat=field?null:(G.ccat||'food');
-  const rows=RECIPES.map((r,i)=>[r,i]).filter(([r])=>(field?r.hand:r.c===cat));
+  const rows=RECIPES.map((r,i)=>[r,i]).filter(([r])=>(field?(CAMPFIRE?r.c==='food':r.hand):r.c===cat));
   const chip=(k,v)=>{const h=st[k]||0;return `<span class="chip${h>=v?'':' lack'}">${ITEMS[k].ic}${ITEMS[k].n} ${h}/${v}</span>`};
   const unk=rows.filter(([r])=>!known(r)),keys=[...new Set(unk.map(([r])=>ITEMS[r.key].n))];
   return `<div class="list craft">${rows.filter(([r])=>known(r)).map(([r,i])=>{
@@ -2686,6 +2688,7 @@ function pack(id,d){
 }
 function sleep(){
   const log=[],day=G.day;G.nest={};HORDE=[];
+  for(const z in (G.camps||{})){const c=G.camps[z];c.heat=z===G.sleepAt?Math.min(5,(c.heat||0)+1):Math.max(0,(c.heat||0)-1)}if(G.sleepAt)log.push(`⛺ ${ZONES[G.sleepAt].n} 임시 거점에서 밤을 보냈다`);G.sleepAt=null;
   if(G.fac.smoke){let n=0;for(const k of ['dogmeat','ratmeat','birdmeat','fish'])while(n<3&&G.stash[k]){take(G.stash,k);n++}if(n){addTo(G.stash,'jerky',n);log.push(`훈연기: 육포 +${n}`)}}
   spoilTick(log);
   const fed=crewSleep(log);for(const id of [...fed])if(moodOf(id)<30){fed.delete(id);log.push(`<span class="no">${SURV[id].n}: 기분이 상해 오늘은 돕지 않는다 (기분 ${moodOf(id)})</span>`)}
@@ -2724,6 +2727,142 @@ function sleep(){
   m.classList.add('on');
 }
 
+/* ───────── 임시 거점(맵마다 하나) ─────────
+   논현·신사·한남대교·남산에 하나씩 잡는다(지하·강남 제외). 잠·작은 창고·모닥불 요리. 자리마다 숨은 위험도(소굴·트임·큰길·건물 입구)가 있고
+   고를 땐 단서만 보인다. 잘 때마다 위험도+흔적만큼 습격 확률, 흔적은 같은 곳에서 잘수록 쌓이고 다른 곳에서 자면 준다. 방벽을 올리면 준다. */
+const CAMP_ZONES=['nonhyeon','sinsa','bridge','namsan'],CAMP_COST={wood:2},CAMP_FORT={wood:3,scrap:2},CAMP_KINDS=8;
+let ORAID=null,CAMPFIRE=false;
+const campOK=()=>G&&CAMP_ZONES.includes(G.zone)&&!G.area;
+const campHere=()=>G&&!G.area&&G.camps&&G.camps[G.zone]||null;
+const nearCamp=()=>{const c=campHere();return c&&hyp(P.x-c.x,P.y-c.y)<52?c:null};
+function campScan(x,y){
+  const tx=x/T|0,ty=y/T|0,out=[];let risk=.18;
+  const ns=nests();let nd=1e9;for(const n of ns)nd=Math.min(nd,hyp(n.x-x,n.y-y));
+  if(nd<NEST_R*2.2){risk+=.42;out.push('가까운 곳에서 끙끙대는 소리가 끊이지 않는다')}
+  else if(nd<NEST_R*4){risk+=.2;out.push('바람결에 무언가 웅성거리는 소리가 실려 온다')}
+  else{risk-=.05;out.push('주위가 쥐 죽은 듯 조용하다')}
+  let open=0,all=0;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){all++;if(walk(tx+i,ty+j))open++}
+  const r=open/all;if(r>.86){risk+=.2;out.push('사방이 훤히 트여 있다')}else if(r<.6){risk-=.12;out.push('벽과 차에 둘러싸여 아늑하다')}else out.push('한쪽은 막혔고 한쪽은 트였다');
+  const tl=tile[ty*MW+tx];
+  if(isStreet()){
+    if(tl===0||tl===4){risk+=.12;out.push('큰길이 훤히 내다보인다')}else if(tl===3){risk-=.06;out.push('골목 안쪽이라 눈에 덜 띈다')}
+    const dn=buildings.filter(b=>b.floors&&hyp((b.door.x+.5)*T-x,(b.door.y+.5)*T-y)<5*T).length;
+    if(dn){risk+=Math.min(.24,dn*.08);out.push(dn>1?'건물 입구가 여럿 코앞이다':'건물 입구가 코앞이다')}
+  }else if(G.zone==='bridge'){risk+=.08;out.push('강바람에 소리가 멀리 실려 간다')}
+  else if(G.zone==='namsan'){risk+=.03;out.push('나무 사이로 그림자가 어른거린다')}
+  return {risk:clamp(risk,.05,.92),clues:out};
+}
+const campChance=c=>clamp(c.risk+.1*(c.heat||0)-.12*(c.barr||0),.03,.97);
+function campTarget(){
+  if(!G||G.state!=='field'||G.area||ORAID)return null;
+  const c=nearCamp();if(c)return {camp:1,name:'임시 거점'};
+  if(!campOK()||campHere()||(P.stillT||0)<1.2||nearCont()||nearLink()||doorBuilding()||nearWander())return null;
+  if(Z.some(z=>z.state==='chase'&&hyp(z.x-P.x,z.y-P.y)<9*T))return null;
+  return {claim:1,name:'여기에 거점'};
+}
+function campStill(dt){const m=hyp(P.x-(P.lsx??P.x),P.y-(P.lsy??P.y));P.lsx=P.x;P.lsy=P.y;P.stillT=m<.5?(P.stillT||0)+dt:0}
+const campHas=(need)=>Object.entries(need).every(([k,v])=>(P.bag[k]||0)>=v);
+const needTxt=need=>Object.entries(need).map(([k,v])=>`${ITEMS[k].ic}${ITEMS[k].n} ${P.bag[k]||0}/${v}`).join(' · ');
+function campAsk(){
+  if(!campOK()||campHere())return;
+  const sc=campScan(P.x,P.y),ok=campHas(CAMP_COST);G.campScan={x:P.x,y:P.y,...sc};G.state='talk';
+  $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>⛺ 여기에 임시 거점을 잡을까?</h2><small>${ZONES[G.zone].n} · 구역마다 한 곳</small></div></div><div class="wbody"><p class="desc">주위를 둘러본다…</p><div class="list">${sc.clues.map(t=>`<div class="it">· ${t}</div>`).join('')}</div><p class="desc">잡으면 이곳에서 잠자고(습격이 올 수 있다), 짐 ${CAMP_KINDS}종을 맡기고, 모닥불로 요리할 수 있다. 자리가 나쁘면 밤마다 무리가 찾아온다.<br>필요: ${needTxt(CAMP_COST)}</p></div><div class="wfoot"><button onclick="talkEnd()">다른 자리를 보자</button><button class="pri" ${ok?'':'disabled'} onclick="campClaim()">${ok?'여기로 정한다':'나무판이 모자라다'}</button></div></div>`;
+  $('#modal').classList.add('on');
+}
+function campClaim(){
+  const sc=G.campScan;if(!sc||!campHas(CAMP_COST))return;for(const k in CAMP_COST)take(P.bag,k,CAMP_COST[k]);relayout();
+  G.camps=G.camps||{};G.camps[G.zone]={x:sc.x,y:sc.y,risk:sc.risk,clues:sc.clues,heat:0,barr:0,stash:{},nights:0,raids:0,day:G.day};
+  talkEnd();sfx('craft');noise(P.x,P.y,60,0);toast('⛺ 임시 거점을 잡았다 — 침낭을 펴고 입구를 막았다','gold');saveGame();
+}
+function campOpen(){
+  const c=nearCamp();if(!c)return;G.state='talk';const night=G.t>NIGHT-30,raided=c.won===G.day;
+  const fortOk=(c.barr||0)<3&&campHas(CAMP_FORT);
+  const hist=c.nights?`이곳에서 ${c.nights}밤을 보냈다${c.raids?` · 습격 ${c.raids}번`:' · 아직 습격은 없었다'}`:'아직 하룻밤도 자지 않았다';
+  $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>⛺ 임시 거점</h2><small>${ZONES[G.zone].n} · ${G.day}일차 ${clockText()} · 방벽 ${'▮'.repeat(c.barr||0)}${'▯'.repeat(3-(c.barr||0))}</small></div><button class="x" onclick="talkEnd()">✕</button></div><div class="wbody">
+  <div class="list">${c.clues.map(t=>`<div class="it">· ${t}</div>`).join('')}<div class="it"><small>${hist}</small></div></div>
+  ${raided?'<p class="desc">🛡 오늘 밤 무리는 이미 물리쳤다.</p>':''}
+  </div><div class="wfoot camp">
+  <button class="pri" onclick="campSleepAsk()">🛏 잠자기</button>
+  <button onclick="campStash()">📦 짐 맡기기</button>
+  <button onclick="campCook()">🔥 모닥불 요리</button>
+  <button ${fortOk?'':'disabled'} onclick="campFort()" title="${needTxt(CAMP_FORT)}">🪵 방벽 보강${(c.barr||0)>=3?' (최대)':''}</button>
+  <button onclick="campLeave()">버리기</button></div></div>`;
+  $('#modal').classList.add('on');
+}
+function campFort(){const c=nearCamp();if(!c||(c.barr||0)>=3||!campHas(CAMP_FORT))return;for(const k in CAMP_FORT)take(P.bag,k,CAMP_FORT[k]);relayout();c.barr=(c.barr||0)+1;sfx('craft');noise(P.x,P.y,70,0);toast(`🪵 방벽을 한 겹 더 쌓았다 (${c.barr}/3)`,'gold');campOpen()}
+function campLeave(){
+  const c=nearCamp();if(!c)return;const n=Object.values(c.stash||{}).reduce((a,b)=>a+b,0);
+  if(!campLeave.ok){campLeave.ok=1;toast(n?`정말 버릴까? 맡긴 짐 ${n}개와 방벽을 잃는다 — 한 번 더 누르면 버린다`:'한 번 더 누르면 이 거점을 버린다','red');setTimeout(()=>campLeave.ok=0,3000);return}
+  campLeave.ok=0;delete G.camps[G.zone];talkEnd();toast('⛺ 거점을 버렸다','');saveGame();
+}
+function campStash(){
+  const c=nearCamp();if(!c)return;const st=c.stash||(c.stash={}),kinds=Object.keys(st).length;
+  const row=(k,n,act,lab,dis)=>`<div class="it"><div class="nm"><b>${pimg(k,16)} ${ITEMS[k].n}</b> <span class="d">${n}</span></div><button ${dis?'disabled':''} onclick="${act}">${lab}</button></div>`;
+  const bag=Object.keys(P.bag).filter(k=>P.bag[k]>0&&ITEMS[k]).map(k=>row(k,P.bag[k],`campPut('${k}')`,'맡기기',!st[k]&&kinds>=CAMP_KINDS)).join('')||'<div class="it"><small>가방이 비었다</small></div>';
+  const box=Object.keys(st).map(k=>row(k,st[k],`campGet('${k}')`,'꺼내기',!canCarry(k))).join('')||'<div class="it"><small>맡긴 짐이 없다</small></div>';
+  $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>📦 거점 짐</h2><small>${kinds}/${CAMP_KINDS}종 · 습격에 방벽이 뚫리면 절반을 잃는다</small></div><button class="x" onclick="campOpen()">✕</button></div><div class="wbody"><h3>맡긴 짐</h3><div class="list">${box}</div><h3>가방</h3><div class="list">${bag}</div></div><div class="wfoot"><button class="pri" onclick="campOpen()">돌아가기</button></div></div>`;
+}
+function campPut(k){const c=nearCamp();if(!c||!P.bag[k])return;if(!c.stash[k]&&Object.keys(c.stash).length>=CAMP_KINDS)return;take(P.bag,k);addTo(c.stash,k);if(k===P.weapon.id&&!P.bag[k]){}relayout();campStash()}
+function campGet(k){const c=nearCamp();if(!c||!c.stash[k]||!canCarry(k))return;take(c.stash,k);addTo(P.bag,k);relayout();campStash()}
+function campCook(){
+  const c=nearCamp();if(!c)return;CAMPFIRE=true;
+  $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>🔥 모닥불 요리</h2><small>가방 재료로 · 연료는 부탄가스 또는 나무판 · 불 냄새가 퍼진다</small></div><button class="x" onclick="CAMPFIRE=false;campOpen()">✕</button></div><div class="wbody">${craftList(true)}<p class="desc">${fuelText(P.bag)}</p></div><div class="wfoot"><button class="pri" onclick="CAMPFIRE=false;campOpen()">돌아가기</button></div></div>`;
+}
+function campSleepAsk(){
+  const c=nearCamp();if(!c)return;
+  if(G.t<NIGHT-60&&!campSleepAsk.ok){campSleepAsk.ok=1;setTimeout(()=>campSleepAsk.ok=0,3000);toast('아직 해가 높다 — 한 번 더 누르면 그래도 잔다','');return}
+  campSleepAsk.ok=0;
+  if(c.won!==G.day&&R()<campChance(c)){campRaidStart(c);return}
+  campDoSleep(c);
+}
+function campDoSleep(c){
+  $('#modal').classList.remove('on');G.sleepAt=G.zone;c.nights=(c.nights||0)+1;G.state='base';sleep();
+  if(G.state==='over')return;Z=Z.filter(z=>hyp(z.x-P.x,z.y-P.y)>8*T);
+  const b=$('#modal .wfoot button');if(b)b.setAttribute('onclick',"$('#modal').classList.remove('on');G.state='field';last=performance.now();morningSms()");
+}
+function campRaidStart(c){
+  talkEnd();const n=Math.min(22,4+2*Math.ceil(G.day/3)+2*(c.heat||0)),max=60+(c.barr||0)*60;
+  ORAID={zone:G.zone,t:0,n,arr:0,spT:.5,hp:max,max,broken:false,bang:0};c.raids=(c.raids||0)+1;
+  toast('🚨 잠들려는 순간… 어둠 속에서 무리가 몰려온다! 거점을 지켜라','red','raid');sfx('alarm');shake=Math.max(shake,4);
+}
+function campSpawnPt(c){
+  const ns=nests().slice().sort((a,b)=>hyp(a.x-c.x,a.y-c.y)-hyp(b.x-c.x,b.y-c.y))[0],ba=ns?Math.atan2(ns.y-c.y,ns.x-c.x):R()*6.28;
+  for(let k=0;k<60;k++){const a=ba+(R()-.5)*(k<30?1.6:6.28),d=(9+R()*4)*T,x=c.x+Math.cos(a)*d,y=c.y+Math.sin(a)*d,tx=x/T|0,ty=y/T|0;if(walk(tx,ty))return [(tx+.5)*T,(ty+.5)*T]}
+  return null;
+}
+function campRaidTick(dt){
+  const O=ORAID;if(!O)return;const c=G.camps&&G.camps[O.zone];
+  if(!c||G.zone!==O.zone||G.area){ORAID=null;toast('무리를 피해 자리를 떴다 — 오늘 밤 그 거점에선 못 잔다','red','raid');if(c)c.fled=G.day;return}
+  O.t+=dt;O.spT-=dt;
+  if(O.arr<O.n&&O.spT<=0){O.spT=.85;const p=campSpawnPt(c);if(p){O.arr++;const s=Math.ceil(G.day/3),r=R();spawnZ(p[0],p[1],r<.12+s*.04?'runner':r>.93?'screamer':'walker');const z=Z[Z.length-1];z.state='chase';z.lost=0;z.lx=c.x;z.ly=c.y;z.horde=1;z.oraid=1}else O.arr++}
+  if(!O.broken){let k=0;for(const z of Z)if(z.oraid&&hyp(z.x-c.x,z.y-c.y)<56)k++;
+    if(k){O.hp-=Math.min(k,5)*1.7*(1+G.day*.05)*dt;O.bang-=dt;if(O.bang<=0){O.bang=.6;sfx('bang',{x:c.x,y:c.y,vol:.8})}}
+    if(O.hp<=0){O.broken=true;O.hp=0;let lost=0;for(const k2 in c.stash){const l=Math.ceil(c.stash[k2]/2);lost+=l;take(c.stash,k2,l)}c.barr=0;toast(`방벽이 무너졌다! ${lost?`맡긴 짐 ${lost}개가 짓밟혔다`:'방벽이 모두 부서졌다'}`,'red','raid');sfx('boom',{vol:.5})}}
+  if(O.arr>=O.n&&!Z.some(z=>z.oraid)){ORAID=null;c.won=G.day;cntAdd('raid');skGain('melee',5);sfx('done');toast('🛡 무리를 물리쳤다 — 이제 거점에서 잘 수 있다','gold','raid')}
+}
+function drawCamp(){
+  const c=campHere();if(!c)return;const t=performance.now()/1000,x=c.x,y=c.y,night=G.t>NIGHT-20;
+  const gr=ctx.createRadialGradient(x+14,y+18,2,x+14,y+18,night?90:44);gr.addColorStop(0,`rgba(255,170,80,${night?.42:.18})`);gr.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x+14,y+18,night?90:44,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(255,200,120,.55)';ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,44,30,0,0,7);ctx.stroke();ctx.setLineDash([]);
+  if(ORAID&&!ORAID.broken){const k=ORAID.hp/ORAID.max;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-30,y-52,60,7);ctx.fillStyle=k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';ctx.fillRect(x-29,y-51,58*k,5)}
+  if(V3GROUND)return;
+  for(let i=0;i<(c.barr||0)*5;i++){const a=i/((c.barr||0)*5)*6.28+.3;ctx.fillStyle=i%2?'#7a5a36':'#8e6a40';ctx.fillRect(x+Math.cos(a)*40-6,y+Math.sin(a)*26-3,12,5)}
+  drawFArt('bed',x-8,y+6,1.3);drawFArt('box',x+28,y-8,1.1);drawFArt('firepit',x+16,y+26,1.2);
+  const f=.6+.4*Math.sin(t*9);ctx.fillStyle=`rgba(255,${150+f*60|0},60,.9)`;ctx.beginPath();ctx.moveTo(x+10,y+16);ctx.lineTo(x+16,y+4-f*5);ctx.lineTo(x+22,y+16);ctx.fill();
+  ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText('⛺ 임시 거점',x+1,y-37);ctx.fillStyle='#ffd76a';ctx.fillText('⛺ 임시 거점',x,y-38);
+}
+function v3camp(nk){
+  const T3=V3.T,c=campHere(),key=c?`${G.zone}|${c.x}|${c.y}|${c.barr||0}`:'';
+  if(V3.campKey!==key){V3.campKey=key;if(V3.campG){V3.scene.remove(V3.campG);V3.campG.traverse(m=>{if(m.geometry)m.geometry.dispose()})}V3.campG=null;
+    if(c){const g=new T3.Group(),cx=c.x/T,cz=c.y/T,box=new T3.BoxGeometry(1,1,1),mm={};
+      const put=(parts,ox,oz,sc)=>{for(const p of parts){const col=p[6],m=mm[col+(p[7]?'g':'')]||(mm[col+(p[7]?'g':'')]=p[7]?new T3.MeshBasicMaterial({color:col,toneMapped:false}):new T3.MeshLambertMaterial({color:col}));
+        const me=new T3.Mesh(box,m);me.scale.set(p[3]*sc,p[4]*sc,p[5]*sc);me.position.set(cx+ox+(p[0]+p[3]/2)*sc,(p[1]+p[4]/2)*sc,cz+oz+(p[2]+p[5]/2)*sc);me.castShadow=true;me.receiveShadow=true;g.add(me)}};
+      put(VOXF.bed,-.25,.1,.62);put(VOXF.box,.9,-.35,.5);put(VOXF.firepit,.45,.85,.6);
+      const nb=(c.barr||0)*6;for(let i=0;i<nb;i++){const a=i/nb*6.28+.3;put([[-.35,0,-.06,.7,.32+(i%3)*.08,.12,i%2?'#7a5a36':'#8e6a40']],Math.cos(a)*1.35,Math.sin(a)*1.0,1)}
+      V3.scene.add(g);V3.campG=g;
+      if(!V3.campL){V3.campL=new T3.PointLight(0xff9a4a,0,9,1.4);V3.scene.add(V3.campL)}V3.campL.position.set(cx+.45,.9,cz+.85)}}
+  if(V3.campL)V3.campL.intensity=c?(1.2+3.5*nk)*(.8+.2*Math.sin(performance.now()/90)):0;
+}
 /* ───────── 저장·불러오기 ─────────
    브라우저 localStorage 한 칸. 지도는 seed로 다시 만들고, 바뀐 것(창고·가방·뒤진 상자·경보 울린 차·층별 상자)만 저장한다.
    좀비 위치는 저장하지 않는다(불러오면 그날 수만큼 다시 퍼진다). 죽거나 구조 신호를 보내면 저장을 지운다.
@@ -2744,7 +2883,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,surv:G.surv,follow:G.follow||null,zone:G.zone,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null},
+      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,surv:G.surv,follow:G.follow||null,zone:G.zone,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -2755,7 +2894,7 @@ function loadGame(){
   newGame();
   const zones=d.v===1?{gangnam:{conts:d.conts,cars:d.cars}}:d.zones;
   Object.assign(G,d.G,{floors:{},area:null,floorSave:d.floors||{},zoneSave:zones||{},saveT:15,zone:'gangnam',final:null});
-  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;if(G.seenBri){G.seenNon=1;G.seenSin=1}G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
+  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;if(G.seenBri){G.seenNon=1;G.seenSin=1}G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.camps=G.camps||{};ORAID=null;G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
   ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();else for(const id of SURV_ORDER){const s=G.surv[id];if(s&&s.st==='lost'&&!buildings.some(b=>b.x===s.bx&&b.y===s.by)){const c=buildings.filter(b=>b.floors>=2&&!b.home);const b=c[Math.random()*c.length|0];if(b)Object.assign(s,{bx:b.x,by:b.y,f:2+(Math.random()*(b.floors-1)|0)})}}
   Object.assign(P,d.P,{sta:100,tired:false,sneak:false,bag:d.P.bag||{},search:null,eq:Object.assign({head:null,body:null,pack:null,light:'light'},d.P.eq||{}),bat:d.P.bat??70,lightOn:false,lightManual:false});
   if(P.weapon.id==='fist')P.weapon.dur=Infinity;
@@ -2790,7 +2929,7 @@ const HELP=[
  ['❤ 살아남기','<b>체력</b> 0 또는 <b>감염</b> 100이면 끝. 물리면 감염이 오르고 항생제로 낮춘다.<br>배고픔·갈증이 0이면 체력이 깎인다. 아이템 줄 1~5로 바로 먹고 마시고 치료한다.'],
  ['🔊 소리와 좀비','걷기·달리기·공격·뒤지기 모두 <b>소리</b>를 낸다. 소리를 들은 좀비가 확인하러 온다.<br>눈치채지 못한 좀비를 치면 기습 피해. <b>비명꾼</b>은 다른 좀비를 부르니 먼저 잡자. 깜박이는 차 트렁크는 경보가 울린다.<br><b style="color:#ff6a5a">⚠ 소굴</b>(빨간 원) 안에서 좀비에게 들키거나 뛰면 좀비 무리가 쏟아져 나온다. 살금살금 지나가거나, 각오하고 싸우면 무리는 좋은 물건을 떨어뜨린다. 폭죽(5)을 던져 좀비를 끌어낼 수 있다.'],
  ['🎒 뒤지기와 가방','상자·가게·차 트렁크 앞에서 [E/✋] → 전리품 창에서 줍는다.<br>가방은 <b>칸</b>으로 찬다. 끌어서 옮기고, 「정렬」·「정리」로 빈칸을 만든다. 무기·헬멧·조끼·배낭·손전등은 장비 칸에 끼운다.'],
- ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(제작 → 🪑 가구)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.'],
+ ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(제작 → 🪑 가구)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.<br><b>⛺ 임시 거점</b>: 논현·신사·한남대교·남산 바깥에서 잠깐 멈춰 서면 「여기에 거점 잡기」 단추가 뜬다(PC는 B, 나무판 2). 구역마다 한 곳. 잠·짐 8종·모닥불 요리가 되지만, 자리가 나쁘면 잘 때마다 무리가 온다. 고를 때 들리는 단서를 잘 듣자. 지하는 안 된다.'],
  ['📈 숙련·습격','하면 할수록 오른다. <b>근접 전투</b>(때리기) · <b>뒤지기</b>(빨라짐) · <b>요리</b>(한 그릇 더) · <b>제작</b>(재료 아낌) · <b>은신</b>(발소리 줄고 기습 강해짐). 거점 상태 탭에 막대로 나온다.<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
  ['🦶 기력·사건','<b>기력</b>(발밑 막대): 달리면 줄고 다 쓰면 숨이 차서 잠깐 못 달린다. <b>🦶 살금살금</b>(C·🦶): 느리지만 조용하고, 뒤에서 치면 크게 들어간다.<br><b>🩸 출혈</b>은 붕대로 멈춘다.<br><b>📦 보급 낙하</b>(정오, 좀비가 몰린다) · <b>📻 의뢰</b>(창고에 물건을 두면 보상) · <b>🧍 떠도는 생존자</b>(거래·위협·보내기)가 가끔 생긴다.'],
  ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·계단·사람을 누르면 가서 쓴다(누른 채 끌면 계속 따라감). <b>건물</b>은 빛나는 입구(🚪) 앞에 서면 뜨는 <b>「🚪 들어가기」 단추</b>를 눌러야 들어간다<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 오른쪽 ⚔ 공격 · ✋ 뒤지기 · 🚪 단추로 건물 들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
@@ -2858,7 +2997,10 @@ function goalSteps(){
 function goalToday(){
   if(G.final)return `📡 송신 ${Math.floor(G.final.p*100)}% — 송신소 곁을 지켜라`;
   if(G.t<NIGHT-30){const m=(NIGHT-G.t)/DAY*1080|0;return `☀ 해 지기까지 ${m/60|0}시간 ${m%60}분 · 그 전에 ★ 거점 귀환`}
-  if(G.t<NIGHT)return '🌆 곧 해가 진다 — ★ 거점으로!';
+  const cp=G.camps&&G.camps[G.zone],can=CAMP_ZONES.includes(G.zone)&&!cp;
+  if(G.t<NIGHT)return cp?'🌆 곧 해가 진다 — ⛺ 임시 거점으로!':can?'🌆 곧 해가 진다 — 강남 ★ 거점으로, 또는 여기 ⛺ 임시 거점을 잡자 (멈춰 서면 단추)':'🌆 곧 해가 진다 — ★ 거점으로!';
+  if(cp)return '🌙 밤 — ⛺ 임시 거점에서 잠자기';
+  if(can)return '🌙 밤 — 강남 거점으로 돌아가거나 ⛺ 임시 거점 잡기';
   return G.zone==='gangnam'&&!G.area?'🌙 밤 — ★ 거점에 들어가 잠자기':'🌙 밤 — 거점(강남)으로 돌아가 잠자기';
 }
 // 지금 목표가 이 구역에서 가리키는 곳: 다음 구역으로 가는 출입구, 남산이면 송신소. 건물 안·없으면 null
@@ -3072,7 +3214,7 @@ function moodProps(tx,tz,nk,inDark){
         const g=.05+.04*(1-ph);col.setRGB(g,g*.95,g*1.05);V3.smoke.setColorAt(si,col);si++}
       const gf=fk(c.s+.5)*(.55+.45*nk);M.makeScale(6.5,1,6.5);M.setPosition(c.x,.05,c.z);V3.fglow.setMatrixAt(ci,M);col.setRGB(gf,gf*.42,gf*.1);V3.fglow.setColorAt(ci,col)});
     for(const m of [V3.flames,V3.smoke,V3.fglow]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
-  beamsTick(tx,tz,nk,inDark);wetTick(tx,tz,nk,inDark);
+  beamsTick(tx,tz,nk,inDark);wetTick(tx,tz,nk,inDark);v3camp(nk);
   moodOverlay();
 }
 function moodOverlay(){
@@ -3779,7 +3921,7 @@ function render3D(){
   for(const d of decals){if(d.k){if(ART[d.k]&&!DECO[d.k])drawProp(d.k,d.x,d.y);continue}ctx.fillStyle='rgba(90,10,8,.6)';ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.6,d.a,0,7);ctx.fill()}
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle='rgba(230,185,76,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.5*(1-k)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r*Math.min(1,k*1.6),0,7);ctx.stroke()}
-  V3GROUND=true;drawFinal();drawGoalMark();drawDrop();drawDoors();drawPev();drawTraps();drawCritters();drawNests();drawGo();
+  V3GROUND=true;drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawTraps();drawCritters();drawNests();drawGo();
   drawHomeFurn();V3GROUND=false;
   for(const f of thrown)drawFire(f);
   ctx=mctx;V3.gtex.needsUpdate=true;}
@@ -3808,7 +3950,7 @@ function render3D(){
   if(P.hurt>0||P.hp<30){const a=P.hurt>0?P.hurt*1.2:.15+.1*Math.sin(performance.now()/300);const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,'rgba(150,0,0,0)');gr.addColorStop(1,`rgba(150,0,0,${a})`);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
   {const g2=goalTarget();if(g2)edgeArrow(g2.x,g2.y,'🎯 '+g2.lab.replace(/^[▼📡] /,''),'#ff9a6a',18)}
   dropArrow();pevArrow();
-  if(!G.area){let gx2=hx,gy2=hy,gl='거점';if(G.zone!=='gangnam'){const bl=links.filter(l=>l.to===ZONES[G.zone].back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];if(bl){gx2=(bl.x+.5)*T;gy2=(bl.y+.5)*T;gl='돌아가는 길'}}edgeArrow(gx2,gy2,gl,'rgba(230,185,76,.95)',0)}
+  if(!G.area){let gx2=hx,gy2=hy,gl='거점';const cp2=campHere();if(cp2){gx2=cp2.x;gy2=cp2.y;gl='⛺ 거점'}else if(G.zone!=='gangnam'){const bl=links.filter(l=>l.to===ZONES[G.zone].back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];if(bl){gx2=(bl.x+.5)*T;gy2=(bl.y+.5)*T;gl='돌아가는 길'}}edgeArrow(gx2,gy2,gl,'rgba(230,185,76,.95)',0)}
   drawFinalBar();
 }
 const V3V=()=>V3.vec||(V3.vec=new V3.T.Vector3());
@@ -3841,7 +3983,7 @@ function render0(){
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle=`rgba(230,185,76,${.35+.35*pulse})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   // 소리 원
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.45*(1-k)})`;ctx.lineWidth=2/zoom+1;ctx.beginPath();ctx.ellipse(n.x,n.y,n.r*Math.min(1,k*1.6),n.r*Math.min(1,k*1.6)*.7,0,0,7);ctx.stroke()}
-  drawFinal();drawGoalMark();drawDrop();drawDoors();drawPev();drawTraps();drawCritters();if(VLOOK==='basic')drawNests();drawGo();
+  drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawTraps();drawCritters();if(VLOOK==='basic')drawNests();drawGo();
   // 뒤질 것
   for(const c of conts){if(c.car||c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1)continue;drawCont(c)}
   drawHomeFurn();
@@ -3889,6 +4031,7 @@ function render0(){
     if(lit){const fa=Math.atan2(P.fy,P.fx),L=300*zoom*(P.bat<15?.6:1);
     g=dctx.createRadialGradient(p.x,p.y,20,p.x,p.y,L);g.addColorStop(0,'rgba(0,0,0,.97)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;
     dctx.beginPath();dctx.moveTo(p.x,p.y);dctx.arc(p.x,p.y,L,fa-.42,fa+.42);dctx.closePath();dctx.fill()}
+    {const cp=campHere();if(cp){const q=toScreen(cp.x+14,cp.y+16),r=(78+6*Math.sin(performance.now()/120))*zoom;g=dctx.createRadialGradient(q.x,q.y,4,q.x,q.y,r);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,r,0,7);dctx.fill()}}
     if(ALLY){const q=toScreen(ALLY.x,ALLY.y-10);g=dctx.createRadialGradient(q.x,q.y,4,q.x,q.y,36*zoom);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,36*zoom,0,7);dctx.fill()}
     for(const f of thrown)if(f.st==='burn'){const q=toScreen(f.x,f.y);g=dctx.createRadialGradient(q.x,q.y,5,q.x,q.y,80*zoom);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,80*zoom,0,7);dctx.fill()}
     if(VLOOK!=='basic')noirNightCut();
@@ -3901,8 +4044,8 @@ function render0(){
   drawRain();
   if(P.hurt>0||P.hp<30){const a=P.hurt>0?P.hurt*1.2:.15+.1*Math.sin(performance.now()/300);const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(150,0,0,0)');g.addColorStop(1,`rgba(150,0,0,${a})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   // 거점 방향
-  let gx=hx,gy=hy,gl='거점';
-  if(G.zone!=='gangnam'){const bl=links.filter(l=>l.to===ZONES[G.zone].back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];if(bl){gx=(bl.x+.5)*T;gy=(bl.y+.5)*T;gl='돌아가는 길'}}
+  let gx=hx,gy=hy,gl='거점';const cp1=campHere();
+  if(cp1){gx=cp1.x;gy=cp1.y;gl='⛺ 거점'}else if(G.zone!=='gangnam'){const bl=links.filter(l=>l.to===ZONES[G.zone].back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];if(bl){gx=(bl.x+.5)*T;gy=(bl.y+.5)*T;gl='돌아가는 길'}}
   const hs=toScreen(gx,gy);
   {const g=goalTarget();if(g)edgeArrow(g.x,g.y,'🎯 '+g.lab.replace(/^[▼📡] /,''),'#ff9a6a',18)}
   dropArrow();pevArrow();
