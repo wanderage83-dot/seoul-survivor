@@ -28,6 +28,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #cam-controls #cam-angle{touch-action:none;cursor:grab;font-size:11px;min-inline-size:40px;font-variant-numeric:tabular-nums}
 #cam-angle:active{cursor:grabbing}
 body.touch #cam-controls button{min-inline-size:36px;min-height:36px}
+@media (max-height:500px) and (orientation:landscape){
+  body.touch #info{position:relative}
+  body.touch #cam-controls:not([hidden]){position:absolute;top:62%;right:100%;margin:0 5px 0 0}
+}
 #toasts{position:fixed;top:calc(112px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:6;width:92vw}
 .toast{background:rgba(0,0,0,.72);padding:5px 12px;border-radius:14px;font-size:13px;animation:tf 2.8s forwards;text-align:center}
 .toast.red{color:#ffb2aa;border:1px solid rgba(224,87,77,.5)}
@@ -3255,7 +3259,7 @@ const HELP=[
  ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(제작 → 🪑 가구)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.<br><b>⛺ 임시 거점</b>: 논현·신사·한남대교·남산 바깥에서 잠깐 멈춰 서면 「여기에 거점 잡기」 단추가 뜬다(PC는 B, 나무판 2). 구역마다 한 곳. 잠·짐 8종·모닥불 요리가 되지만, 자리가 나쁘면 잘 때마다 무리가 온다. 고를 때 들리는 단서를 잘 듣자. 지하는 안 된다.'],
  ['📈 숙련·습격','하면 할수록 오른다. <b>근접 전투</b>(때리기) · <b>뒤지기</b>(빨라짐) · <b>요리</b>(한 그릇 더) · <b>제작</b>(재료 아낌) · <b>은신</b>(발소리 줄고 기습 강해짐). 거점 상태 탭에 막대로 나온다.<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
  ['🦶 기력·사건','<b>기력</b>(발밑 막대): 달리면 줄고 다 쓰면 숨이 차서 잠깐 못 달린다. <b>🦶 살금살금</b>(C·🦶): 느리지만 조용하고, 뒤에서 치면 크게 들어간다.<br><b>🩸 출혈</b>은 붕대로 멈춘다.<br><b>📦 보급 낙하</b>(정오, 좀비가 몰린다) · <b>📻 의뢰</b>(창고에 물건을 두면 보상) · <b>🧍 떠도는 생존자</b>(거래·위협·보내기)가 가끔 생긴다.'],
- ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·계단·사람을 누르면 가서 쓴다(누른 채 끌면 계속 따라감). <b>건물</b>은 빛나는 입구(🚪) 앞에 서면 뜨는 <b>「🚪 들어가기」 단추</b>를 눌러야 들어간다<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 3D에서는 지도 아래 ↶·↷ 또는 각도 숫자를 끌어서 회전 · 오른쪽 ⚔ 공격 · ✋ 뒤지기 · 🚪 단추로 건물 들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
+ ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·계단·사람을 누르면 가서 쓴다(누른 채 끌면 계속 따라감). <b>건물</b>은 빛나는 입구(🚪) 앞에 서면 뜨는 <b>「🚪 들어가기」 단추</b>를 눌러야 들어간다<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 3D에서는 지도 옆 회전 버튼 또는 각도 숫자를 끌어서 회전 · 오른쪽 ⚔ 공격 · ✋ 뒤지기 · 🚪 단추로 건물 들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
 ];
 let HELPI=0,HELPBACK=null,HELPSMS=false;
 function openHelp(fromTitle){HELPBACK=fromTitle?'title':G&&G.state;if(G&&G.state==='field')G.state='pause';HELPI=0;renderHelp()}
