@@ -22,7 +22,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       r.closed=G.state==='field';r.flag=localStorage.getItem('seoul-survivor-help')==='1';return r});
     ok(Object.values(help).every(Boolean),`${vp.w}: 첫 시작에 게임 방법 ${JSON.stringify(help)}`);
     ok(await p.evaluate(()=>G&&G.state==='field'&&Z.length>0),`${vp.w}: 게임 시작·좀비 생성`);
-    const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('지하에 내려가기'),today:t.includes('해 지기까지')};
+    const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('신논현역 지나 논현'),today:t.includes('해 지기까지')};
       G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;
       G.t=NIGHT+5;hud();o.night=$('#goal').textContent.includes('잠자기');G.t=10;
       const open=GOALOPEN;g.click();o.toggle=GOALOPEN!==open;g.click();hud();return o});
@@ -98,7 +98,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(tm).every(Boolean),`${vp.w}: 눌러서 가기(땅·좀비·상자·키 취소) ${JSON.stringify(tm)}`);
     // 아이템 줄이 화면 아래에 붙음 · 목표가 화면·미니맵·지도에 표시
     const mk=await p.evaluate(()=>{const r={},hb=$('#hotbar').getBoundingClientRect();r.bottom=hb.bottom>innerHeight-80&&hb.bottom<=innerHeight;
-      G.seenSub=0;const g=goalTarget();r.goal=!!g&&links.some(l=>l.to==='subway'&&(l.x+.5)*T===g.x);
+      G.seenSub=0;const g=goalTarget();r.goal=!!g&&links.some(l=>l.to==='nonhyeon'&&(l.x+.5)*T===g.x);
       openMap();r.map=$('#modal').textContent.includes('목표');closeMap();return r});
     ok(Object.values(mk).every(Boolean),`${vp.w}: 아이템 줄 아래·목표 표시 ${JSON.stringify(mk)}`);
     // 조이스틱 없음·두 번 누르면 달리기
@@ -229,7 +229,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       try{for(const n of['step','hit','kill','groan','boom','bang','door','level','done','sms','heart','splash'])sfx(n,{x:P.x,y:P.y});sndTick(.1);r.sfx=true}catch(e){r.sfx=false}
       setSound(true);r.on=localStorage.getItem('seoul-survivor-sound')!=='0';setSound(false);r.off=localStorage.getItem('seoul-survivor-sound')==='0';
       // 숙련
-      const g0=G.sk;G.sk={};skGain('search',35);r.lv=skLv('search')===2;const st0=searchTime({kind:'shelf'}),k=G.sk;G.sk={};const st1=searchTime({kind:'shelf'});G.sk=k;r.fast=st0<st1;r.rows=skRows().includes('뒤지기');G.sk=g0;
+      const x0=G.xp,p0=G.skp;G.xp=0;G.skp={};skGain('melee',55);r.lv=plLv()===3&&skPts()===2;skUp('search');skUp('search');skUp('search');r.spend=skLv('search')===2&&skPts()===0;const st0=searchTime({kind:'shelf'});G.skp={};const st1=searchTime({kind:'shelf'});r.fast=st0<st1;r.rows=skRows().includes('Lv.3');
+      G.skp={tough:5};const h0=P.hp;hurtPlayer({type:'walker',x:P.x,y:P.y});const dA=h0-P.hp;G.skp={};P.hp=h0;hurtPlayer({type:'walker',x:P.x,y:P.y});r.tough=dA<h0-P.hp;P.hp=100;P.bleed=0;
+      G.xp=20;openSkills('field');r.win=$('#modal').textContent.includes('지구력')&&!!$('#modal .list.sk button.pri');talkEnd();G.xp=x0;G.skp=p0;
       // 할 일
       const tk=G.task,cnt=G.cnt;G.task=0;G.cnt={search:1};const w0=(P.bag.wood||0)+(G.stash.wood||0);taskTick();r.task=G.task===1&&(P.bag.wood||0)+(G.stash.wood||0)>=w0+2;goalHud();r.hud=$('#goal').innerHTML.includes('첫날 할 일');G.task=tk;G.cnt=cnt;
       // 습격 방어전
@@ -384,7 +386,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const back=links.find(l=>l.id==='s11');P.x=(back.x+.5)*T;P.y=(back.y+.5)*T;interact();const g11=links.find(l=>l.id==='g11');r.back=G.zone==='gangnam'&&hyp(P.x-(g11.x+.5)*T,P.y-(g11.y+.5)*T)<2;
       go('subway');Z=[];go('nonhyeon');r.non=G.zone==='nonhyeon'&&buildings.length>40&&buildings.some(b=>b.loot==='furn')&&buildings.some(b=>b.name==='영동시장');r.nReach0=reach();
       go('sinsa');r.sin=G.zone==='sinsa'&&trees.filter(t=>t.gk).length>20&&buildings.some(b=>b.loot==='clinic');r.siReach=reach();
-      {const gs=goalSteps();r.steps=gs.length===7&&gs[1].d&&gs[2].d}
+      {const gs=goalSteps();r.steps=gs.length===6&&gs[0].d&&gs[1].d}
       go('bridge');r.bridge=G.zone==='bridge';r.bReach=reach();
       go('namsan');r.nam=G.zone==='namsan';r.nReach=reach();
       saveGame();r.savedZone=readSave().G.zone==='namsan';
@@ -396,10 +398,15 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(zone).every(Boolean),`${vp.w}: 구역 이동·연결·송신 승리 ${JSON.stringify(zone)}`);
     ok(await p.evaluate(()=>{newGame();Z=[];const b=buildings.filter(b=>b.mind);if(b.length!==1||b[0].loot!=='clinic'||b[0].floors<2||hyp(b[0].door.x-40,b[0].door.y-79)>20)return false;P.x=(b[0].door.x+.5)*T;P.y=(b[0].door.y+.5)*T;P.bag={};enterNow();const ok=G.area&&G.area.b.name==='당신의 정신건강의학과'&&P.bag.anti===1&&G.cnt.mind===1;return !!ok}),`${vp.w}: 강남역 당신의 정신건강의학과`);
     ok(await p.evaluate(async()=>{newGame();P.hp=100;P.bleed=0;await new Promise(r=>setTimeout(r,400));const e=$('#bHp'),c=getComputedStyle(e).backgroundColor;return e.style.width==='100%'&&c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'}),`${vp.w}: 체력 막대가 차 보인다`);
+    const road=await p.evaluate(()=>{const r={};newGame();Z=[];const gt=goalTarget();const l=links.find(k=>k.id==='gN');r.link=!!l;r.arrow=!!gt&&gt.lab==='논현 쪽';
+      const D=bfs((l.x+.5)*T,(l.y+.5)*T);r.reach=D[(P.y/T|0)*MW+(P.x/T|0)]>=0;P.x=(l.x+.5)*T;P.y=(l.y+.5)*T;const et=enterTarget();r.btn=!!(et&&et.link);enterNow();
+      for(let i=0;i<120&&G.zone!=='nonhyeon';i++)update(1/30);r.non=G.zone==='nonhyeon'&&!!links.find(k=>k.id==='nG')&&goalSteps()[0].d;
+      const b=links.find(k=>k.id==='nG');P.x=(b.x+.5)*T;P.y=(b.y+.5)*T;interact(true);for(let i=0;i<120&&G.zone!=='gangnam';i++)update(1/30);r.back=G.zone==='gangnam';return r});
+    ok(Object.values(road).every(Boolean),`${vp.w}: 강남대로로 논현 오가기 ${JSON.stringify(road)}`);
     // 임시 거점: 지하 안 됨 · 논현에 잡기(단서) · 짐·방벽 · 습격 막고 잠 · 저장
     const camp=await p.evaluate(()=>{const r={};newGame();Z=[];
       const go=(id)=>{const l=links.find(l=>l.to===id);P.x=(l.x+.5)*T;P.y=(l.y+.5)*T;interact();Z=[]};
-      go('subway');P.stillT=3;r.noSub=!campOK()&&!enterTarget();go('nonhyeon');
+      go('subway');P.stillT=3;r.noSub=!campOK()&&!(enterTarget()||{}).claim;go('nonhyeon');
       let spot=null;for(let k=0;k<4000&&!spot;k++){const tx=2+(Math.random()*(MW-4)|0),ty=2+(Math.random()*(MH-4)|0);if(!walk(tx,ty))continue;P.x=(tx+.5)*T;P.y=(ty+.5)*T;if(!nearCont()&&!nearLink()&&!doorBuilding()&&!nearWander())spot=1}
       P.stillT=3;const et=enterTarget();r.offer=!!(et&&et.claim);
       P.bag={wood:4};enterNow();r.clues=G.state==='talk'&&document.querySelectorAll('#modal .list .it').length>=2&&!$('#modal .pri').disabled;$('#modal .pri').click();
