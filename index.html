@@ -3461,7 +3461,7 @@ function hud(){
   enterBtnTick();
   {const tk=throwKind(),b=$('#bThrow'),h=`<span>${ITEMS[tk].ic}</span>${tk==='fire'?'폭죽':tk==='molotov'?'화염병':'폭탄'}`;if(b&&b._h!==h){b.innerHTML=h;b._h=h}}
   const set=(id,v)=>{$('#b'+id).style.width=clamp(v,0,100)+'%';$('#n'+id).textContent=v|0};
-  set('Hp',P.hp);{const hn=$('#nHp');if(P.bleed)hn.textContent=(P.hp|0)+'🩸';$('#bHp').style.background=P.bleed?'#ff3a3a':''}set('Food',P.food);set('Water',P.water);set('Inf',P.inf);
+  set('Hp',P.hp);{const hn=$('#nHp');if(P.bleed)hn.textContent=(P.hp|0)+'🩸';$('#bHp').style.background=P.bleed?'#ff3a3a':'#e0574d'}set('Food',P.food);set('Water',P.water);set('Inf',P.inf);
   const night=G.t>NIGHT;const c=$('#clock');c.textContent=`${G.day}일차 ${G.rain?'☔':night?'🌙':'☀'} ${clockText()}`;c.classList.toggle('night',night);
   const bh=(G.area?`<div style="color:#ffd76a">📍 ${G.area.b.name} ${G.area.f}층</div>`:'')+`${ZONES[G.zone].n}`;const be=$('#bagn');if(be._h!==bh){be.innerHTML=bh;be._h=bh}
   const w=WEAP[P.weapon.id],wid=P.weapon.id,dr=wid==='fist'?1:P.weapon.dur/w.dur,load=bagWeight()/capKg();

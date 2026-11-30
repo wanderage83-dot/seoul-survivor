@@ -395,6 +395,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       return r});
     ok(Object.values(zone).every(Boolean),`${vp.w}: 구역 이동·연결·송신 승리 ${JSON.stringify(zone)}`);
     ok(await p.evaluate(()=>{newGame();Z=[];const b=buildings.filter(b=>b.mind);if(b.length!==1||b[0].loot!=='clinic'||b[0].floors<2||hyp(b[0].door.x-40,b[0].door.y-79)>20)return false;P.x=(b[0].door.x+.5)*T;P.y=(b[0].door.y+.5)*T;P.bag={};enterNow();const ok=G.area&&G.area.b.name==='당신의 정신건강의학과'&&P.bag.anti===1&&G.cnt.mind===1;return !!ok}),`${vp.w}: 강남역 당신의 정신건강의학과`);
+    ok(await p.evaluate(async()=>{newGame();P.hp=100;P.bleed=0;await new Promise(r=>setTimeout(r,400));const e=$('#bHp'),c=getComputedStyle(e).backgroundColor;return e.style.width==='100%'&&c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'}),`${vp.w}: 체력 막대가 차 보인다`);
     // 임시 거점: 지하 안 됨 · 논현에 잡기(단서) · 짐·방벽 · 습격 막고 잠 · 저장
     const camp=await p.evaluate(()=>{const r={};newGame();Z=[];
       const go=(id)=>{const l=links.find(l=>l.to===id);P.x=(l.x+.5)*T;P.y=(l.y+.5)*T;interact();Z=[]};
