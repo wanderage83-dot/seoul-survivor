@@ -1782,7 +1782,11 @@ function sfx(name,o){
     case 'swing':{const f=nz(out,t,.16,1800,2,.25,'bandpass');f.frequency.exponentialRampToValueAtTime(500,t+.15);break}
     case 'hit':osc(out,t,'sine',140,45,.18,.9);nz(out,t,.06,2500,1,.5);break;
     case 'kill':osc(out,t,'sine',110,35,.3,.9);nz(out,t,.2,700,1,.5);break;
-    case 'groan':{const b=90+Math.random()*50,os=osc(out,t,'sawtooth',b,b*.75,.9+Math.random()*.6,.22,.15);const lf=ac.createBiquadFilter();lf.type='lowpass';lf.frequency.value=500;os.disconnect();const g2=ac.createGain();env(g2,t,.2,.25,1);os.connect(lf);lf.connect(g2);g2.connect(out);break}
+    case 'groan':{// 기계음: 끊기는 톱니 클릭 + 계단식으로 떨어지는 낮은 버즈(소 울음 같은 미끄러짐 없음)
+      const n=5+(Math.random()*5|0),gap=.045+Math.random()*.035,f0=1400+Math.random()*1600;
+      for(let i=0;i<n;i++)nz(out,t+i*gap,.018,f0*(1-i*.04),9,.34,'bandpass');
+      const o=ac.createOscillator();o.type='square';const b=48+Math.random()*30;for(let k=0;k<6;k++)o.frequency.setValueAtTime(b*(1-k*.06)*(k%2?1.5:1),t+k*.09);
+      const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=380;bp.Q.value=3;const g2=ac.createGain();env(g2,t,.01,.1,.55);o.connect(bp);bp.connect(g2);g2.connect(out);o.start(t);o.stop(t+.6);break}
     case 'zhurt':osc(out,t,'sawtooth',220,90,.25,.3);break;
     case 'scream':{const os=osc(out,t,'sawtooth',700,1500,.9,.35,.05);osc(out,t,'square',710,1400,.9,.12,.05);nz(out,t,.9,3000,.7,.15,'highpass');break}
     case 'alarm':for(let i=0;i<4;i++)osc(out,t+i*.25,'square',i%2?880:660,0,.22,.18,.005);break;
