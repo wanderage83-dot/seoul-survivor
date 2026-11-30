@@ -3072,6 +3072,7 @@ function moodProps(tx,tz,nk,inDark){
         const g=.05+.04*(1-ph);col.setRGB(g,g*.95,g*1.05);V3.smoke.setColorAt(si,col);si++}
       const gf=fk(c.s+.5)*(.55+.45*nk);M.makeScale(6.5,1,6.5);M.setPosition(c.x,.05,c.z);V3.fglow.setMatrixAt(ci,M);col.setRGB(gf,gf*.42,gf*.1);V3.fglow.setColorAt(ci,col)});
     for(const m of [V3.flames,V3.smoke,V3.fglow]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
+  beamsTick(tx,tz,nk,inDark);wetTick(tx,tz,nk,inDark);
   moodOverlay();
 }
 function moodOverlay(){
@@ -3093,6 +3094,81 @@ function moodOverlay(){
     (inDark?'':`linear-gradient(180deg,rgba(${top},${(.1+.08*nk).toFixed(3)}) 0%,rgba(0,0,0,0) 22%),`)+
     `radial-gradient(ellipse 78% 72% at 50% 48%,rgba(0,0,0,0) 52%,rgba(6,6,16,${vig.toFixed(3)}) 100%)`;
   $('#v3grain').style.opacity=(inDark?.09:.05+.04*nk).toFixed(3);
+}
+// ─── 3D 빛줄기(손전등·가로등 빛 기둥·떠다니는 먼지)와 젖은 도로(번들거림·네온 반사) ───
+function beamMat(inst){const T3=V3.T;return new T3.ShaderMaterial({uniforms:{col:{value:new T3.Color(1,.92,.75)},k:{value:0}},
+  vertexShader:`varying vec3 vN;varying vec3 vV;varying float vA;varying vec3 vC;
+    void main(){vA=uv.y;vec4 p=vec4(position,1.);vec3 n=normal;vC=vec3(1.);
+    #ifdef USE_INSTANCING
+    p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+    #endif
+    #ifdef USE_INSTANCING_COLOR
+    vC=instanceColor;
+    #endif
+    vec4 mv=modelViewMatrix*p;vV=normalize(-mv.xyz);vN=normalize(normalMatrix*n);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform vec3 col;uniform float k;varying vec3 vN;varying vec3 vV;varying float vA;varying vec3 vC;
+    void main(){float f=abs(dot(vN,vV));gl_FragColor=vec4(col*vC*k*pow(vA,1.5)*f*f,1.);}`,
+  transparent:true,depthWrite:false,blending:T3.AdditiveBlending,side:T3.DoubleSide})}
+function beamsInit(){
+  const T3=V3.T,sc=V3.scene;
+  // 손전등: 꼭짓점이 원점, -Y로 뻗는 원뿔
+  const g=new T3.ConeGeometry(1,1,24,1,true);g.translate(0,-.5,0);
+  const fb=new T3.Mesh(g,beamMat());fb.renderOrder=4;fb.frustumCulled=false;fb.visible=false;sc.add(fb);V3.fbeam=fb;
+  const N=70,pg=new T3.BufferGeometry(),pa=new Float32Array(N*3);V3.fdust=[];for(let i=0;i<N;i++){V3.fdust.push({u:Math.random(),a:Math.random()*6.3,r:Math.sqrt(Math.random()),sp:.02+Math.random()*.05,w:Math.random()*6})}
+  pg.setAttribute('position',new T3.BufferAttribute(pa,3));
+  const pm=new T3.PointsMaterial({color:0xfff0c8,size:.05,transparent:true,opacity:0,blending:T3.AdditiveBlending,depthWrite:false,toneMapped:false});
+  const pts=new T3.Points(pg,pm);pts.frustumCulled=false;fb.add(pts);V3.fpts=pts;
+  // 가로등 빛 기둥: 켜진 가로등마다(인스턴스), 먼지는 가까운 셋에만
+  const lg=new T3.ConeGeometry(1,1,16,1,true);lg.translate(0,-.5,0);
+  const lb=new T3.InstancedMesh(lg,beamMat(true),160);lb.count=0;lb.renderOrder=4;lb.frustumCulled=false;sc.add(lb);V3.lbeam=lb;
+  const M2=90,lpg=new T3.BufferGeometry();lpg.setAttribute('position',new T3.BufferAttribute(new Float32Array(M2*3),3));lpg.setAttribute('color',new T3.BufferAttribute(new Float32Array(M2*3),3));
+  V3.ldust=[];for(let i=0;i<M2;i++)V3.ldust.push({u:Math.random(),a:Math.random()*6.3,r:Math.sqrt(Math.random()),sp:.015+Math.random()*.04,w:Math.random()*6});
+  const lp=new T3.Points(lpg,new T3.PointsMaterial({size:.045,vertexColors:true,transparent:true,blending:T3.AdditiveBlending,depthWrite:false,toneMapped:false}));lp.frustumCulled=false;sc.add(lp);V3.lpts=lp;
+  // 젖은 도로: 번들거리는 바닥 재질과 반사 줄
+  V3.groundDry=V3.ground.material;V3.groundWet=new T3.MeshPhongMaterial({map:V3.gtex,color:0xb4b8c6,specular:0x6f7480,shininess:70});
+  const c=document.createElement('canvas');c.width=32;c.height=256;const x=c.getContext('2d');
+  for(let y=0;y<256;y++){const fall=Math.pow(1-y/256,1.3),band=.55+.45*Math.sin(y*.21+Math.sin(y*.05)*3)*Math.sin(y*.083+1);
+    for(let xx=0;xx<32;xx++){const e=Math.pow(Math.sin(Math.PI*(xx+.5)/32),2+3*(y/256)),j=hash(xx,y>>2)*.5+.5,a=fall*band*e*j;x.fillStyle=`rgba(255,255,255,${a.toFixed(3)})`;x.fillRect(xx,y,1,1)}}
+  const t=new T3.CanvasTexture(c);t.wrapT=T3.RepeatWrapping;V3.refTex=t;
+  const rg=new T3.PlaneGeometry(1,1);rg.rotateX(-Math.PI/2);rg.translate(0,0,.5);
+  const rm=new T3.InstancedMesh(rg,new T3.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:T3.AdditiveBlending,toneMapped:false,fog:false}),120);rm.count=0;rm.renderOrder=2;rm.frustumCulled=false;sc.add(rm);V3.refl=rm;V3.reflT=0;
+}
+function beamsTick(tx,tz,nk,inDark){
+  const T3=V3.T;if(!V3.fbeam)beamsInit();const t=performance.now()/1000,dt=Math.min(.1,t-(V3.bT||t));V3.bT=t;
+  // 손전등 빛줄기
+  const fb=V3.fbeam,fk=V3.flash.intensity>0?clamp(nk*1.2,0,1)*(P.bat<15?.55+.45*(Math.sin(t*37)>-.6?1:.2):1):0;
+  fb.visible=fk>0;
+  if(fk>0){const o=new T3.Vector3(tx+P.fx*.25,1.05,tz+P.fy*.25),e=new T3.Vector3(tx+P.fx*6,0,tz+P.fy*6),d=e.clone().sub(o),L=d.length();d.normalize();
+    fb.position.copy(o);fb.quaternion.setFromUnitVectors(V3.down||(V3.down=new T3.Vector3(0,-1,0)),d);fb.scale.set(2.1,L,2.1);fb.material.uniforms.k.value=(inDark?.22:.17)*fk;
+    const pa=V3.fpts.geometry.attributes.position.array;V3.fdust.forEach((q,i)=>{q.u=(q.u+q.sp*dt)%1;q.a+=dt*.25;const r=q.r*q.u*.92;pa[i*3]=Math.cos(q.a+Math.sin(t*.5+q.w))*r;pa[i*3+1]=-q.u;pa[i*3+2]=Math.sin(q.a)*r});
+    V3.fpts.geometry.attributes.position.needsUpdate=true;V3.fpts.material.opacity=.75*fk;V3.fpts.scale.set(1,1,1)}
+  // 가로등 빛 기둥
+  const LL=V3.lampList||[],lb=V3.lbeam,on=G.area?0:nk,M=new T3.Matrix4(),col=new T3.Color();let n=0;
+  if(on>.05)for(const l of LL){if(n>=160)break;if(Math.abs(l.x-tx)>26||Math.abs(l.z-tz)>22)continue;const f=on*lampFlick(t,l.s);if(f<.05)continue;
+    M.makeScale(1.25,2.02,1.25);M.setPosition(l.x,2.02,l.z);lb.setMatrixAt(n,M);col.setRGB(f,f*.86,f*.6);lb.setColorAt(n,col);n++}
+  lb.count=n;lb.instanceMatrix.needsUpdate=true;if(lb.instanceColor)lb.instanceColor.needsUpdate=true;lb.material.uniforms.k.value=.2;lb.material.uniforms.col.value.setRGB(1,.85,.62);
+  // 가까운 켜진 등 셋에 떠다니는 먼지(비 오면 빗줄기처럼 길게 떨어짐)
+  const lp=V3.lpts,pa=lp.geometry.attributes.position.array,ca=lp.geometry.attributes.color.array,wet=V3.mood&&V3.mood.wet,src=(V3.pls||[]).filter(l=>l.intensity>.05);
+  V3.ldust.forEach((q,i)=>{const L=src[i%3];if(!L){ca[i*3]=ca[i*3+1]=ca[i*3+2]=0;return}q.u=(q.u+(wet?.9:q.sp)*dt)%1;q.a+=dt*.3;const r=q.r*q.u*1.15;
+    pa[i*3]=L.position.x+Math.cos(q.a+Math.sin(t*.4+q.w))*r;pa[i*3+1]=2-q.u*2;pa[i*3+2]=L.position.z+Math.sin(q.a)*r;const b=Math.min(1,L.intensity/2.2)*(1-q.u*.6);ca[i*3]=b;ca[i*3+1]=b*.85;ca[i*3+2]=b*.6});
+  lp.geometry.attributes.position.needsUpdate=true;lp.geometry.attributes.color.needsUpdate=true;lp.visible=src.length>0&&!G.area;
+}
+function wetTick(tx,tz,nk,inDark){
+  const T3=V3.T,wet=!!(V3.mood&&V3.mood.wet)&&!G.area&&!inDark,gm=wet?V3.groundWet:V3.groundDry;
+  if(V3.ground.material!==gm)V3.ground.material=gm;
+  const rm=V3.refl,t=performance.now()/1000;V3.refTex.offset.y=-t*.35;
+  if(!wet){rm.count=0;return}
+  if(t-V3.reflT>.3||!V3.reflSrc){V3.reflT=t;const S=[];
+    for(const s of V3.signs||[]){if(!s.m.visible||Math.abs(s.x-tx)>22||s.z<tz-18||s.z>tz+14)continue;S.push({k:'s',x:s.x,z:s.z+.05,w:Math.min(1.6,s.w*.55+.15),L:1.1+s.y*1.15,c:new T3.Color(s.col||'#888')})}
+    for(const l of V3.lampList||[]){if(Math.abs(l.x-tx)>22||l.z<tz-18||l.z>tz+14)continue;S.push({k:'l',x:l.x,z:l.z+.3,w:.42,L:3.4,s:l.s})}
+    S.sort((a,b)=>hyp(a.x-tx,a.z-tz)-hyp(b.x-tx,b.z-tz));V3.reflSrc=S.slice(0,110)}
+  const M=new T3.Matrix4(),col=new T3.Color(),day=.28+.72*nk;let n=0;
+  for(const q of V3.reflSrc){let b,w=q.w*(1+.08*Math.sin(t*3+q.x));
+    if(q.k==='s'){b=day*.75;col.copy(q.c).multiplyScalar(b)}else{const f=nk*lampFlick(t,q.s);if(f<.05)continue;b=f;col.setRGB(f*.95,f*.75,f*.45)}
+    M.makeScale(w,1,q.L);M.setPosition(q.x,.03,q.z);rm.setMatrixAt(n,M);rm.setColorAt(n,col);n++}
+  const pol=V3.pol,bur=V3.burn;
+  for(const L of [pol,bur]){if(L.intensity<=0||n>=120)continue;const k=Math.min(1,L.intensity/5);M.makeScale(.9,1,3.6);M.setPosition(L.position.x,.03,L.position.z+.4);rm.setMatrixAt(n,M);col.copy(L.color).multiplyScalar(k);rm.setColorAt(n,col);n++}
+  rm.count=n;rm.instanceMatrix.needsUpdate=true;if(rm.instanceColor)rm.instanceColor.needsUpdate=true;
 }
 function resize3D(){if(!V3.ready)return;const px=Math.max(1,Math.min(W,H)/600);V3.r.setPixelRatio(1);V3.r.setSize(Math.ceil(W/px),Math.ceil(H/px),false);V3.cam.aspect=W/H;V3.cam.updateProjectionMatrix()}
 // 4×4 창문마다 다른 유리색·커튼·불빛을 갖는 작은 반복 텍스처.

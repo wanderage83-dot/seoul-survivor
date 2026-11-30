@@ -194,7 +194,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
         G.t=10;await wait(200);const m=V3.sun.position.y,c0=V3.sun.color.r-V3.sun.color.b;G.t=75;await wait(200);r.sun=V3.sun.position.y>m+5&&c0>V3.sun.color.r-V3.sun.color.b;
         r.layer=$('#v3mood').style.display!=='none'&&/gradient/.test($('#v3grade').style.background)&&V3.r.toneMapping===V3.T.ACESFilmicToneMapping;
         r.props=V3.polCars.length>0&&V3.burnCars.length>0&&!!V3.flames;const c=V3.polCars[0],px=P.x,py=P.y;P.x=c.x*T;P.y=c.z*T;await wait(200);r.pol=V3.pol.intensity>0;P.x=px;P.y=py;
-        G.rain=true;G.t=100;V3.ltT=0;let lf=0;for(let i=0;i<20&&!lf;i++){await wait(30);lf=V3.mood.lf}r.lightning=lf>0;V3.ltT=99;G.rain=rn;G.t=t0;return r});
+        G.rain=true;G.t=100;V3.ltT=0;let lf=0;for(let i=0;i<20&&!lf;i++){await wait(30);lf=V3.mood.lf}r.lightning=lf>0;V3.ltT=99;await wait(150);r.wet=V3.ground.material===V3.groundWet&&V3.refl.count>0;G.t=200;P.lightOn=true;P.bat=100;await wait(250);r.beam=V3.fbeam.visible&&V3.lbeam.count>0;G.rain=false;await wait(150);r.dry=V3.ground.material===V3.groundDry&&V3.refl.count===0;G.rain=rn;G.t=t0;return r});
       await p.evaluate(()=>{Z=[];set3D(false)});await p.waitForTimeout(200);v3.off=await p.evaluate(()=>!v3on()&&$('#cv3').style.display==='none');v3.moodOff=await p.evaluate(()=>$('#v3mood').style.display==='none');
       ok(Object.values(v3).every(Boolean),`${vp.w}: 3D 보기 켜고 끄기 ${JSON.stringify(v3)}`);
     }
