@@ -4417,7 +4417,7 @@ function v3FloorMarks(){
 }
 function v3PlayerCamera(tx,tz){
   const camera=V3.cam,view=V3.view,home=inHome(),co=Math.cos(V3.yaw),si=Math.sin(V3.yaw);
-  const fov=view==='first'?64:view==='shoulder'?48:30,near=view==='orbit'?1:.045;
+  const fov=view==='first'?64/Math.sqrt(ZL):view==='shoulder'?48:30,near=view==='orbit'?1:.045;
   if(camera.fov!==fov||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}
   let dist,aimX,aimY,aimZ;
   if(view==='orbit'){
