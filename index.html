@@ -1460,6 +1460,7 @@ const TALL_H=50,TALL_FRAME_H=52;
 const streetCharacters=()=>G&&!G.area&&isStreet();
 // 인물 크기: 거리는 차·상가에 맞춰, 실내·지하는 벽(높이 1.6)보다 작게
 const indoorCharacters=()=>G&&(G.area||G.zone==='subway');
+const INDOOR_CAM=.42,INDOOR_ZOOM2D=1.35;// 실내·지하: 3D 카메라 거리 ×.42, 2D 확대 ×1.35
 const characterScale2D=()=>streetCharacters()?.64:indoorCharacters()?.8:1;
 const characterScale3D=()=>streetCharacters()?.43:indoorCharacters()?.46:1;
 const characterMark2D=h=>h-TALL_H*(1-characterScale2D());
@@ -4119,7 +4120,7 @@ var ZL=(()=>{try{return +localStorage.getItem('seoul-survivor-zoom')||1}catch(e)
 const ZLS=[1,1.5,2];
 function zoomLabel(){const button=$('#zoombtn');button.textContent=ZL+'×';button.setAttribute('aria-label',`화면 확대 · 현재 ${ZL}배`)}
 function zoomCycle(){ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem('seoul-survivor-zoom',ZL)}catch(e){}resize();zoomLabel();toast(ZL===1?'원래 크기':`${ZL}배 확대`,'','zoom')}
-function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;dk.width=cv.width;dk.height=cv.height;zoom=clamp(Math.min(W,H)/(T*11),.8,1.7)*ZL;if(typeof V3!=='undefined'&&V3)resize3D()}
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;dk.width=cv.width;dk.height=cv.height;zoom=clamp(Math.min(W,H)/(T*11),.8,1.7)*ZL*(typeof G!=='undefined'&&indoorCharacters()?INDOOR_ZOOM2D:1);if(typeof V3!=='undefined'&&V3)resize3D()}
 addEventListener('resize',resize);resize();zoomLabel();
 function toWorld(sx,sy){if(v3on())return v3world(sx,sy);return{x:(sx-W/2)/zoom+cam.x,y:(sy-H/2)/zoom+cam.y}}
 function toScreen(x,y){if(v3on())return v3proj(x,y,0);return{x:(x-cam.x)*zoom+W/2,y:(y-cam.y)*zoom+H/2}}
@@ -5131,7 +5132,7 @@ function v3PlayerCamera(tx,tz){
   if(camera.fov!==fov||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}
   let dist,aimX,aimY,aimZ;
   if(view==='orbit'){
-    dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(home?.62:1);
+    dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(home?.5:indoorCharacters()?INDOOR_CAM:1);// 실내는 비율은 그대로 두고 카메라를 당겨 인물을 크게
     const pitch=home?.92:.79,rx=home?0:-.12*dist,rz=Math.cos(pitch)*dist;
     const sx=(R()-.5)*shake*.02,sz=(R()-.5)*shake*.02;
     camera.position.set(tx+rx*co+rz*si+sx,Math.sin(pitch)*dist,tz+rz*co-rx*si+sz);
@@ -5267,6 +5268,7 @@ function v3world(sx,sy){
 }
 
 function render(){
+  {const ins=!!indoorCharacters();if(ins!==render._in){render._in=ins;resize()}}
   const is3d=v3on();syncCameraControls(is3d);
   if(is3d){render3D();return}
   if(V3.cv&&V3.cv.style.display!=='none')V3.cv.style.display='none';if(V3.moodEl&&V3.moodEl.style.display!=='none')V3.moodEl.style.display='none';
