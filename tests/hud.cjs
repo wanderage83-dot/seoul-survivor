@@ -25,6 +25,61 @@ async function start(page) {
   });
 }
 
+async function checkTouchSpace(page, viewport) {
+  await page.setViewportSize(viewport);
+  const points = await page.evaluate(() => {
+    if(window.hudWorldTouches===undefined)$('#cv').addEventListener('pointerdown',()=>{window.hudWorldTouches++});
+    window.hudWorldTouches=0;
+    const center = el => {
+      const r = el.getBoundingClientRect();
+      return {x:Math.round((r.left+r.right)/2),y:Math.round((r.top+r.bottom)/2)};
+    };
+    return [center($('#bars span')), center($('#clock')), {x:Math.round(innerWidth/2),y:Math.round(innerHeight/2)}];
+  });
+  const origin = await page.evaluate(() => ({x:P.x,y:P.y}));
+  for (const {x,y} of points) {
+    assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y).id,{x,y}),'cv');
+    await page.touchscreen.tap(x,y);
+  }
+  assert.equal(await page.evaluate(()=>window.hudWorldTouches),points.length);
+  assert.equal(await page.locator('#mini').isVisible(),false);
+  await page.locator('#mapbtn').tap();
+  assert.equal(await page.evaluate(()=>G.state),'map');
+  await page.evaluate(()=>{closeMap();GO=null});
+  await page.locator('#goal-toggle').tap();
+  assert.equal(await page.locator('#goal-toggle').getAttribute('aria-expanded'),'true');
+  await page.locator('#goal-toggle').tap();
+  await page.evaluate(()=>{
+    SMSQ.length=0;smsNext();
+    sms('safe','테스트 문자','첫 번째 안내 본문');
+    sms('safe','다음 문자','두 번째 안내 본문');
+  });
+  await page.locator('#sms .sms-read').waitFor({state:'visible'});
+  assert.equal(await page.locator('#sms .sb').isVisible(),false);
+  const size=await page.locator('#sms').boundingBox();
+  assert(size.height<40 && size.width<180);
+  await page.locator('#sms .sms-read').tap();
+  assert.match(await page.locator('#sms .sb').textContent(),/첫 번째 안내 본문/);
+  await page.locator('#sms .sms-next').tap();
+  assert(await page.locator('#sms .sb').isVisible());
+  assert.match(await page.locator('#sms .sb').textContent(),/두 번째 안내 본문/);
+  await page.locator('#sms .sms-close').tap();
+  assert.equal(await page.locator('#sms .sb').isVisible(),false);
+  await page.evaluate(({x,y})=>{SMSQ.length=0;smsNext();GO=null;P.x=x;P.y=y},origin);
+}
+
+async function swipeCamera(page) {
+  const client=await page.context().newCDPSession(page);
+  const {width:w,height:h}=page.viewportSize();
+  const point={x:Math.round(w*.52),y:Math.round(h*.48)};
+  const before=await page.evaluate(()=>V3.yaw);
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,x:point.x+64}]});
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.waitForFunction(before=>Math.abs(V3.yaw-before)>.2,before);
+  await client.detach();
+}
+
 async function checkLayout(page, viewport, touch, first = false) {
   await page.setViewportSize(viewport);
   const geometry = await page.evaluate(() => {
@@ -86,6 +141,9 @@ async function checkLayout(page, viewport, touch, first = false) {
       {width:679,height:390},{width:680,height:390},{width:844,height:390},
     ]) await checkLayout(page,viewport,true);
 
+    await checkTouchSpace(page,{width:390,height:844});
+    await checkTouchSpace(page,{width:844,height:390});
+
     await page.locator('#hotbar [data-k="2"]').tap();
     assert(await page.evaluate(()=>P.hp>65 && P.bag.bandage===1));
     await page.locator('#bThrow').tap();
@@ -102,6 +160,7 @@ async function checkLayout(page, viewport, touch, first = false) {
     for (const viewport of [{width:390,height:844},{width:568,height:320},{width:844,height:390}]) {
       await checkLayout(page,viewport,true,true);
     }
+    await swipeCamera(page);
     await page.locator('#enterBtn').tap();
     await page.waitForFunction(()=>inHome());
     assert(await page.evaluate(()=>eyeView()));

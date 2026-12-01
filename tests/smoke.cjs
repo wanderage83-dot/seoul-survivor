@@ -26,7 +26,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('작업대'),today:t.includes('해 지기까지')};
       const f0=G.furn,s0=G.surv[SURV_ORDER[0]].st;G.furn={workbench:1};G.surv[SURV_ORDER[0]].st='base';G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;G.furn=f0;G.surv[SURV_ORDER[0]].st=s0;
       G.t=NIGHT+5;hud();o.night=/잠자기|자자/.test($('#goal').textContent);G.t=10;
-      const open=GOALOPEN;g.click();o.toggle=GOALOPEN!==open;g.click();hud();return o});
+      const open=GOALOPEN,toggle=$('#goal-toggle');toggle.click();o.toggle=GOALOPEN!==open;toggle.click();hud();return o});
     ok(Object.values(goal).every(Boolean),`${vp.w}: 목표 칸 ${JSON.stringify(goal)}`);
     // 기본 화면·재난문자·비·노선도
     await p.waitForTimeout(900);
