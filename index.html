@@ -936,7 +936,7 @@ function fillFloor(b,f,L){
   }
   if(!st.Z){
     const keep=Z;Z=[];
-    const night=G.t>NIGHT,n=Math.min(night?3:9,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.6)));
+    const night=G.t>NIGHT,n=Math.min(night?3:6,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.6)));
     const spawn=L.spots.filter(s=>Math.abs(s.x-L.entry.x)+Math.abs(s.y-L.entry.y)>3);
     for(let k=0;k<n&&spawn.length;k++){
       const {x,y}=spawn.splice(L.r()*spawn.length|0,1)[0];
@@ -1923,9 +1923,9 @@ function lightTick(dt,dark){
 let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
 function newGame(diff){MQI=-1;
-  G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
+  G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1,pipe:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
-  P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'pipe',dur:22},bag:{water:1,can:1,knife:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
+  P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'nailbat',dur:24},bag:{water:1,can:1,knife:1,bandage:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
   DIALOGUE=null;
   V3.thirdView='orbit';applyCameraView(DIRECT_FIRST_CAMERA?'first':'orbit',0);
   Z=[];noises=[];fx=[];thrown=[];alarms=[];HORDE=[];NEST={};G.nest={};
@@ -3256,7 +3256,7 @@ function useItem(id,s){
 function hurtPlayer(z){
   sfx('hurt');
   const t=ZT[z.type];P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
-  if(R()<(z.type==='dog'?.45:.22)*(1-gearDef()*.5)){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
+  if(R()<(z.type==='dog'?.3:.15)*(1-gearDef()*.5)){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
   if(z.type!=='dog'&&R()<.33*(1-gearBite())){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
   for(let i=0;i<6;i++)fx.push({k:'blood',x:P.x,y:P.y-12,vx:(R()-.5)*120,vy:(R()-.5)*120,t:0,life:.5});
   if(P.search)P.search=null;
@@ -3336,7 +3336,7 @@ function update(dt){
   for(const f of fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='blood'){f.vx*=.9;f.vy*=.9}}
   fx=fx.filter(f=>f.t<f.life);
   // 밤 증원
-  if(night&&!G.area){G.spT-=dt;if(G.spT<=0){G.spT=2.4;if(Z.length<(52+G.day*11)*DF().zn)spawnNear()}}
+  if(night&&!G.area){G.spT-=dt;if(G.spT<=0){G.spT=4.8;if(Z.length<(52+G.day*11)*DF().zn)spawnNear()}}
   if(G.t>NIGHT&&!G.warned){G.warned=1;duskOut();toast('해가 졌다. 건물 안에 숨어 있던 좀비들이 거리로 쏟아져 나온다','red');sfx('night')}
   if(G.t>NIGHT-30&&!G.warn0){G.warn0=1;sms('urgent','강남구청','일몰이 임박했습니다. 야간에는 감염자 활동이 크게 늘어납니다. 즉시 실내로 대피하십시오.')}
   shake=Math.max(0,shake-dt*30);

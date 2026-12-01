@@ -61,7 +61,7 @@
 | 거점 | `openBase`, `renderBase`, `craft`, `build`, `pack`, `sleep`(하루 정산·습격) |
 | 그리기 | `render`, `drawBuilding`(그림을 자기 땅 안에: 위는 지붕·아래는 앞면, 높은 빌딩만 48px 넘침. 골목이 가려지지 않게), `drawZombie`, `drawPlayer`, 밤 어둠 `dk` |
 
-- 낮·밤 좀비: spawnDay ×.55(낮 거리 적게), fillFloor 낮 ×1.6(최대 9)·밤 ×.4(최대 3), 해 질 때 `duskOut`(층 좀비 비우고 가까운 건물 문에서 무리 등장), 밤 증원 2.4초·상한 (52+11×일). 저장 `seenNon`·`seenSin`(seenBri면 둘 다 채움).
+- 낮·밤 좀비: spawnDay ×.55(낮 거리 적게), fillFloor 낮 ×1.6(최대 6)·밤 ×.4(최대 3), 해 질 때 `duskOut`(층 좀비 비우고 가까운 건물 문에서 무리 등장), 밤 증원 4.8초(하루 두 배에 맞춤)·상한 (52+11×일). 출혈 확률 좀비 .15·들개 .3. 시작 무기 못방망이+붕대 1, 쇠파이프는 창고. 저장 `seenNon`·`seenSin`(seenBri면 둘 다 채움).
 - `G.state`: `field` → `base`(거점 창) / `map` / `loot` / `inv` / `talk` / `pause` → `over`. 건물 안에 있어도 state는 `field`이고 `G.area`로 구별한다. 잠은 거리의 거점에서만 잔다.
 - 밸런스 손잡이: `FLOOR_LOOT`(건물 안 상자 확률 배율 .5)·`RARE`(배율 안 받는 드문 물건)·`REFILL`(밤에 다시 채워짐 .15)·update의 배고픔 .0425/갈증 .055(하루 두 배라 반). 근거와 측정값은 `notes/2026-11-27_목표와_밸런스.md`.
 - 지금 할 일·메인 퀘스트: `mainQuest()`(작업대·동료 1명 + `goalSteps()`), `nowTask()`(급한 생존·시간 일 {u:1}, 스킬 포인트·가방 가득; 가방은 P.lay로만 센다 — relayout 금지, 끌어 놓기 중 배치가 바뀐다), `mqTick`(taskTick에서, 단계가 넘어가면 완료 알림, `MQI`는 newGame에서 −1), goalHud의 `.now`/`.mqh`.
