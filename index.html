@@ -4255,8 +4255,8 @@ function renderHelp(){
 function closeHelp(){try{localStorage.setItem('seoul-survivor-help','1')}catch(e){}if(HELPBACK==='title'){titleScreen();return}closeScreen();if(G){if(HELPBACK==='pause'){pause();return}G.state='field';last=performance.now();if(HELPSMS){HELPSMS=false;setTimeout(()=>{if(G)morningSms()},400)}}}
 function svTime(d){const m=360+d.G.t/DAY*1080;return `${String(m/60|0).padStart(2,'0')}:${String(m%60|0).padStart(2,'0')}${d.area?' · 건물 안':d.base?' · 거점':''}`}
 function gameOver(k){
-  G.state='over';clearSave();$('#modal').classList.remove('on');
-  showScreen(`<div class="win big"><h1>${k==='inf'?'감염':'쓰러졌다'}</h1><p>${k==='inf'?'열이 오르고 시야가 흐려졌다. 더는 사람이 아니다.':'아스팔트 위에 쓰러졌다. 멀리서 발소리가 다가온다.'}</p>${endStats(k)}<button class="btn pri" onclick="diffPick()">다시 시작</button><button class="btn" onclick="titleScreen()">처음 화면으로</button></div>`);
+  const mb=readMorning();G.state='over';clearSave();$('#modal').classList.remove('on');
+  showScreen(`<div class="win big"><h1>${k==='inf'?'감염':'쓰러졌다'}</h1><p>${k==='inf'?'열이 오르고 시야가 흐려졌다. 더는 사람이 아니다.':'아스팔트 위에 쓰러졌다. 멀리서 발소리가 다가온다.'}</p>${endStats(k)}${mb?`<button class="btn pri" onclick="backToMorning()">↺ ${mb.G.day}일차 아침으로 돌아가기</button>`:''}<button class="btn${mb?'':' pri'}" onclick="titleScreen()">메인 메뉴로</button></div>`);
 }
 
 /* ───────── 재난문자 ─────────
@@ -4291,7 +4291,12 @@ $('#sms').addEventListener('click',e=>{
   }
   if(e.target.closest('.sms-next'))smsNext($('#sms').classList.contains('expanded'));
 });
+const MORN_KEY='seoul-survivor-morning';
+function morningSnap(){try{if(saveGame())localStorage.setItem(MORN_KEY,localStorage.getItem(SAVE_KEY))}catch(e){}}
+function readMorning(){try{const d=JSON.parse(localStorage.getItem(MORN_KEY));return d&&G&&d.G&&d.G.seed===G.seed?d:null}catch(e){return null}}
+function backToMorning(){const d=readMorning();if(!d){titleScreen();return}try{localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch(e){}closeScreen();loadGame();toast(`${G.day}일차 아침으로 돌아왔다`,'gold')}
 function morningSms(){
+  morningSnap();
   sms('safe','행정안전부',`${G.day}일차. 강남 일대 감염자 약 <b>${Z.length}명</b> 활동 추정. 외출을 자제하십시오.`);
   if(G.rain)sms('safe','기상청','서울 종일 비. 빗소리에 발소리가 묻히고, 빗물을 받아 마실 수 있습니다.');
   if(G.day===2)sms('safe','질병관리청','낮에는 감염자들이 건물 안 어두운 곳에 숨고, 해가 지면 거리로 나옵니다. 건물 수색은 조심하십시오.');
@@ -5701,7 +5706,7 @@ function drawFirstPerson(){
   ctx.fillStyle='rgba(231,222,196,.9)';ctx.fillRect(cx-5,cy,11,1);ctx.fillRect(cx,cy-5,1,11);
 }
 function render3D(){
-  const wet=!G.area&&!ZONES[G.zone].dark&&raining(),nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area&&G.t<NIGHT-20?.55:.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
+  const wet=!G.area&&!ZONES[G.zone].dark&&raining(),nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area?(G.t<NIGHT-20?.7:1):.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
   if(V3.cv.style.display==='none')V3.cv.style.display='block';
   const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();v3traps();v3decor();v3lamps(nk);
   cam.x=P.x;cam.y=P.y;
@@ -5710,12 +5715,13 @@ function render3D(){
   const dayK=1-nk;moodLight(tx,tz,nk,dayK,wet,inDark,dist);
   const interior=G.area?.interior;
   if(interior){
-    V3.hemi.intensity*=.9;
-    V3.sun.intensity*=.68;
-    V3.r.toneMappingExposure=1.30;
+    const dayIn=G.t<NIGHT-20;// 낮: 어둑, 밤: 손전등 없이는 거의 깜깜
+    V3.hemi.intensity*=dayIn?.62:.07;
+    V3.sun.intensity*=dayIn?.45:.04;
+    V3.r.toneMappingExposure=dayIn?1.12:.9;
     V3.roomLight.color.set(interior.theme.floor[1][3]);
     V3.roomLight.position.set(IN_OX+interior.iw*.5,3.6,IN_OY+3.3);
-    V3.roomLight.intensity=G.t<NIGHT?1.78:.73;
+    V3.roomLight.intensity=G.t<NIGHT-20?1.15:0;
   }else{
     V3.roomLight.color.set(0xffc998);
     V3.roomLight.position.set(HR.x+4,1.45,HR.y+.9);
@@ -5724,7 +5730,7 @@ function render3D(){
   }
   const lit=lightActive();V3.flash.intensity=lit&&nk>.1?(P.bat<15?14:26)*nk:0;V3.flash.position.set(tx,1.2,tz);V3.flash.target.position.set(tx+P.fx*6,0,tz+P.fy*6);
   for(const m of V3.mats.values()){if(m.userData&&m.userData.night)m.emissiveIntensity=m.userData.night===2?nk*.52:nk*.88;else if(m.userData&&m.userData.nb)m.color.setScalar(.5+.65*nk)}
-  V3.glow.intensity=nk*.55;V3.glow.position.set(tx,1.4,tz);
+  V3.glow.intensity=nk*(G.area&&!G.area.home&&G.t>=NIGHT-20?.12:.55);V3.glow.position.set(tx,1.4,tz);
   const fire=thrown.find(f=>f.st==='burn');V3.fire.intensity=fire?3*(.8+.2*Math.sin(performance.now()/60)):0;if(fire)V3.fire.position.set(fire.x/T,.8,fire.y/T);
   // 바닥 텍스처
   const hx=(HOME_TILE.x+.5)*T,hy=(HOME_TILE.y+.5)*T,N=V3.N,S=V3.S,cx0=Math.floor(tx)-N/2,cy0=Math.floor(tz)-N/2,gx=V3.gctx;
@@ -5858,17 +5864,18 @@ function render0(){
   ctx.setTransform(RS,0,0,RS,0,0);
   // 빛: 낮 바깥은 햇빛(따뜻한 색), 밤·지하·건물 안은 어둠 — 손전등을 켜야 앞이 보인다
   const nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),dayIn=G.t<NIGHT-20;
-  const nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area&&dayIn?.55:.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK,dusk=inDark?0:clamp((G.t-NIGHT+50)/30,0,1)*(1-nk);
+  const inB=!!(G.area&&!G.area.home),inNight=inB&&!dayIn;// 건물 안: 낮엔 어둑하게, 밤엔 손전등 없이는 거의 안 보인다
+  const nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area?(dayIn?.7:1):.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK,dusk=inDark?0:clamp((G.t-NIGHT+50)/30,0,1)*(1-nk);
   if(!inDark&&nightK<1){ctx.globalCompositeOperation='soft-light';ctx.fillStyle=`rgba(255,214,150,${(VLOOK==='pixel'?.18:.32)*(1-nightK)})`;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'}
   if(dusk>0){ctx.fillStyle=`rgba(190,90,40,${.18*dusk})`;ctx.fillRect(0,0,W,H)}
   if(nk>0){
     dctx.setTransform(RS,0,0,RS,0,0);dctx.globalCompositeOperation='source-over';dctx.clearRect(0,0,W,H);
-    const shadow=G.area?.interior?.77:inDark?.86:.80;
+    const shadow=inNight?.985:inB?.84:inDark?.86:.80;
     dctx.fillStyle=`rgba(4,6,16,${shadow*nk})`;dctx.fillRect(0,0,W,H);
     dctx.globalCompositeOperation='destination-out';
     const p=toScreen(P.x,P.y-10);
-    const lit=lightActive(),pr=(lit?90:44)*zoom;
-    let g=dctx.createRadialGradient(p.x,p.y,8,p.x,p.y,pr);g.addColorStop(0,`rgba(0,0,0,${lit?1:.85})`);g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(p.x,p.y,pr,0,7);dctx.fill();
+    const lit=lightActive(),pr=(lit?90:inNight?24:44)*zoom;
+    let g=dctx.createRadialGradient(p.x,p.y,8,p.x,p.y,pr);g.addColorStop(0,`rgba(0,0,0,${lit?1:inNight?.4:.85})`);g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(p.x,p.y,pr,0,7);dctx.fill();
     if(lit){const fa=Math.atan2(P.fy,P.fx),L=300*zoom*(P.bat<15?.6:1);
     g=dctx.createRadialGradient(p.x,p.y,20,p.x,p.y,L);g.addColorStop(0,'rgba(0,0,0,.97)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;
     dctx.beginPath();dctx.moveTo(p.x,p.y);dctx.arc(p.x,p.y,L,fa-.42,fa+.42);dctx.closePath();dctx.fill()}
@@ -5876,7 +5883,7 @@ function render0(){
     if(ALLY){const q=toScreen(ALLY.x,ALLY.y-10);g=dctx.createRadialGradient(q.x,q.y,4,q.x,q.y,36*zoom);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,36*zoom,0,7);dctx.fill()}
     for(const f of thrown)if(f.st==='burn'){const q=toScreen(f.x,f.y);g=dctx.createRadialGradient(q.x,q.y,5,q.x,q.y,80*zoom);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,80*zoom,0,7);dctx.fill()}
     if(VLOOK!=='basic')noirNightCut();
-    for(const sh of SHAFTS){dctx.fillStyle='rgba(0,0,0,.32)';dctx.beginPath();sh.forEach(([x,y],i)=>{const q=toScreen(x,y);i?dctx.lineTo(q.x,q.y):dctx.moveTo(q.x,q.y)});dctx.fill()}
+    if(!inNight)for(const sh of SHAFTS){dctx.fillStyle='rgba(0,0,0,.32)';dctx.beginPath();sh.forEach(([x,y],i)=>{const q=toScreen(x,y);i?dctx.lineTo(q.x,q.y):dctx.moveTo(q.x,q.y)});dctx.fill()}
     if(!G.area&&G.zone==='gangnam'){const q=toScreen(hx,hy);g=dctx.createRadialGradient(q.x,q.y,5,q.x,q.y,70*zoom);g.addColorStop(0,'rgba(0,0,0,.8)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,70*zoom,0,7);dctx.fill()}
     ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dk,0,0);ctx.setTransform(RS,0,0,RS,0,0);
     if(VLOOK!=='basic')noirNightGlow(nk);
