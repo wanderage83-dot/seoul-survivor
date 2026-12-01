@@ -142,9 +142,9 @@ async function checkCrafting(page) {
     hud();
     result.spread = left.hp < left.max && right.hp < right.max && behind.hp === behind.max && P.bag.shell === 1;
     result.hud = $('#hotbar .wp em').textContent === '1' && $('#bAtk').textContent.includes('발사');
-    const icons = Object.keys(ITEMS).map(id => picon(id));
+    const icons = Object.keys(ITEMS).map(id => itemIcon(id));
     result.iconCoverage = icons.every(icon => icon.startsWith('data:image/png;base64,'));
-    result.distinct = new Set(['bow','pistol','shotgun','arrow','cartridge','shell','wood','blank','binding','paddingkit','fitting'].map(id=>picon(id))).size === 11;
+    result.distinct = new Set(['bow','pistol','shotgun','arrow','cartridge','shell','wood','blank','binding','paddingkit','fitting'].map(id=>itemIcon(id))).size === 11;
     result.motion = ['bow','pistol','shotgun'].every(id => ATTACK_MOTION[ATTACK_KIND[id]].frames.length === 5);
     return result;
   });
