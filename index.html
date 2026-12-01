@@ -2776,7 +2776,7 @@ function dropTick(dt){
   const d=G.drop;if(!d||d.day!==G.day&&d.st==='wait'){if(d&&d.st==='wait')G.drop=null;return}
   if(d.st==='wait'&&G.t>=d.at-8&&!d.heli){d.heli=1;if(G.zone==='gangnam')sfx('heli',{x:d.x,y:d.y,r:2000,vol:1})}
   if(d.st==='wait'&&G.t>=d.at){d.st='landed';const L=dropLists();if(L){L.conts.push({x:d.x,y:d.y,type:'drop',loot:null,empty:false,reach:40,drop:1})}
-    if(G.zone==='gangnam'&&!G.area){noise(d.x,d.y,700,1,'255,80,60');shake=Math.max(shake,5);for(let i=0;i<5+G.day;i++){const a=Math.random()*7,r=300+Math.random()*200;const x=d.x+Math.cos(a)*r,y=d.y+Math.sin(a)*r;if(!hitsSolid(x,y,11)){spawnZ(x,y);const z=Z[Z.length-1];z.state='inv';z.goal={x:d.x,y:d.y};z.lx=d.x;z.ly=d.y}}}
+    if(G.zone==='gangnam'&&!G.area){noise(d.x,d.y,700,1,'255,80,60');shake=Math.max(shake,5);for(let i=0,k=0;i<5+G.day&&k<80;k++){const a=Math.random()*7,r=300+Math.random()*200;const x=d.x+Math.cos(a)*r,y=d.y+Math.sin(a)*r;if(!hitsSolid(x,y,11)){i++;spawnZ(x,y);const z=Z[Z.length-1];z.state='inv';z.goal={x:d.x,y:d.y};z.lx=d.x;z.ly=d.y}}}
     toast(`📦 구호 물자가 ${d.name}에 떨어졌다!`,'gold','drop')}
   if(d.st==='landed'){const L=dropLists(),c=L&&L.conts.find(c=>c.drop);if(c&&c.empty){d.st='done';cntAdd('drop');toast('구호 물자를 챙겼다','green','drop')}}
 }
