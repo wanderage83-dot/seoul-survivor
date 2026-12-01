@@ -956,6 +956,19 @@ const INTERIOR_EXTRA_PROPS={
   food:[['teaService',1]],bar:[['teaService',3]],clinic:[['examCart',2]],office:[['fileCabinet',3]],
   villa:[['homeTV',1]],cinema:[['cinemaSeats',1]]
 };
+const INTERIOR_SMALL_PROPS={
+  mart:[['marketBasket',1],['scaleCounter',2],['wetFloor',2],['wireShelf',3]],
+  hardware:[['toolChest',2],['stepLadder',1],['wireShelf',2],['mopBucket',3]],
+  books:[['magazineRack',1],['wallClock',2],['coatStand',3],['deskRadio',3]],
+  showroom:[['coatStand',1],['vanity',3],['wallClock',2],['wetFloor',1]],
+  food:[['riceCooker',2],['dishRack',2],['wetFloor',1],['mopBucket',3]],
+  bar:[['bottleCase',2],['deskRadio',3],['coatStand',1],['dishRack',2]],
+  clinic:[['oxygenTank',2],['examLamp',2],['wallClock',1],['mopBucket',3]],
+  office:[['officePrinter',1],['wallClock',2],['coatStand',3],['wireShelf',2]],
+  villa:[['standingFan',1],['vanity',3],['riceCooker',2],['dishRack',2]],
+  cinema:[['magazineRack',2],['wetFloor',2],['standingFan',3],['bottleCase',2]]
+};
+const PROP_FRONT=[[0,1],[-1,0],[0,-1],[1,0]];
 function genFloor(b,f){
   const r=mulberry32(((b.x*73856093)^(b.y*19349663)^(f*83492791))>>>0);
   const iw=b.big?clamp(b.w*3+5,27,33):clamp(b.w*2+5,11,19),oy=IN_OY,ox=IN_OX,cy=oy+5;
@@ -963,7 +976,8 @@ function genFloor(b,f){
   const areaSeed=hash(b.x+(G.seed%1021),b.y*7),styleIndex=(Math.floor(areaSeed*3)+f-1)%3;
   const variant=INTERIOR_VARIANTS[type][styleIndex-1];
   const wall=variant?variant[0]:base.wall,floor=variant?[base.floor[0],variant[1],...base.floor.slice(2)]:base.floor;
-  const theme={wall,floor,props:[...base.props,...(variant?variant[2]:INTERIOR_EXTRA_PROPS[type])]};
+  const props=[...base.props,...(variant?variant[2]:INTERIOR_EXTRA_PROPS[type])];
+  const theme={wall,floor,props:[...props,...INTERIOR_SMALL_PROPS[type].slice(0,Math.round(props.length/2))]};
   const alternate=(Math.floor(areaSeed*2)+f-1)%2===1;
   const plan=(alternate?INTERIOR_ALTERNATES:INTERIOR_LAYOUTS)[base.plan];
   const flip=hash(b.x+f,b.y)>.5,mirror=hash(b.x*3,b.y+f)>.5,regions=new Uint8Array(MW*MH),spots=[];
@@ -1001,8 +1015,9 @@ function floorProps(L,containers,npcs=[]){
     let best=null,score=-Infinity;
     for(const s of L.spots){
       const {x,y}=s;
-      if(occupied.has(y*MW+x)||Math.abs(x-L.entry.x)+Math.abs(y-L.entry.y)<3)continue;
+      if(occupied.has(y*MW+x)||Math.abs(x-L.entry.x)+Math.abs(y-L.entry.y)<3||Math.abs(x-L.up.x)+Math.abs(y-L.up.y)<2)continue;
       const wall=wallAt(x,y-1),side=wallAt(x-1,y)||wallAt(x+1,y),south=wallAt(x,y+1);
+      if(id==='wallClock'&&!wall&&!side&&!south)continue;
       const freestanding=['cafeTable','readingTable','cinemaSeats','papers','shopCrates','bookStack'].includes(id);
       const aligned=row&&y+.5===row.y?2+1/(1+Math.abs(x+.5-row.x)):0;
       const rank=(s.region===region?5:0)+(freestanding?(!wall&&!side?2:0):wall?3:side?2:south?1:0)+aligned+hash(x+L.propSeed+props.length*11,y*3);
@@ -1012,7 +1027,8 @@ function floorProps(L,containers,npcs=[]){
       const {x,y}=best;
       const keepFront=['cinemaSeats','cinemaScreen','cafeTable','readingTable','boothSeat','sofa','bed','stove','workbench'].includes(id);
       const r=keepFront||wallAt(x,y-1)?0:wallAt(x+1,y)?1:wallAt(x,y+1)?2:wallAt(x-1,y)?3:0;
-      occupied.add(y*MW+x);props.push({id,x:x+.5,y:y+.5,r});
+      const shift=id==='wallClock'?-.24:0,[dx,dy]=PROP_FRONT[r];
+      occupied.add(y*MW+x);props.push({id,x:x+.5+dx*shift,y:y+.5+dy*shift,r});
     }
   }
   return props;
@@ -5188,6 +5204,25 @@ const VOXP={
 // 실내 소품은 공통 부품을 사용해 픽셀 그림과 3D 입체를 같은 모양으로 그린다.
 const INTERIOR_PROPS={
   ...VOXF,...VOXP,
+  marketBasket:[[-.28,0,-.18,.56,.09,.36,'#537c6d'],[-.28,.08,.15,.56,.18,.035,'#679588'],[-.28,.08,-.18,.035,.18,.36,'#608879'],[.245,.08,-.18,.035,.18,.36,'#608879'],[-.26,.22,-.19,.53,.035,.04,'#87aca0'],[-.16,.13,.186,.32,.035,.015,'#3e5f59']],
+  scaleCounter:[[-.28,0,-.2,.56,.55,.4,'#777e81'],[-.31,.54,-.24,.62,.07,.48,'#a2a0a1'],[-.22,.61,-.14,.44,.09,.31,'#565e68'],[-.17,.70,-.13,.34,.03,.26,'#b4bec1'],[-.135,.64,.17,.27,.035,.02,'#829c87']],
+  wetFloor:[[-.14,0,-.14,.28,.08,.28,'#725936'],[-.15,.08,-.035,.30,.35,.075,'#b5934c'],[-.10,.27,.04,.20,.065,.012,'#d3bb76'],[-.047,.14,.04,.09,.07,.014,'#786044']],
+  wireShelf:[[-.39,0,-.17,.055,.87,.34,'#667480'],[.335,0,-.17,.055,.87,.34,'#667480'],[-.38,.19,-.17,.76,.035,.34,'#9a9da0'],[-.38,.49,-.17,.76,.035,.34,'#9a9da0'],[-.38,.81,-.17,.76,.035,.34,'#a3a8a8'],[-.24,.53,-.09,.19,.15,.18,'#8b806c'],[.04,.225,-.11,.20,.18,.21,'#5f8589']],
+  toolChest:[[-.34,.06,-.2,.68,.45,.4,'#855259'],[-.35,.50,-.21,.70,.06,.42,'#a16c6a'],[-.26,.33,.20,.52,.035,.02,'#cab8a7'],[-.26,.18,.20,.52,.035,.02,'#cab8a7'],[-.29,0,-.16,.09,.09,.09,'#363841'],[.20,0,.1,.09,.09,.09,'#363841']],
+  stepLadder:[[-.19,0,-.16,.045,.88,.045,'#8c9aa0'],[.145,0,-.16,.045,.88,.045,'#8c9aa0'],[-.19,0,.12,.045,.55,.045,'#677883'],[.145,0,.12,.045,.55,.045,'#677883'],[-.18,.25,-.14,.36,.045,.22,'#a6aea9'],[-.18,.50,-.16,.36,.045,.20,'#a6aea9'],[-.20,.86,-.18,.40,.05,.19,'#746756']],
+  mopBucket:[[-.23,0,-.17,.46,.23,.34,'#5e7573'],[-.24,.23,-.18,.48,.035,.36,'#849892'],[-.15,.265,-.1,.23,.02,.18,'#455961'],[.1,.15,-.05,.04,.84,.04,'#8a7161'],[.08,.28,-.09,.09,.12,.10,'#a08b7c']],
+  magazineRack:[[-.30,0,-.17,.60,.58,.34,'#745768'],[-.28,.26,.14,.56,.04,.07,'#b19586'],[-.27,.49,.14,.54,.04,.07,'#b19586'],[-.21,.31,.16,.13,.12,.045,'#718b92'],[-.01,.32,.16,.15,.12,.045,'#aa8677'],[-.14,.55,.14,.15,.14,.045,'#ab9ba6']],
+  wallClock:[[-.19,.74,-.26,.38,.38,.10,'#66535b'],[-.15,.78,-.16,.30,.30,.015,'#c4b4a2'],[-.014,.91,-.144,.023,.12,.007,'#524854'],[-.075,.911,-.144,.083,.018,.007,'#524854']],
+  coatStand:[[-.18,0,-.18,.36,.055,.36,'#63505a'],[-.034,.055,-.034,.068,1,.068,'#9d8068'],[-.18,.89,-.025,.36,.045,.05,'#a88c72'],[-.14,.49,-.035,.21,.41,.12,'#6f687c'],[.075,.65,-.01,.11,.26,.10,'#85645e']],
+  deskRadio:[[-.22,0,-.16,.44,.38,.32,'#6f544a'],[-.20,.38,-.14,.40,.22,.24,'#635663'],[-.15,.41,.105,.17,.14,.015,'#414858'],[.06,.50,.105,.09,.03,.015,'#be9b71'],[.115,.6,-.06,.025,.25,.025,'#a4a0a1']],
+  vanity:[[-.29,0,-.17,.58,.43,.34,'#775661'],[-.32,.43,-.20,.64,.055,.4,'#a78486'],[-.21,.48,-.18,.42,.38,.035,'#9b787e'],[-.17,.52,-.145,.34,.30,.015,'#899aa2'],[.13,.49,.04,.075,.11,.07,'#b7a08a'],[-.21,.23,.175,.32,.025,.015,'#c7a39a']],
+  riceCooker:[[-.24,0,-.16,.48,.45,.32,'#75635e'],[-.18,.45,-.14,.36,.17,.28,'#a29784'],[-.16,.62,-.13,.32,.055,.26,'#beb5a3'],[-.075,.515,.14,.15,.04,.025,'#55666c'],[.04,.527,.166,.02,.018,.01,'#c08b69']],
+  dishRack:[[-.31,0,-.20,.62,.42,.40,'#77716d'],[-.30,.42,-.18,.60,.065,.36,'#8a9a91'],[-.19,.48,-.1,.055,.19,.20,'#c0bbaa'],[-.09,.48,-.11,.055,.23,.22,'#aaaead'],[.02,.48,-.10,.055,.19,.20,'#d0c8b2'],[.15,.48,.03,.10,.13,.10,'#8eaa9b']],
+  bottleCase:[[-.25,0,-.16,.50,.17,.32,'#73555f'],[-.21,.17,-.10,.11,.23,.11,'#526d6b'],[-.055,.17,-.08,.12,.22,.12,'#896f4f'],[.105,.17,-.06,.11,.24,.11,'#75647d'],[-.186,.40,-.077,.06,.070,.055,'#9aab95'],[-.027,.39,-.05,.06,.065,.06,'#ba9e6f'],[.133,.41,-.034,.053,.06,.055,'#aaa0a8']],
+  oxygenTank:[[-.14,0,-.125,.28,.055,.25,'#4f5967'],[-.115,.05,-.10,.23,.63,.20,'#759491'],[-.09,.68,-.08,.18,.06,.16,'#a6b8a9'],[-.023,.74,-.018,.046,.105,.036,'#a5977a'],[-.073,.81,.014,.13,.04,.035,'#a8b3b5'],[-.085,.47,.102,.17,.085,.014,'#bac8b7']],
+  examLamp:[[-.19,0,-.16,.38,.055,.32,'#677780'],[-.022,.055,-.024,.044,.84,.048,'#a2aeaf'],[-.024,.86,-.023,.26,.046,.046,'#9aa9ab'],[.17,.81,-.09,.16,.11,.18,'#859999'],[.192,.79,-.065,.12,.025,.13,'#b8beb1']],
+  officePrinter:[[-.30,0,-.20,.60,.44,.40,'#757383'],[-.29,.44,-.21,.58,.24,.42,'#9ca1a4'],[-.31,.68,-.23,.62,.065,.46,'#b4b7b2'],[-.17,.52,.211,.34,.065,.025,'#494c5a'],[-.13,.52,.236,.26,.02,.115,'#d0cab9'],[.18,.64,.215,.06,.027,.02,'#7d9d91']],
+  standingFan:[[-.18,0,-.15,.36,.055,.30,'#57535e'],[-.024,.055,-.020,.048,.66,.040,'#83908f'],[-.14,.68,-.062,.28,.27,.10,'#647380'],[-.11,.71,.041,.22,.21,.023,'#9ba8a9'],[-.078,.77,.065,.16,.07,.016,'#727e84'],[-.025,.747,.066,.05,.15,.017,'#727e84']],
   shopCrates:[[-.31,0,-.21,.62,.26,.42,'#758769'],[-.33,.24,-.23,.66,.07,.46,'#9ca27a'],[-.22,.31,-.15,.14,.09,.14,'#aa725b'],[.03,.31,-.13,.19,.08,.18,'#aa8f62'],[-.25,.11,.211,.50,.035,.01,'#515e57']],
   rollingCart:[[-.30,.04,-.19,.60,.07,.38,'#7a5656'],[-.29,.12,-.16,.58,.34,.04,'#826064'],[-.30,.42,-.18,.60,.06,.37,'#ac8373'],[-.23,0,-.16,.10,.09,.10,'#30303b'],[.15,0,.11,.10,.09,.10,'#30303b'],[-.18,.49,-.08,.22,.08,.15,'#616875']],
   bookStack:[[-.30,0,-.19,.60,.06,.38,'#65504e'],[-.24,.06,-.14,.40,.07,.31,'#867d91'],[-.22,.13,-.12,.37,.065,.27,'#a9816b'],[-.16,.20,-.11,.30,.065,.24,'#687c83'],[-.20,.079,.175,.31,.027,.01,'#bbab99']],
@@ -5336,7 +5371,31 @@ function v3trapMarks(){const key=goKey();for(const t of TRAPS){if(t.key!==key||M
    판정 없는 꾸밈. DECO[id]=부품 목록(칸 단위, 기준점은 칸 가운데, +z가 앞(남쪽)). decorList()가 지금 구역·층의 칸을 보고 자리를 정한다(hashF라 늘 같은 자리).
    거리: 가로등·신호등(길 쪽으로)·소화전·볼라드·벤치·버스 정류장·공중전화·우체통·화단 수풀·라바콘·경찰 바리케이드·골목 쓰레기봉투·박스·실외기, 원래 바닥 그림이던 쓰레기봉투·킥보드·자전거.
    건물 안: 화분·의자·서류·정수기·박스. 지하: 벤치·광고판·쓰레기통·신문. 다리: 가로등·라바콘·여행 가방. 남산: 수풀·바위·석등·벤치·사랑의 자물쇠 울타리. v3decor가 InstancedMesh로 그린다. */
+const STREET_SMALL_PROPS={
+  junctionBox:[[-.25,0,-.17,.50,.10,.34,'#4d5b5f'],[-.22,.10,-.15,.44,.65,.30,'#788784'],[-.18,.16,.152,.36,.48,.024,'#8b9992'],[-.09,.52,.178,.18,.04,.012,'#374a55'],[.12,.33,.178,.03,.06,.012,'#bdb9a2']],
+  cycleStand:[[-.35,.03,-.16,.70,.05,.32,'#656f77'],[-.30,.08,-.13,.05,.36,.05,'#8f9da4'],[.25,.08,-.13,.05,.36,.05,'#8f9da4'],[-.31,.42,-.14,.62,.055,.065,'#a7afb1'],[-.025,.08,-.13,.05,.36,.05,'#8999a1']],
+  waypost:[[-.17,0,-.13,.34,.065,.26,'#66646b'],[-.028,.06,-.026,.056,.86,.052,'#687785'],[-.20,.81,-.04,.40,.15,.08,'#557680'],[-.15,.86,.042,.24,.027,.012,'#c2beb0'],[-.17,.64,-.04,.34,.11,.075,'#7e9191']],
+  parkingMeter:[[-.09,0,-.09,.18,.06,.18,'#505866'],[-.028,.06,-.028,.056,.60,.056,'#7b848a'],[-.105,.63,-.07,.21,.25,.14,'#536d76'],[-.076,.73,.072,.15,.09,.016,'#9ba7a5'],[-.025,.67,.072,.053,.027,.016,'#a39273']],
+  recyclingPair:[[-.34,0,-.14,.30,.52,.29,'#426e67'],[.035,0,-.14,.30,.50,.29,'#4d6f86'],[-.35,.52,-.16,.32,.055,.32,'#6b9a83'],[.025,.50,-.16,.32,.055,.32,'#738e9f'],[-.25,.32,.153,.12,.075,.012,'#bbbba3'],[.13,.30,.153,.12,.075,.012,'#c1c2ae']],
+  newspaperBox:[[-.22,0,-.15,.44,.52,.30,'#625b70'],[-.24,.52,-.17,.48,.063,.34,'#8a7a83'],[-.17,.26,.153,.34,.21,.024,'#465665'],[-.11,.32,.178,.22,.13,.012,'#b4a8a3'],[-.08,.35,.192,.16,.02,.01,'#6f707f']],
+  deliveryTote:[[-.26,0,-.19,.52,.28,.38,'#585972'],[-.28,.28,-.21,.56,.05,.42,'#7a7b94'],[-.21,.12,.191,.10,.04,.012,'#a4acb2'],[.12,.12,.191,.10,.04,.012,'#a4acb2'],[-.20,.04,.191,.37,.023,.012,'#a39487']],
+  gasCage:[[-.26,0,-.18,.52,.055,.36,'#5e626a'],[-.21,.055,-.105,.17,.46,.21,'#889584'],[.04,.055,-.105,.17,.48,.21,'#7d9086'],[-.17,.51,-.045,.09,.07,.09,'#93816a'],[.08,.53,-.045,.09,.07,.09,'#93816a'],[-.26,.27,.18,.52,.039,.026,'#596269']],
+  handTruck:[[-.18,.065,-.04,.36,.038,.30,'#938178'],[-.14,.10,-.04,.045,.56,.045,'#907778'],[.095,.10,-.04,.045,.56,.045,'#907778'],[-.16,.65,-.048,.32,.05,.06,'#a49282'],[-.19,0,-.09,.09,.15,.13,'#303746'],[.10,0,-.09,.09,.15,.13,'#303746']],
+  fruitCrates:[[-.32,0,-.18,.59,.19,.36,'#996d52'],[-.30,.19,-.16,.55,.06,.32,'#b28a65'],[-.20,.24,-.14,.40,.16,.28,'#886b5f'],[-.17,.39,-.11,.34,.038,.22,'#a38569'],[-.11,.427,-.075,.10,.046,.09,'#857854'],[.035,.427,-.07,.11,.042,.10,'#a7815d']],
+  stackedBuckets:[[-.22,0,-.13,.26,.24,.26,'#526d78'],[-.24,.23,-.15,.30,.041,.30,'#869d9e'],[.105,0,-.091,.18,.15,.18,'#786575'],[.090,.145,-.106,.21,.031,.21,'#b19094'],[-.16,.27,-.087,.14,.075,.18,'#394b57']],
+  loadingPallet:[[-.34,0,-.18,.68,.095,.36,'#645246'],[-.34,.10,-.18,.68,.043,.071,'#947760'],[-.34,.10,-.034,.68,.043,.071,'#aa9071'],[-.34,.10,.107,.68,.043,.071,'#947760'],[-.22,.145,-.14,.26,.12,.29,'#8c7860'],[-.17,.265,-.10,.16,.024,.21,'#baa894']],
+  shutterStand:[[-.30,0,-.19,.60,.05,.38,'#596069'],[-.25,.05,-.14,.047,.48,.047,'#8c827d'],[.20,.05,-.14,.047,.48,.047,'#8c827d'],[-.28,.31,-.15,.56,.26,.075,'#7c636b'],[-.23,.48,-.074,.46,.035,.015,'#c19f8b']],
+  trailSign:[[-.12,0,-.12,.24,.07,.24,'#73746d'],[-.035,.07,-.036,.07,.70,.072,'#77604f'],[-.25,.63,-.055,.50,.17,.10,'#9a8063'],[-.15,.70,.046,.29,.028,.012,'#d0bd97'],[-.24,.44,-.051,.39,.11,.093,'#8d745c']],
+  lowPlanter:[[-.34,0,-.19,.68,.20,.38,'#8c8074'],[-.36,.19,-.22,.72,.055,.44,'#a1968a'],[-.31,.246,-.16,.62,.027,.32,'#534b4d'],[-.23,.26,-.11,.17,.17,.20,'#536e5b'],[.02,.26,-.13,.21,.19,.19,'#637e66'],[.09,.44,-.04,.10,.035,.08,'#a78391']],
+  roadCase:[[-.28,0,-.18,.56,.26,.36,'#646477'],[-.29,.26,-.19,.58,.045,.38,'#838295'],[-.23,.08,.183,.07,.11,.025,'#b8aa8e'],[.16,.08,.183,.07,.11,.025,'#b8aa8e'],[-.10,.307,-.036,.20,.05,.07,'#4b4d5f']]
+};
+const STREET_PROP_GROUPS={
+  curb:['junctionBox','cycleStand','waypost','parkingMeter','recyclingPair','newspaperBox'],
+  alley:['deliveryTote','gasCage','handTruck','fruitCrates','stackedBuckets','loadingPallet','shutterStand'],
+  plaza:['trailSign','lowPlanter','roadCase']
+};
 const DECO={
+  ...STREET_SMALL_PROPS,
   lamp:[[-.08,0,-.08,.16,.15,.16,'#3a3e44'],[-.04,0,-.04,.08,2.2,.08,'#4a4e54'],[-.03,2.12,-.03,.06,.06,.52,'#4a4e54'],[-.09,2.04,.38,.18,.08,.24,'#3a3e44'],[-.07,2.01,.4,.14,.03,.2,'#fff2c0',1]],
   signal:[[-.04,0,-.04,.08,1.9,.08,'#4a4e54'],[-.03,1.84,-.03,.06,.06,.3,'#4a4e54'],[-.08,1.5,.24,.16,.42,.12,'#2a2c30'],[-.05,1.81,.36,.1,.08,.01,'#ff3a2a',1],[-.05,1.69,.36,.1,.08,.01,'#5a4a20'],[-.05,1.57,.36,.1,.08,.01,'#204a2a']],
   hydrant:[[-.08,0,-.08,.16,.28,.16,'#c8382a'],[-.06,.28,-.06,.12,.05,.12,'#e0c850'],[-.13,.14,-.03,.26,.05,.06,'#b02a20'],[-.1,0,-.1,.2,.03,.2,'#8a2a20']],
@@ -5402,7 +5461,29 @@ function decorList(){
     else{o.push({id:'cfence',x:cx,y:L.y+.15,r:0,sx:L.w});for(let n=0;n<3+(L.w*L.h/6|0);n++){const a=lh(n,1),b2=lh(n,2);o.push({id:['rubble','rubble','tires','dumpster','puddle','cardboard','rubble'][lh(n,3)*7|0],x:L.x+.6+a*(L.w-1.2),y:L.y+.8+b2*(L.h-1.4),r:lh(n,4)*4|0})}}}
   for(const d of decals)if(d.k&&DECO[d.k])o.push({id:d.k,x:d.x/T,y:d.y/T-.2,r:hashF(d.x,d.y)*4|0});
   for(const d of o)if(d.id==='lamp'){const h=hashF(d.x*9.1,d.y*3.7);if(h<.18){d.lit=1;d.s=hashF(d.y,d.x)}}
-  DECO_C={key,list:o};return o;
+  const originalCount=o.length;
+  if(isStreet()){
+    const candidates=[];
+    for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){
+      const i=y*MW+x,t=tile[i];
+      if(solid[i]||bad.has(i))continue;
+      const curb=t===1?roadDir(x,y,[0,4]):-1;
+      const wall=sd(x,y-1)?0:sd(x+1,y)?1:sd(x,y+1)?2:sd(x-1,y)?3:-1;
+      const group=curb>=0?'curb':t===3&&wall>=0?'alley':t===1&&wall>=0?'plaza':null;
+      if(group)candidates.push({x,y,r:curb>=0?curb:wall,group,rank:H(x,y,12)});
+    }
+    candidates.sort((a,b)=>a.rank-b.rank);
+    const limit=originalCount+Math.round(originalCount/2),groupCounts={curb:0,alley:0,plaza:0};
+    for(const {x,y,r,group} of candidates){
+      if(o.length>=limit)break;
+      if(!spaced('small',x,y,4))continue;
+      const choices=STREET_PROP_GROUPS[group];
+      add(choices[groupCounts[group]++%choices.length],x,y,r);
+      const item=o[o.length-1],[dx,dy]=PROP_FRONT[r],shift=group==='curb'?.24:-.22;
+      item.x+=dx*shift;item.y+=dy*shift;
+    }
+  }
+  DECO_C={key,list:o,small:o.slice(originalCount)};return o;
 }
 function rotPart(p,k){if(!k)return p;let x0=p[0],x1=p[0]+p[3],z0=p[2],z1=p[2]+p[5];const pts=[[x0,z0],[x1,z1]].map(([x,z])=>k===1?[-z,x]:k===2?[-x,-z]:[z,-x]);
   const ax=Math.min(pts[0][0],pts[1][0]),az=Math.min(pts[0][1],pts[1][1]);return [ax,p[1],az,Math.abs(pts[0][0]-pts[1][0]),p[4],Math.abs(pts[0][1]-pts[1][1]),p[6],p[7]]}
@@ -5629,14 +5710,17 @@ function render3D(){
   const dayK=1-nk;moodLight(tx,tz,nk,dayK,wet,inDark,dist);
   const interior=G.area?.interior;
   if(interior){
-    V3.hemi.intensity+=.22;
+    V3.hemi.intensity*=.9;
+    V3.sun.intensity*=.68;
+    V3.r.toneMappingExposure=1.30;
     V3.roomLight.color.set(interior.theme.floor[1][3]);
     V3.roomLight.position.set(IN_OX+interior.iw*.5,3.6,IN_OY+3.3);
-    V3.roomLight.intensity=G.t<NIGHT?2.3:.85;
+    V3.roomLight.intensity=G.t<NIGHT?1.78:.73;
   }else{
     V3.roomLight.color.set(0xffc998);
     V3.roomLight.position.set(HR.x+4,1.45,HR.y+.9);
-    V3.roomLight.intensity=inHome()?(G.t<NIGHT?3.6:hasF('lamp')?3.2:1.35):0;
+    V3.roomLight.intensity=inHome()?(G.t<NIGHT?3.1:hasF('lamp')?2.85:1.18):0;
+    if(inDark){V3.hemi.intensity*=.9;V3.r.toneMappingExposure=1.33}
   }
   const lit=lightActive();V3.flash.intensity=lit&&nk>.1?(P.bat<15?14:26)*nk:0;V3.flash.position.set(tx,1.2,tz);V3.flash.target.position.set(tx+P.fx*6,0,tz+P.fy*6);
   for(const m of V3.mats.values()){if(m.userData&&m.userData.night)m.emissiveIntensity=m.userData.night===2?nk*.52:nk*.88;else if(m.userData&&m.userData.nb)m.color.setScalar(.5+.65*nk)}
@@ -5751,6 +5835,10 @@ function render0(){
   for(const c of HOMECREW)objs.push([c.y,7,c]);
   if(inHome())for(const h of homeObjs())objs.push([h.y,11,h]);
   if(G.area?.interior)for(const d of G.area.interior.props)objs.push([d.y*T,14,d]);
+  if(!G.area&&isStreet()){
+    decorList();
+    for(const d of DECO_C.small){const x=d.x*T,y=d.y*T;if(x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1)objs.push([y,14,d])}
+  }
   for(const f of thrown)objs.push([f.y,5,f]);for(const sp of SPIT)objs.push([sp.y+10,16,sp]);
   objs.sort((a,b)=>a[0]-b[0]);
   const NO=VLOOK!=='basic',late=[];
@@ -5775,7 +5863,8 @@ function render0(){
   if(dusk>0){ctx.fillStyle=`rgba(190,90,40,${.18*dusk})`;ctx.fillRect(0,0,W,H)}
   if(nk>0){
     dctx.setTransform(RS,0,0,RS,0,0);dctx.globalCompositeOperation='source-over';dctx.clearRect(0,0,W,H);
-    dctx.fillStyle=`rgba(4,6,16,${(G.area?.interior?.66:.80)*nk})`;dctx.fillRect(0,0,W,H);
+    const shadow=G.area?.interior?.77:inDark?.86:.80;
+    dctx.fillStyle=`rgba(4,6,16,${shadow*nk})`;dctx.fillRect(0,0,W,H);
     dctx.globalCompositeOperation='destination-out';
     const p=toScreen(P.x,P.y-10);
     const lit=lightActive(),pr=(lit?90:44)*zoom;
