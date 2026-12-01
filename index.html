@@ -4259,7 +4259,7 @@ function smsNext(expanded=false){
   if(!m){el.classList.remove('on','expanded');smsT=null;return}
   el.className=m.kind==='safe'?'safe':'';el.classList.toggle('expanded',expanded);el.innerHTML=`<div class="sh">${m.kind==='safe'?'⚠ 안전안내문자':'🚨 긴급재난문자'}<small>${G?`${G.day}일차 ${clockText()}`:''}</small></div><div class="sb">[${m.from}] ${m.text}</div><button type="button" class="sms-read">문자 · <span></span></button><div class="sms-actions"><button type="button" class="sms-close">접기</button><button type="button" class="sms-next">넘기기</button></div>`;
   el.querySelector('.sms-read span').textContent=m.from;
-  requestAnimationFrame(()=>el.classList.add('on'));
+  if(expanded)el.classList.add('on');else requestAnimationFrame(()=>el.classList.add('on'));// 펼친 채 넘기면 깜빡임 없이 바로
   if(m.kind!=='safe'&&navigator.vibrate)try{navigator.vibrate([180,90,180])}catch(e){}
   if(expanded)smsT=null;else scheduleSms();
 }
