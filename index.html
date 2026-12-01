@@ -4286,7 +4286,18 @@ function load3D(){
   const s=document.createElement('script');s.src=V3_URL;s.onload=()=>{try{init3D()}catch(e){console.warn(e);fail3D()}};s.onerror=fail3D;document.head.appendChild(s);
 }
 function fail3D(){V3.loading=false;V3.want=false;toast('3D 그림을 불러오지 못해 2D로 봅니다','red','v3')}
-function set3D(on){V3.want=on;try{localStorage.setItem('seoul-survivor-view2',on?'3d':'2d')}catch(e){}if(on)load3D();else if(V3.cv)V3.cv.style.display='none';if(V3.cv&&on&&V3.ready)V3.cv.style.display='block'}
+function set3D(on){
+  V3.want=on;
+  try{localStorage.setItem('seoul-survivor-view2',on?'3d':'2d')}catch(e){}
+  if(on){
+    load3D();
+    if(V3.cv&&V3.ready)V3.cv.style.display='block';
+  }else{
+    if(V3.cv)V3.cv.style.display='none';
+    if(V3.moodEl)V3.moodEl.style.display='none';
+  }
+  syncCameraControls(v3on());
+}
 function init3D(){
   const T3=THREE;V3.T=T3;
   const r=new T3.WebGLRenderer({antialias:true,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=T3.PCFSoftShadowMap;r.outputColorSpace=T3.SRGBColorSpace;r.toneMapping=T3.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
