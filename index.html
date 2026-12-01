@@ -2089,6 +2089,7 @@ document.getElementById('cv').addEventListener('pointerdown',e=>{
   }
   if(e.button!==0||TAPD.id!==null)return;
   if(document.pointerLockElement===e.currentTarget){attack();return}
+  if(e.pointerType==='mouse'&&eyeView()){attack();return}// 1인칭 마우스: 커서로 둘러보고 왼쪽 클릭은 공격
   TAPD.id=e.pointerId;TAPD.x=e.clientX;TAPD.y=e.clientY;TAPD.t=performance.now();TAPD.drag=0;TAPD.hold=0;
   TAPD.yaw=v3on()?V3.yaw:null;
   if(TAPD.yaw!==null||e.pointerType!=='mouse')e.currentTarget.setPointerCapture(e.pointerId);
@@ -2200,6 +2201,15 @@ function toggleMouseLook(){
 document.addEventListener('mousemove',e=>{
   if(document.pointerLockElement===playCanvas&&eyeView())rotateOrbit(-e.movementX*.004);
 });
+// 1인칭(PC 마우스): 클릭하지 않아도 커서를 움직이면 시점이 돈다. 화면 가장자리(6%)에 두면 그쪽으로 계속 돈다.
+const HOVER={x:null,edge:0};
+playCanvas.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||!G||G.state!=='field'||!eyeView()||document.pointerLockElement===playCanvas){HOVER.x=null;HOVER.edge=0;return}
+  if(HOVER.x!==null)rotateOrbit(-(e.clientX-HOVER.x)*.004);
+  HOVER.x=e.clientX;const r=e.clientX/innerWidth;HOVER.edge=r<.06?1:r>.94?-1:0;
+});
+playCanvas.addEventListener('pointerleave',()=>{HOVER.x=null;HOVER.edge=0});
+const hoverTurn=dt=>{if(HOVER.edge&&eyeView()&&!document.pointerLockElement)rotateOrbit(HOVER.edge*1.8*dt)};
 $('#pausebtn').addEventListener('click',()=>{if(G&&G.state==='field')pause()});
 $('#mapbtn').addEventListener('click',()=>openMap());
 $('#zoombtn').addEventListener('click',()=>zoomCycle());
@@ -3324,6 +3334,7 @@ function update(dt){
   fallClock+=dt;
   G.t+=dt;
   const night=G.t>NIGHT;
+  hoverTurn(dt);
   const closeView=v3on()&&V3.view!=='orbit';
   if(closeView)alignCameraFacing();
   // 입력
