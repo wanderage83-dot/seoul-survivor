@@ -2613,7 +2613,7 @@ function critterBitmap(c,yaw=0){
   return image;
 }
 function drawCritter(c){
-  ctx.fillStyle='rgba(18,18,26,.23)';ctx.beginPath();ctx.ellipse(c.x,c.y+1,6,2.4,0,7);ctx.fill();
+  ctx.fillStyle='rgba(18,18,26,.23)';ctx.beginPath();ctx.ellipse(c.x,c.y+1,6,2.4,0,0,Math.PI*2);ctx.fill();
   const image=critterBitmap(c);
   ctx.drawImage(image,Math.round(c.x-image.width/2),Math.round(c.y+1-image.height-(c.alt||0)*T));
 }
