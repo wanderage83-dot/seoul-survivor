@@ -142,7 +142,10 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       craft(ix('쥐 손질'),1);craft(ix('쥐 손질'),1);craft(ix('쥐꼬치구이'),1);r.made=P.bag.skewer===1&&noises.length>0;
       r.base=craftWhy(RECIPES[ix('부대찌개')],true)==='거점에서만';INVCRAFT=false;closeInv();
       CR=[{k:'rat',x:P.x+30,y:P.y,r:6,ph:0,wt:9,vx:0,vy:0,run:0,fly:0,tired:9}];P.fx=1;P.fy=0;P.atkCd=0;attack();r.rat=P.bag.rat===1&&CR.length===0;
-      G.t=20;CR=[{k:'pigeon',x:P.x+100,y:P.y,r:6,ph:0,wt:9,vx:0,vy:0,run:0,fly:0}];P.run=true;critterTick(.05);r.fly=CR[0].fly>0;P.run=false;
+      G.t=20;
+      const pigeon={k:'pigeon',x:P.x+32,y:P.y,r:6,ph:0,wt:9,vx:0,vy:0,run:0,fly:0};
+      CR=[pigeon];ctx.save();try{drawCritter(pigeon)}finally{ctx.restore()}
+      P.run=true;critterTick(.05);r.fly=pigeon.fly>0;P.run=false;
       spawnCritters();r.spawn=CR.length>5;P.bag=keep;CR=[];return r});
     ok(Object.values(fld).every(Boolean),`${vp.w}: 길에서 만들기·쥐·비둘기 ${JSON.stringify(fld)}`);
     // 각목창·화염병·부탄가스 폭탄
