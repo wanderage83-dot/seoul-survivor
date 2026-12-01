@@ -224,7 +224,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
      const all=Object.assign({},st,end,{out:out.out,field2:out.field,door:out.door});ok(Object.values(all).every(Boolean),`${vp.w}: 건물 들어가고 나오는 연출 ${JSON.stringify(all)}`)}
     // 거점 방: 걸어 들어가 가구 쓰기, 작업대가 있어야 도구 제작, 가구 만들기, 침대에서 자기, 저장·이어하기
     {const hm=await p.evaluate(()=>{const r={};Z=[];if(G.area)exitToStreet();G.furn={};P.bag={can:1};
-      P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;enterNow();r.room=inHome()&&G.state==='field'&&!P.bag.can&&G.stash.can>=1;
+      P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;enterNow();r.room=inHome()&&G.state==='field'&&P.bag.can===1;openBase();emptyBag();r.room=r.room&&!P.bag.can&&G.stash.can>=1;leaveBase();
       r.walk=!hitsSolid(P.x,P.y,P.r)&&furnList().length===3;
       const ix=n=>RECIPES.findIndex(q=>q.n===n);r.locked=craftWhy(RECIPES[ix('쇠파이프')],false)==='작업대 필요';
       Object.assign(G.stash,{wood:10,scrap:10,cloth:10,nail:5});craft(ix('🛠 작업대'));r.bench=hasF('workbench')&&furnList().includes('workbench')&&craftWhy(RECIPES[ix('쇠파이프')],false)!=='작업대 필요';
@@ -421,7 +421,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(road).every(Boolean),`${vp.w}: 강남대로로 논현 오가기 ${JSON.stringify(road)}`);
     ok(await p.evaluate(async()=>{newGame();Z=[];const r={};G.t=30;G.xp=0;hud();r.mq=$('#goal').textContent.includes('메인 퀘스트 1/')&&$('#goal').textContent.includes('작업대');
       P.bleed=1;hud();r.bleed=$('#goal .now.u')&&$('#goal .now').textContent.includes('출혈');P.bleed=0;G.t=NIGHT-10;hud();r.dusk=$('#goal .now').textContent.includes('해가 진다');G.t=30;hud();r.calm=!$('#goal .now');
-      taskTick();G.furn={workbench:1};taskTick();await new Promise(z=>setTimeout(z,50));r.toast=$('#toasts').textContent.includes('메인 퀘스트 완료');hud();r.next=$('#goal').textContent.includes('메인 퀘스트 2/');return Object.values(r).every(Boolean)}),`${vp.w}: 지금 할 일·메인 퀘스트`);
+      let mqSeen=false;const o0=toast;toast=(m,...a)=>{if(String(m).includes('메인 퀘스트 완료'))mqSeen=true;return o0(m,...a)};taskTick();G.furn={workbench:1};taskTick();r.toast=await __until(()=>mqSeen,1500);toast=o0;hud();r.next=$('#goal').textContent.includes('메인 퀘스트 2/');return Object.values(r).every(Boolean)}),`${vp.w}: 지금 할 일·메인 퀘스트`);
     const spec=await p.evaluate(async()=>{const r={};newGame();Z=[];r.big=buildings.filter(b=>b.big).length===2&&buildings.some(b=>b.big&&b.name==='교부타워')&&buildings.every(b=>!b.big||b.floors===5);
       const b=buildings.find(b=>b.big);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();r.wide=G.area.interior.iw>=27;
       for(let f=1;f<5;f++){let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;Z=Z.filter(z=>z.type==='brute');interact()}

@@ -295,6 +295,19 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
   #screen:has(.street-title){align-items:flex-end;padding-bottom:calc(18px + env(safe-area-inset-bottom));background-image:linear-gradient(#1218270d 8%,#10131c66 45%,#10131cea 96%),url("art/mood_title.webp");background-position:52% center}
 }
 @media (max-height:500px){.win.street-title{padding:10px 14px}}
+.packtop{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.pbtns{display:flex;gap:6px}.pbtns .btn{flex:1;margin:0;padding:7px 8px;font-size:13px}
+.baghint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(230,185,76,.12);border:1px solid rgba(230,185,76,.4);border-radius:6px;padding:6px 8px;font-size:12px;margin-bottom:6px}.baghint .btn{margin:0;padding:3px 8px;font-size:12px;flex:0 0 auto}
+.phead,.prow{display:grid;grid-template-columns:34px minmax(0,1fr) 46px auto 46px;align-items:center;gap:6px}
+.phead{font-size:11px;color:var(--dim);padding:2px 6px}.phead span:first-child{grid-column:1/3}.phead span:nth-child(3){text-align:center}.phead span{text-align:center}.phead span:first-child{text-align:left}
+.plist{display:flex;flex-direction:column;gap:4px;max-height:min(46dvh,520px);overflow-y:auto;overscroll-behavior:contain}@media (max-height:500px){.plist{max-height:none;overflow:visible}}
+.prow{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:6px;padding:5px 6px}
+.prow.inbag{border-color:rgba(127,191,106,.55);background:rgba(127,191,106,.08)}
+.prow .pi img{width:28px;height:28px;image-rendering:pixelated;display:block}
+.prow .pn{min-width:0}.prow .pn b{display:block;font-size:14px}.prow .pn small{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pc{text-align:center;line-height:1.1}.prow .pc .pl{display:block;font-size:10px;color:var(--dim)}.prow .pc b{font-size:16px}.prow .pc.bag b{color:#9fe08a}
+.prow .pb{display:flex;gap:3px}.prow .pb button{padding:6px 6px;font-size:12px;min-width:40px;margin:0;border:1px solid var(--line);background:rgba(255,255,255,.08);color:inherit;border-radius:6px;cursor:pointer}.prow .pb button.go{background:#3d5a34}.prow .pb button:disabled{opacity:.3}
+@media (max-width:520px){.phead,.prow{grid-template-columns:30px minmax(0,1fr) 38px 38px}.phead span:nth-child(3){display:none}.prow .pc.bag{order:1}.prow .pb{order:2;grid-column:1/-1;justify-content:flex-end}.prow .pb button{flex:1}}
+@media (max-height:500px){.packtop{flex-direction:row;align-items:center}.packtop .wrow{flex:1}.pbtns .btn{padding:5px 8px}}
 </style>
 </head>
 <body>
@@ -2936,8 +2949,7 @@ function enterHome(silent){
   G.area={b,f:0,style:'villa',home:true};P.search=null;ALLY=null;GO=null;
   const d=homeLayout();
   if(!silent){P.x=(d.x+.5)*T;P.y=(d.y-.5)*T;P.fx=0;P.fy=-1
-    const got=Object.keys(P.bag);for(const id of got)addTo(G.stash,id,P.bag[id]);P.bag={};
-    toast(got.length?'옥탑방 거점 · 가방을 창고 상자에 비웠다':'옥탑방 거점 · 가구를 눌러 쓰자','gold');saveGame()}
+    toast('옥탑방 거점 · 창고 상자에서 가방 물건을 넣고 꺼낸다','gold');saveGame()}
   homeCrew();flowD=null;flowT=0;
 }
 // 방에서 거리로(잠잘 때는 조용히 바꿨다가 다시 들어온다)
@@ -3759,10 +3771,7 @@ function settingsScreen(back){
 function resume(){G.state='field';closeScreen();last=performance.now()}
 function openBase(){
   G.state='base';P.search=null;ALLY=null;
-  const got=Object.keys(P.bag);
-  for(const id of got)addTo(G.stash,id,P.bag[id]);setTimeout(reqCheck,0);
-  P.bag={};
-  if(got.length)toast('가방을 비워 창고에 넣었다','green');
+  setTimeout(reqCheck,0);
   saveGame();renderBase();
 }
 function leaveBase(){
@@ -3779,7 +3788,7 @@ function facNeed(id){const f=FACS[id],lv=G.fac[id]||0,o={};if(f.lv)return Object
 function bar(v,col){return `<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div>`}
 function renderBase(){
   const m=$('#modal'),tab=G.tab;
-  const tabs=[['stat','상태'],['craft','제작'],['fac','시설'],['ally','동료'],['pack','챙기기'],['log','기록']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.tab='${k}';${k==='craft'?"G.ccat ||= 'parts';":''}renderBase()">${n}</button>`).join('');
+  const tabs=[['stat','상태'],['craft','제작'],['fac','시설'],['ally','동료'],['pack','창고·가방'],['log','기록']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.tab='${k}';${k==='craft'?"G.ccat ||= 'parts';":''}renderBase()">${n}</button>`).join('');
   let body='';
   const mats=`<div class="mats">${['scrap','cloth','wood','tape','parts'].map(k=>`<span>${pimg(k,16)}${ITEMS[k].n} <b>${G.stash[k]||0}</b></span>`).join('')}</div>`;
   if(tab==='stat'){
@@ -3798,11 +3807,11 @@ function renderBase(){
     const w=WEAP[P.weapon.id];
     const wl=Object.keys(G.stash).filter(k=>ITEMS[k].wpn);
     const cc=G.ccat||'food';
-    body=`<div class="ctabs recipe-categories">${RCAT.map(([k,n])=>`<button class="${cc===k?'on':''}" onclick="G.ccat='${k}';renderBase()">${n}</button>`).join('')}</div>`+(cc==='food'||cc==='prep'?`<div class="mats">${fuelText(G.stash)} · ${G.stash.knife?'🔪 식칼 있음':'<span class="no">🔪 식칼 없음</span>'}</div>`:mats)+craftList(false)+(cc!=='arms'?'':`<div class="list">
+    body=bagHint()+`<div class="ctabs recipe-categories">${RCAT.map(([k,n])=>`<button class="${cc===k?'on':''}" onclick="G.ccat='${k}';renderBase()">${n}</button>`).join('')}</div>`+(cc==='food'||cc==='prep'?`<div class="mats">${fuelText(G.stash)} · ${G.stash.knife?'🔪 식칼 있음':'<span class="no">🔪 식칼 없음</span>'}</div>`:mats)+craftList(false)+(cc!=='arms'?'':`<div class="list">
     <div class="it"><div class="nm">든 무기: ${w.n}<small>공격 ${w.dmg} · 내구 ${P.weapon.id==='fist'?'∞':P.weapon.dur+'/'+w.dur}</small></div></div>
     ${wl.map(k=>`<div class="it"><div class="nm">${pimg(k,16)} ${ITEMS[k].n} ×${G.stash[k]}<small>${itemDesc(k)}</small></div><button onclick="equip('${k}')">장착</button></div>`).join('')}</div>`);
   }else if(tab==='fac'){
-    body=mats+`<div class="list">${Object.keys(FACS).map(id=>{const f=FACS[id],lv=G.fac[id]||0,full=lv>=f.max,nd=facNeed(id),nx=f.lv&&!full?` → ${f.lv[lv][0]}`:'',ch=Object.entries(nd).map(([k,v])=>{const h=G.stash[k]||0;return `<span class="chip${h>=v?'':' lack'}">${pimg(k,16)}${ITEMS[k].n} ${h}/${v}</span>`}).join('');
+    body=bagHint()+mats+`<div class="list">${Object.keys(FACS).map(id=>{const f=FACS[id],lv=G.fac[id]||0,full=lv>=f.max,nd=facNeed(id),nx=f.lv&&!full?` → ${f.lv[lv][0]}`:'',ch=Object.entries(nd).map(([k,v])=>{const h=G.stash[k]||0;return `<span class="chip${h>=v?'':' lack'}">${pimg(k,16)}${ITEMS[k].n} ${h}/${v}</span>`}).join('');
       return `<div class="it"><div class="nm">${f.n} <span class="cnt">Lv${lv}/${f.max}${nx}</span><small>${f.d}</small><small class="chips" style="display:flex;flex-wrap:wrap;gap:3px">${full?'최고 단계':ch}</small></div><button ${!full&&has(nd)?'':'disabled'} onclick="build('${id}')">${lv?'강화':'짓기'}</button></div>`}).join('')}</div>
       <p style="color:var(--dim);font-size:12px;margin:8px 0 0">다음 습격: ${G.day%3===0?'오늘 밤':(3-G.day%3)+'일 뒤 밤'} · 습격 세기 ${Math.ceil(G.day/3)}</p>`;
   }else if(tab==='ally'){
@@ -3810,14 +3819,19 @@ function renderBase(){
   }else if(tab==='log'){
     body=logTab();
   }else{
-    const mode=G.packMode||'supplies';
-    const stock=[...new Set([...Object.keys(P.bag),...Object.keys(G.stash)])].filter(k=>P.bag[k]||G.stash[k]);
-    const ids=mode==='materials'?stock.filter(k=>ITEMS[k].mat||k==='toolroll')
-      :mode==='arms'?stock.filter(k=>ITEMS[k].wpn||ITEMS[k].ammo)
-      :[...new Set(['can','ramen','veg','water','bandage','anti','fire','battery',...stock.filter(k=>GEAR[k]||ITEMS[k].food||ITEMS[k].water||ITEMS[k].hp||ITEMS[k].inf||ITEMS[k].tool&&k!=='toolroll'||k==='butane')])];
-    const pick=[['supplies','생존 물자'],['arms','무기·탄약'],['materials','제작 재료']].map(([k,n])=>`<button class="${mode===k?'on':''}" onclick="G.packMode='${k}';renderBase()">${n}</button>`).join('');
-    const list=ids.map(id=>`<div class="it"><div class="nm">${pimg(id,16)} ${ITEMS[id].n}<small>창고 ${G.stash[id]||0}</small></div><button ${P.bag[id]?'':'disabled'} onclick="pack('${id}',-1)">−</button><span class="cnt">${P.bag[id]||0}</span><button ${G.stash[id]&&canCarry(id)?'':'disabled'} onclick="pack('${id}',1)">+</button>${ITEMS[id].ammo?`<button ${G.stash[id]&&canCarry(id)?'':'disabled'} onclick="pack('${id}',${STK[id]})" title="탄약 한 묶음 챙기기">묶음</button>`:''}</div>`).join('');
-    body=`<div class="mats">가방 <b>${kg(bagWeight())}/${capKg()}kg</b> · 거점에 들어오면 가방은 자동으로 비워진다 <button class="btn" style="flex:0 0 auto;white-space:nowrap;padding:2px 8px;font-size:12px" onclick="openInv(true)">🎒 가방·장비</button></div><div class="ctabs">${pick}</div><div class="list packl">${list||'<p class="desc">창고와 가방에 해당 물건이 없다.</p>'}</div>`;
+    const mode=G.packMode||'all';
+    const stock=[...new Set([...Object.keys(P.bag),...Object.keys(G.stash)])].filter(k=>(P.bag[k]||G.stash[k])&&ITEMS[k]);
+    const kind=k=>{const it=ITEMS[k];return it.wpn||it.ammo||it.thr?'arms':it.mat||it.trap||k==='toolroll'?'materials':'supplies'};
+    const ids=(mode==='bag'?stock.filter(k=>P.bag[k]):mode==='all'?stock:stock.filter(k=>kind(k)===mode)).sort((x,y)=>(P.bag[y]?1:0)-(P.bag[x]?1:0)||'supplies,arms,materials'.indexOf(kind(x))-'supplies,arms,materials'.indexOf(kind(y))||ITEMS[x].n.localeCompare(ITEMS[y].n));
+    const nBag=Object.keys(P.bag).length;
+    const pick=[['all','전체'],['bag',`🎒 가방 ${nBag}`],['supplies','먹을 것·약'],['arms','무기·탄약'],['materials','재료']].map(([k,n])=>`<button class="${mode===k?'on':''}" onclick="G.packMode='${k}';renderBase()">${n}</button>`).join('');
+    const list=ids.map(id=>{const sN=G.stash[id]||0,bN=P.bag[id]||0,can=sN&&canCarry(id),big=ITEMS[id].ammo?STK[id]:5;
+      return `<div class="prow${bN?' inbag':''}"><div class="pi">${pimg(id,28)}</div><div class="pn"><b>${ITEMS[id].n}</b><small>${itemDesc(id)||''}</small></div>
+      <div class="pc"><span class="pl">창고</span><b>${sN}</b></div>
+      <div class="pb"><button ${bN?'':'disabled'} onclick="pack('${id}',-${bN})" title="가방에 든 ${ITEMS[id].n} 전부 창고로">« 전부</button><button ${bN?'':'disabled'} onclick="pack('${id}',-1)" title="1개 창고로">← 1</button><button class="go" ${can?'':'disabled'} onclick="pack('${id}',1)" title="1개 가방으로">1 →</button><button class="go" ${can&&sN>1?'':'disabled'} onclick="pack('${id}',${big})" title="${big}개 가방으로">${big} »</button></div>
+      <div class="pc bag"><span class="pl">가방</span><b>${bN}</b></div></div>`}).join('');
+    body=`<div class="packtop">${wbar()}<div class="pbtns"><button class="btn" ${nBag?'':'disabled'} onclick="emptyBag()">⇩ 가방 전부 창고로</button><button class="btn" onclick="openInv(true)">🎒 가방·장비 열기</button></div></div>
+    <div class="ctabs">${pick}</div><div class="phead"><span>물건</span><span>창고</span><span>← 넣기 · 챙기기 →</span><span>가방</span></div><div class="plist">${list||'<p class="desc">여기에 해당하는 물건이 없다.</p>'}</div>`;
   }
   m.innerHTML=`<div class="win"><div class="whead"><div><h2>옥상 거점 · 청운 오피스텔</h2><small>${G.day}일차 · ${clockText()} · 처치 ${G.kills} · 💾 자동 저장됨</small></div></div><div class="tabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot">${inHome()?`<button class="pri" onclick="leaveBase()">닫기 · 방으로</button><small class="sleephint">🛏 잠은 침낭에서</small>`:`<button onclick="leaveBase()">밖으로 나가기</button><button class="pri" onclick="homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;
   m.classList.add('on');
@@ -3992,10 +4006,15 @@ function build(id){
   for(const k in nd)take(G.stash,k,nd[k]);G.fac[id]++;toast(`${FACS[id].n} Lv${G.fac[id]} 완료`,'gold');renderBase();
 }
 function pack(id,d){
-  for(let n=0;n<d&&G.stash[id]&&canCarry(id);n++){take(G.stash,id);addTo(P.bag,id)}
-  if(d<0&&P.bag[id]){take(P.bag,id);addTo(G.stash,id)}
-  renderBase();
+  let n=0;for(;n<d&&G.stash[id]&&canCarry(id);n++){take(G.stash,id);addTo(P.bag,id)}
+  if(d>0&&!n&&G.stash[id])toast('가방에 자리가 없다','red','full');
+  for(let k=0;k<-d&&P.bag[id];k++){take(P.bag,id);addTo(G.stash,id)}
+  if(d<0)relayout();
+  sfx('pick');renderBase();
 }
+// 가방 전부 창고로(장착한 장비·든 무기는 그대로)
+function emptyBag(){const ids=Object.keys(P.bag);if(!ids.length)return;for(const id of ids)addTo(G.stash,id,P.bag[id]);P.bag={};relayout();sfx('pick');toast(`가방 물건 ${ids.length}종을 창고에 넣었다`,'green');setTimeout(reqCheck,0);saveGame();renderBase()}
+const bagHint=()=>Object.keys(P.bag).length?`<div class="baghint">🎒 가방에 든 물건 ${Object.values(P.bag).reduce((a,b)=>a+b,0)}개는 제작·시설에 쓰이지 않는다 — 창고에 넣어야 쓴다 <button class="btn" onclick="emptyBag()">⇩ 가방 전부 창고로</button></div>`:'';
 function sleep(){
   const log=[],day=G.day;G.nest={};HORDE=[];
   for(const z in (G.camps||{})){const c=G.camps[z];c.heat=z===G.sleepAt?Math.min(5,(c.heat||0)+1):Math.max(0,(c.heat||0)-1)}if(G.sleepAt)log.push(`⛺ ${ZONES[G.sleepAt].n} 임시 거점에서 밤을 보냈다`);G.sleepAt=null;
