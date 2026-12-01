@@ -108,7 +108,7 @@ body.touch #hotbar b{display:none}
 .win{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .whead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
 .whead h2{margin:0;font-size:17px}
-.wfoot.camp{flex-wrap:wrap;gap:6px}.wfoot.camp button{flex:1 1 30%}
+.wfoot.camp{flex-wrap:wrap;gap:6px}#bossbar{display:none;position:fixed;top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(320px,60vw);z-index:6;pointer-events:none;background:#1a0e10e8;border:1px solid #c0444a;border-radius:6px;padding:3px 8px 6px;text-align:center}body.bossfight #toasts{top:calc(140px + env(safe-area-inset-top))}#bossbar b{display:block;font-size:12px;color:#ffb0a8}#bossbar i{display:block;height:6px;background:linear-gradient(90deg,#d03a3a,#ff7a5a);border-radius:3px;transition:width .2s}.wfoot.camp button{flex:1 1 30%}
 @media (min-width:700px){.list.packl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.list.packl>*{margin:0}}
 @media (min-width:600px){.list.sk{display:grid;grid-template-columns:1fr 1fr;gap:6px}.list.sk .it{margin:0}}
 .list.sk .pips{color:#ffd76a;letter-spacing:1px;font-size:11px}.list.sk small.d{display:block;color:var(--dim);font-size:11px}
@@ -286,6 +286,7 @@ body.touch #hotbar b{display:none}
     <div id="context-info">
       <div id="prompt"></div>
       <button id="enterBtn"></button>
+<div id="bossbar"></div>
     </div>
   </div>
   <div class="dock-row">
@@ -380,8 +381,14 @@ const ZT={
   dog:{n:'들개',hp:20,dmg:6,spd:44,chase:132,sight:220,body:'#6b5a44',head:'#8a7458'},
   walker:{n:'배회자',hp:30,dmg:9,spd:30,chase:54,sight:170,body:'#6f7a5e',head:'#a3ad8c'},
   runner:{n:'질주자',hp:18,dmg:7,spd:40,chase:108,sight:200,body:'#7d5148',head:'#b89a8a'},
-  screamer:{n:'비명꾼',hp:22,dmg:6,spd:28,chase:46,sight:230,body:'#5f4f72',head:'#a597b8'}
+  screamer:{n:'비명꾼',hp:22,dmg:6,spd:28,chase:46,sight:230,body:'#5f4f72',head:'#a597b8'},
+  spitter:{n:'침뱉이',hp:24,dmg:5,spd:26,chase:46,sight:260,body:'#5f7a3a',head:'#a8c060',spit:1},
+  bomber:{n:'자폭자',hp:16,dmg:4,spd:32,chase:92,sight:200,body:'#8a4a2a',head:'#d08060',boom:1},
+  brute:{n:'거대 감염자',hp:420,dmg:24,spd:24,chase:60,sight:320,body:'#5a2a2a',head:'#a05050',boss:1}
 };
+// 특수 개체 그림: 전용 그림(z_spitter 등)이 오기 전에는 기존 도트를 색·크기만 바꿔 쓴다
+const ZVIS={spitter:{art:'z_screamer',filter:'hue-rotate(75deg) saturate(1.7)',tint:0xb8ff8a,s:1.05},bomber:{art:'z_runner',filter:'sepia(.5) hue-rotate(-20deg) saturate(2.4) brightness(1.08)',tint:0xffa070,s:1.22},brute:{art:'z_walker',filter:'brightness(.72) saturate(1.5) hue-rotate(-12deg)',tint:0xd07070,s:1.8}};
+const zArt=t=>ART['z_'+t]?'z_'+t:ZVIS[t]?ZVIS[t].art:'z_'+t;
 const DIFFS={easy:{n:'쉬움',d:'물건이 많고 좀비가 적고 느리고 약하다. 배고픔·갈증이 천천히 준다.',loot:1.35,zn:.75,zs:.88,zd:.7,hun:.75},
   normal:{n:'보통',d:'처음 만든 그대로의 균형.',loot:1,zn:1,zs:1,zd:1,hun:1},
   hard:{n:'어려움',d:'물건이 적고 좀비가 많고 빠르고 세다. 배고픔·갈증이 빨리 준다.',loot:.75,zn:1.3,zs:1.1,zd:1.25,hun:1.2}};
@@ -581,6 +588,7 @@ function gen(seed){
     for(let x=b.x;x<b.x+b.w;x++)resv[b.door.y*MW+x]=1;
     addCont(b.door.x-1,b.door.y,b.loot,{label:b.sub||b.name});addCont(b.door.x+1,b.door.y,b.loot,{label:b.sub||b.name});
   }
+  markBig();
   // 줄지어 선 건물: 블록 아래에서부터 한 줄씩, 줄 사이엔 한 칸 뒷골목
   const pickChain=pool(MD.chain),pickAlley=pool(MD.alley),pickOffice=pool(MD.office);
   const frontOf=(x,y)=>{const t=tile[y*MW+x];if(t!==1)return 'alley';for(let k=1;k<=2;k++){const yy=y+k;if(yy>=MH)break;if(road[yy*MW+x]===1)return ROADS.find(r=>x>=r.x&&x<r.x+r.w&&yy>=r.y&&yy<r.y+r.h).k}return 'alley'};
@@ -694,6 +702,14 @@ const IN_OX=10,IN_OY=10,IN_H=11;
 // tile: 5 바닥 6 벽 7 바깥(어둠) 8 위층 계단 9 아래층 계단 10 출구
 const IN_STYLE={under:['#5b5852','#57544e','#5f5c56'],villa:['#6e5a44','#695540','#735f49'],office:['#565d64','#525960','#5b6269'],shop:['#8a877e','#85827a','#8f8c83'],food:['#74624d','#6f5d49','#796752']};
 const LOOK={mart:'shelf',hard:'shelf',elec:'shelf',book:'shelf',apparel:'shelf',cinema:'shelf',beauty:'shelf',cafe:'fridge',fast:'fridge',meat:'fridge',bar:'fridge',office:'desk',bank:'desk',villa:'cabinet',clinic:'cabinet',pharm:'cabinet'};
+// 대형 건물: 지도마다 두 곳(강남은 교부타워·CGB 강남)을 5층·넓은 층으로, 꼭대기엔 거대 감염자
+const BIG_NAMES={gangnam:['교부타워','CGB 강남']},BIG_FLOORS=5;
+function markBig(){
+  const lm=buildings.filter(b=>b.lm),names=MAPDEF===MAPS.gangnam?BIG_NAMES.gangnam:[];
+  let pick=lm.filter(b=>names.includes(b.name));
+  if(pick.length<2)pick=pick.concat(lm.filter(b=>!pick.includes(b)).sort((a,b)=>b.w*b.h-a.w*a.h).slice(0,2-pick.length));
+  for(const b of pick){b.big=1;b.floors=BIG_FLOORS}
+}
 function floorsOf(b){
   if(b.home)return 0;
   if(b.kind==='tower')return clamp(Math.round(b.H/50),4,7);
@@ -845,7 +861,7 @@ const INTERIOR_EXTRA_PROPS={
 };
 function genFloor(b,f){
   const r=mulberry32(((b.x*73856093)^(b.y*19349663)^(f*83492791))>>>0);
-  const iw=clamp(b.w*2+5,11,19),oy=IN_OY,ox=IN_OX,cy=oy+5;
+  const iw=b.big?clamp(b.w*3+5,27,33):clamp(b.w*2+5,11,19),oy=IN_OY,ox=IN_OX,cy=oy+5;
   const type=INTERIOR_TYPE[floorLoot(b,f)]||'mart',base=INTERIOR_THEMES[type];
   const areaSeed=hash(b.x+(G.seed%1021),b.y*7),styleIndex=(Math.floor(areaSeed*3)+f-1)%3;
   const variant=INTERIOR_VARIANTS[type][styleIndex-1];
@@ -936,12 +952,13 @@ function fillFloor(b,f,L){
   }
   if(!st.Z){
     const keep=Z;Z=[];
-    const night=G.t>NIGHT,n=Math.min(night?3:6,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.6)));
+    const night=G.t>NIGHT,n=(b.big?3:0)+Math.min(night?3:6,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.6)));
     const spawn=L.spots.filter(s=>Math.abs(s.x-L.entry.x)+Math.abs(s.y-L.entry.y)>3);
     for(let k=0;k<n&&spawn.length;k++){
       const {x,y}=spawn.splice(L.r()*spawn.length|0,1)[0];
       spawnZ((x+.5)*T,(y+.5)*T);
     }
+    if(b.big&&f===b.floors&&!(G.bossDone&&G.bossDone[key])&&spawn.length){const far=spawn.sort((a,c)=>(Math.abs(c.x-L.entry.x)+Math.abs(c.y-L.entry.y))-(Math.abs(a.x-L.entry.x)+Math.abs(a.y-L.entry.y)))[0];spawnZ((far.x+.5)*T,(far.y+.5)*T,'brute')}
     st.Z=Z;Z=keep;
   }
   return st;
@@ -960,7 +977,7 @@ function enterFloor(b,f,fromAbove){
   for(const z of Z)z.state='idle';
   placeNpcs(L);L.props=floorProps(L,conts,NPCS);if(ALLY){ALLY.x=P.x;ALLY.y=P.y}
   flowD=null;flowT=0;
-  toast(`${b.name} ${f}층${f===b.floors?' · 꼭대기':''}`,'gold');
+  toast(`${b.name} ${f}층${f===b.floors?' · 꼭대기':''}${b.big?(f===b.floors?(G.bossDone&&G.bossDone[floorKey(b,f)]?'':' · ⚠ 거대 감염자'):` · 대형 건물 ${b.floors}층`):''}`,f===b.floors&&b.big?'red':'gold');
   if(b.mind&&f===1){G.cnt=G.cnt||{};if(!G.cnt.mind){G.cnt.mind=1;sms('safe','당신의 정신건강의학과','대기실 테이블 위에 손글씨 메모가 남아 있다. 「오늘도 여기까지 잘 버텨 오셨어요. 숨 한 번 크게 쉬고 가세요.」');if(canCarry('anti')){addTo(P.bag,'anti');relayout();toast('진료실 서랍에서 항생제를 찾았다','green')}P.hp=Math.min(100,P.hp+10)}}
 }
 // 막힌 곳(차·화단·나무와 겹친 문 앞 등)에 서 있으면 가까운 빈자리로 옮긴다
@@ -971,7 +988,7 @@ function exitToStreet(){
   tile.set(STREET.tile);solid.set(STREET.solid);sightB.set(STREET.sightB);mk.set(STREET.mk);
   ({buildings,cars,trees,conts,decals,exits,Z}=STREET);STREET=null;noises=[];thrown=[];alarms=[];
   G.area=null;P.search=null;P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T;freeSpot(P);P.fx=0;P.fy=1;flowD=null;flowT=0;NPCS=[];if(ALLY){ALLY.x=P.x;ALLY.y=P.y+20}
-  toast('거리로 나왔다','', 'floor');
+  SPIT=[];toast('거리로 나왔다','', 'floor');
 }
 function useStairs(t){
   if(inHome()){homeOut();return}
@@ -1948,10 +1965,10 @@ function spawnDay(){
   }
   nestGuards();spawnCritters();spawnDogs();spawnWander();
 }
-function pickType(){const r=R(),run=.12+G.day*.03,scr=.07+G.day*.01;return r<run?'runner':r<run+scr?'screamer':'walker'}
+function pickType(){const r=R(),run=.12+G.day*.03,scr=.07+G.day*.01,sp=G.day>=2?Math.min(.1,.03+G.day*.01):0,bo=G.day>=2?Math.min(.08,.02+G.day*.01):0;return r<run?'runner':r<run+scr?'screamer':r<run+scr+sp?'spitter':r<run+scr+sp+bo?'bomber':'walker'}
 function spawnZ(x,y,type){
   type=type||pickType();const t=ZT[type];
-  Z.push({x,y,r:11,type,hp:t.hp*(1+(G.day-1)*.06),max:t.hp*(1+(G.day-1)*.06),state:'idle',fx:R()-.5,fy:R()-.5,wt:R()*2,wx:0,wy:0,atkCd:0,hitT:0,senseT:R()*.3,lost:0,goal:null,scT:0,ph:R()*6,look:0});
+  Z.push({x,y,r:type==='brute'?18:type==='bomber'?12:11,type,hp:t.hp*(1+(G.day-1)*.06),max:t.hp*(1+(G.day-1)*.06),state:'idle',fx:R()-.5,fy:R()-.5,wt:R()*2,wx:0,wy:0,atkCd:0,hitT:0,senseT:R()*.3,lost:0,goal:null,scT:0,ph:R()*6,look:0});
 }
 
 /* ───────── 충돌·시야·길찾기 ───────── */
@@ -3180,7 +3197,47 @@ function fireWeapon(id,w,angle){
   sfx(id==='bow'?'bowShot':id==='pistol'?'pistolShot':'shotgunShot');
   shake=Math.max(shake,id==='shotgun'?5:id==='pistol'?2.5:0);
 }
+// ─── 특수 개체: 침뱉이(산성 침)·자폭자·거대 감염자(대형 건물 꼭대기) ───
+let SPIT=[];
+function spitAt(z){const dx=P.x-z.x,dy=(P.y-10)-(z.y-14),l=hyp(dx,dy)||1;SPIT.push({x:z.x,y:z.y-14,vx:dx/l*250,vy:dy/l*250,life:1.3,key:goKey()});sfx('swing',{x:z.x,y:z.y,vol:.6});fx.push({k:'txt',x:z.x,y:z.y-44,vx:0,vy:-24,t:0,life:.5,txt:'퉤',col:'#b8ff8a'})}
+function spitTick(dt){
+  if(Z.some(z=>z.blown&&z.hp<=0))Z=Z.filter(z=>!(z.blown&&z.hp<=0));
+  if(!SPIT.length)return;const k=goKey();
+  for(const s of SPIT){if(s.key!==k){s.life=0;continue}s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+    if(hitsSolid(s.x,s.y+10,3)){s.life=0;decals.push({x:s.x,y:s.y+10,r:7,a:0,acid:1});continue}
+    if(hyp(P.x-s.x,P.y-10-s.y)<P.r+6){s.life=0;const dm=6*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hp-=dm;P.hurt=.3;P.cause='spitter';
+      if(R()<.6*(1-gearBite())){P.inf=clamp(P.inf+3,0,100);toast('산성 침에 맞았다! 감염 +3','red','spit')}else toast('산성 침에 맞았다!','red','spit');
+      for(let i=0;i<6;i++)fx.push({k:'spark',x:P.x,y:P.y-12,vx:(R()-.5)*90,vy:(R()-.5)*90,t:0,life:.35,col:'#9be05a'});sfx('hurt')}}
+  SPIT=SPIT.filter(s=>s.life>0);
+}
+function drawSpit(proj){for(const s of SPIT){const q=proj?v3proj(s.x,s.y+10,.9):{x:s.x,y:s.y};const r=proj?5:4;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,r+3,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill()}}
+function bomberBlast(z,k){
+  z.blown=1;const BR=95*k+20,x=z.x,y=z.y;
+  const pd=hyp(P.x-x,P.y-y);if(pd<BR){P.hp-=30*k*(1-pd/BR)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hurt=.4;P.cause='bomber';toast('자폭자가 터졌다!','red','boom')}
+  noise(x,y,380,1,'255,120,60');sfx('boom',{x,y,r:1200});shake=Math.max(shake,10*k);
+  for(let i=0;i<26;i++){const a=R()*7,v=60+R()*200;fx.push({k:'spark',x,y:y-8,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:0,life:.45+R()*.3,col:R()<.5?'#ffd76a':'#c0583a'})}
+  fx.push({k:'boom',x,y,vx:0,vy:0,t:0,life:.4});decals.push({x,y,r:24,a:0});
+  setTimeout(()=>{if(G&&G.state!=='over')areaHurt(x,y,BR,55*k,22)},0);
+}
+const BOSS_LOOT=['axe','vest','helmet','parts','parts','battery','anti','anti','bandage','tape','cable'];
+function bossDown(z){
+  skGain('melee',30);sfx('kill',{x:z.x,y:z.y});G.kills++;decals.push({x:z.x,y:z.y,r:28,a:0});
+  const b=G.area&&G.area.b,key=b?floorKey(b,G.area.f):goKey();(G.bossDone||(G.bossDone={}))[key]=G.day;cntAdd('boss');
+  const got=[];for(const id of BOSS_LOOT)if(ITEMS[id]&&R()<.6){if(canCarry(id))addTo(P.bag,id);else addTo(G.stash,id);got.push(ITEMS[id].n)}
+  relayout();shake=Math.max(shake,14);
+  sms('safe','거대 감염자 처치',`꼭대기 층의 거대 감염자가 쓰러졌다. ${got.length?`그 몸 밑에서 ${got.join(', ')}을(를) 챙겼다(가방이 차면 거점 창고로).`:'아무것도 남기지 않았다.'}`);
+  toast('🏆 거대 감염자 처치!','gold','boss');
+}
+function bossHere(){return Z.find(z=>ZT[z.type]&&ZT[z.type].boss)}
+function bossBar(){const el=$('#bossbar');if(!el)return;const z=G&&G.state!=='over'?bossHere():null;
+  document.body.classList.toggle('bossfight',!!z);
+  if(!z){if(el._on){el.style.display='none';el._on=0}return}
+  const h=`<b>⚠ ${ZT[z.type].n}${z.rage?' · 분노':''}</b><i style="width:${Math.max(0,z.hp/z.max*100)}%"></i>`;if(el._h!==h){el.innerHTML=h;el._h=h}if(!el._on){el.style.display='block';el._on=1}}
+
 function killZ(z,skill='melee'){
+  if(z.dead)return;z.dead=1;
+  if(z.type==='bomber'&&!z.blown)bomberBlast(z,.6);
+  if(z.type==='brute'){bossDown(z);return}
   skGain(skill,2);
   sfx('kill',{x:z.x,y:z.y});
   G.kills++;
@@ -3255,7 +3312,7 @@ function useItem(id,s){
 }
 function hurtPlayer(z){
   sfx('hurt');
-  const t=ZT[z.type];P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
+  const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
   if(R()<(z.type==='dog'?.3:.15)*(1-gearDef()*.5)){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
   if(z.type!=='dog'&&R()<.33*(1-gearBite())){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
   for(let i=0;i<6;i++)fx.push({k:'blood',x:P.x,y:P.y-12,vx:(R()-.5)*120,vy:(R()-.5)*120,t:0,life:.5});
@@ -3297,7 +3354,7 @@ function update(dt){
   // 좀비
   for(const z of Z)updateZ(z,dt,night);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
+  allyUpdate(dt);finalTick(dt);nestTick(dt);critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
@@ -3371,14 +3428,18 @@ function updateZ(z,dt,night){
     }else if(z.state==='chase'){z.lost+=.25;if(z.lost>2.6){z.state='inv';z.goal={x:z.lx,y:z.ly,D:null}}}
   }
   if(z.type==='screamer'&&z.state==='chase'&&z.sees&&z.scT<=0){z.scT=7;scream(z)}
-  let vx=0,vy=0,spd=t.spd*(night?1.15:1)*DF().zs;
+  let vx=0,vy=0,spd=t.spd*(night?1.15:1)*DF().zs*(z.rage?1.35:1);
   if(z.state==='chase'){
-    spd=t.chase*(night?1.15:1)*DF().zs;
+    spd=t.chase*(night?1.15:1)*DF().zs*(z.rage?1.35:1);
     if(z.sees&&d<240){vx=dx;vy=dy}else{const f=fieldDir(z,flowD,P.x,P.y);if(f){vx=f[0];vy=f[1]}else{vx=dx;vy=dy}}
     const ad=ALLY?hyp(ALLY.x-z.x,ALLY.y-z.y):1e9;
     if(ad<z.r+19&&ad<d&&z.atkCd<=0){z.atkCd=1.1;hurtAlly(z);vx=vy=0}
     else if(d<z.r+P.r+9&&z.atkCd<=0){z.atkCd=1.1;hurtPlayer(z);vx=vy=0}
     else if(d<z.r+P.r+4){vx=vy=0}
+    if(t.spit&&z.sees&&d<230&&d>48){z.spCd=(z.spCd??1)-dt;if(d<170){vx=vy=0}if(z.spCd<=0&&los(z.x,z.y-12,P.x,P.y-10)){z.spCd=2.6;spitAt(z)}}
+    if(t.boom){if(!z.fuse&&d<z.r+P.r+26){z.fuse=.7;sfx('alarm',{x:z.x,y:z.y,vol:.5});fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:.7,txt:'💥!',col:'#ff7a4a'})}
+      if(z.fuse&&!z.blown){z.fuse-=dt;vx=vx*.4;vy=vy*.4;if(z.fuse<=0){bomberBlast(z,1);z.hp=0;z.dead=1;G.kills++}}}
+    if(t.boss&&z.hp<z.max*.5&&!z.rage){z.rage=1;toast('거대 감염자가 날뛴다!','red','boss');shake=Math.max(shake,8)}
   }else if(z.state==='inv'){
     const g=z.goal;
     if(!g.D)g.D=bfs(g.x,g.y);
@@ -3845,7 +3906,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{}},
+      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},bossDone:G.bossDone||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -3894,7 +3955,7 @@ const HELP=[
  ['🎯 목표','남산 송신소에서 <b>구조 신호</b>를 보내면 끝난다.<br>강남대로를 따라 북쪽 끝(신논현역)으로 걸어가 <b>논현</b>에 닿는다(▼ 지하철 출구로 내려가 북쪽 선로를 따라가도 된다). 이어서 <b>신사 가로수길</b>을 지나 <b>한남대교</b>를 건너고, <b>남산</b> 정상 송신소에서 부품 8·테이프 4·배터리 3·<b>안테나 케이블</b> 1(한남대교 군 보급 상자에서 나온다)로 송신기를 고친 뒤 90초 버틴다.<br>화면 왼쪽 <b>목표</b> 칸이 지금 할 일을 알려 준다.'],
  ['☀ 하루','하루는 06시에 시작해 <b>17시쯤 해가 진다</b>. 밤엔 좀비가 늘고 손전등 없이는 앞이 안 보인다.<br>해 지기 전 <b>★ 거점(청운 오피스텔)</b> 앞에서 [E/✋]로 들어가 잠을 잔다. 잠들 때 배고픔·갈증이 25씩 준다.'],
  ['❤ 살아남기','<b>체력</b> 0 또는 <b>감염</b> 100이면 끝. 물리면 감염이 오르고 항생제로 낮춘다.<br>배고픔·갈증이 0이면 체력이 깎인다. 아이템 줄 1~5로 바로 먹고 마시고 치료한다.'],
- ['🔊 소리와 좀비','걷기·달리기·공격·뒤지기 모두 <b>소리</b>를 낸다. 소리를 들은 좀비가 확인하러 온다.<br>눈치채지 못한 좀비를 치면 기습 피해. <b>비명꾼</b>은 다른 좀비를 부르니 먼저 잡자. 깜박이는 차 트렁크는 경보가 울린다.<br><b style="color:#ff6a5a">⚠ 소굴</b>(빨간 원) 안에서 좀비에게 들키거나 뛰면 좀비 무리가 쏟아져 나온다. 살금살금 지나가거나, 각오하고 싸우면 무리는 좋은 물건을 떨어뜨린다. 폭죽(5)을 던져 좀비를 끌어낼 수 있다.'],
+ ['🔊 소리와 좀비','걷기·달리기·공격·뒤지기 모두 <b>소리</b>를 낸다. 소리를 들은 좀비가 확인하러 온다.<br>눈치채지 못한 좀비를 치면 기습 피해. <b>비명꾼</b>은 다른 좀비를 부르니 먼저 잡자. 깜박이는 차 트렁크는 경보가 울린다.<br><b>특수 개체</b>(2일차부터): <b style="color:#b8ff8a">침뱉이</b>는 멀리서 산성 침을 뱉는다(맞으면 감염) — 엄폐하며 다가가자. <b style="color:#ff9a6a">자폭자</b>는 가까이 오면 깜빡이다 터지고, 때려 잡아도 터진다 — 활·총·폭죽으로 멀리서. <b>대형 건물</b>(교부타워·CGB 강남 등 지도마다 두 곳)은 5층까지 넓고, 꼭대기에 <b style="color:#ff7a6a">거대 감염자</b>가 있다. 잡으면 좋은 장비를 남긴다.<br><b style="color:#ff6a5a">⚠ 소굴</b>(빨간 원) 안에서 좀비에게 들키거나 뛰면 좀비 무리가 쏟아져 나온다. 살금살금 지나가거나, 각오하고 싸우면 무리는 좋은 물건을 떨어뜨린다. 폭죽(5)을 던져 좀비를 끌어낼 수 있다.'],
  ['🎒 뒤지기와 가방','상자·가게·차 트렁크 앞에서 [E/✋] → 전리품 창에서 줍는다.<br>가방은 <b>칸</b>으로 찬다. 끌어서 옮기고, 「정렬」·「정리」로 빈칸을 만든다. 무기·헬멧·조끼·배낭·손전등은 장비 칸에 끼운다.'],
  ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(제작 → 🪑 가구)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.<br><b>⛺ 임시 거점</b>: 논현·신사·한남대교·남산 바깥에서 잠깐 멈춰 서면 「여기에 거점 잡기」 단추가 뜬다(PC는 B, 나무판 2). 구역마다 한 곳. 잠·짐 8종·모닥불 요리가 되지만, 자리가 나쁘면 잘 때마다 무리가 온다. 고를 때 들리는 단서를 잘 듣자. 지하는 안 된다.'],
  ['📈 레벨·스킬·습격','싸우고·뒤지고·요리하고·만들고·몰래 다니면 <b>경험치</b>가 쌓여 <b>레벨</b>이 오르고, 레벨마다 <b>스킬 포인트</b> 1개. 가방(🎒)이나 거점의 <b>⭐ 스킬</b>(PC는 K)에서 8가지 중 골라 올린다: 근접 전투·강인함·지구력·은신·뒤지기·응급처치·요리·손재주(각 5단계).<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
@@ -4043,7 +4104,7 @@ function goalHud(){
   el.classList.toggle('open',GOALOPEN);
 }
 function hud(){
-  enterBtnTick();
+  enterBtnTick();bossBar();
   const tk=throwKind(),throwBtn=$('#bThrow'),throws=P.bag[tk]||0;
   const throwLabel=`던지기 · ${ITEMS[tk].n} ${throws}개`;
   if(throwBtn._label!==throwLabel){
@@ -4683,7 +4744,7 @@ function hashF(a,b){const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.f
 // 2D와 3D가 같은 작은 도트 시트와 걷기 프레임을 쓴다.
 const V3_CHARACTER_HEIGHT=2.06;
 function characterArt(k,o){
-  return k===4?'player':k===3?'z_'+o.type:k===7||k===8?'ally_'+o.id:k===12?wanderArt(o):'';
+  return k===4?'player':k===3?zArt(o.type):k===7||k===8?'ally_'+o.id:k===12?wanderArt(o):'';
 }
 function v3CharacterHeight(k,o){
   const h=o.type==='dog'?.98:2.2;
@@ -4717,8 +4778,9 @@ function v3characters(ents,dt,nk){
     }
     const flash=k===3&&o.hitT>0||o===P&&P.hurt>0;
     sprite.sp.material.emissiveIntensity=flash?1.22:.54+nk*.34;
+    {const v=k===3&&ZVIS[o.type],own=v&&!!ART['z_'+o.type];sprite.sp.material.color.setHex(v&&!own?(o.fuse&&Math.sin(performance.now()/60)>0?0xffffff:v.tint):o.fuse&&Math.sin(performance.now()/60)>0?0xff8a6a:0xffffff);sprite.zs=v?v.s:1}
     sprite.sp.position.set(o.x/T,.01,o.y/T);
-    sprite.sp.scale.set(2.54*width/64*scale,V3_CHARACTER_HEIGHT*height/52*V3.characterYScale*scale,1);
+    sprite.sp.scale.set(2.54*width/64*scale*(sprite.zs||1),V3_CHARACTER_HEIGHT*height/52*V3.characterYScale*scale*(sprite.zs||1),1);
     sprite.sp.rotation.y=V3.yaw+(V3.view==='orbit'&&!inHome()?-.16:0);
     sprite.sp.visible=true;
   }
@@ -5235,6 +5297,7 @@ function render3D(){
     if(f.k==='boom'){const r=(20+f.t/f.life*110)*zoom;ctx.globalAlpha=Math.max(0,a);const gr=ctx.createRadialGradient(q.x,q.y,2,q.x,q.y,r);gr.addColorStop(0,'rgba(255,240,200,.95)');gr.addColorStop(.4,'rgba(255,150,60,.7)');gr.addColorStop(1,'rgba(120,60,40,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();ctx.globalAlpha=1}
     else if(f.k==='txt'){ctx.globalAlpha=a;ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(f.txt,q.x+1,q.y+1);ctx.fillStyle=f.col;ctx.fillText(f.txt,q.x,q.y);ctx.globalAlpha=1}
     else{ctx.fillStyle=f.k==='blood'?`rgba(140,20,18,${a})`:f.col;ctx.globalAlpha=f.k==='blood'?1:a;ctx.fillRect(q.x-2,q.y-2,4,4);ctx.globalAlpha=1}}
+  drawSpit(true);
   drawWeatherVeil(nk,wet,inDark);
   drawRain(true);
   v3signsDraw();v3FloorMarks();
@@ -5314,7 +5377,7 @@ function render0(){
   for(const c of HOMECREW)objs.push([c.y,7,c]);
   if(inHome())for(const h of homeObjs())objs.push([h.y,11,h]);
   if(G.area?.interior)for(const d of G.area.interior.props)objs.push([d.y*T,14,d]);
-  for(const f of thrown)objs.push([f.y,5,f]);
+  for(const f of thrown)objs.push([f.y,5,f]);for(const sp of SPIT)objs.push([sp.y+10,16,sp]);
   objs.sort((a,b)=>a[0]-b[0]);
   const NO=VLOOK!=='basic',late=[];
   for(const it of objs){if(NO&&it[1]>=3&&it[1]!==6){late.push(it);continue}drawObj(it[1],it[2])}
@@ -5384,7 +5447,7 @@ function drawShafts(tx0,tx1){
     ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.fill();ctx.globalCompositeOperation='source-over';
   }
 }
-function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else drawFire(o)}
+function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
 /* ───────── 화면 분위기: 무채색 + 네온 (?look=noir, &rain=1) ─────────
    1차로 땅·건물·차·나무를 그린 뒤 화면 전체 채도를 빼고, 2차로 간판·피·아이템 반짝임·사람/좀비만 원래 색으로 다시 그린다.
    밤에는 살아 있는 간판이 어둠을 뚫고 빛나며 바닥에 번진다(NEON). 일부 간판은 꺼져 있거나 깜박인다. */
@@ -5850,6 +5913,7 @@ function drawZombie(z){
     ctx.fillStyle=t.head;ctx.beginPath();ctx.moveTo(x+8*s,y-18);ctx.lineTo(x+10*s,y-23);ctx.lineTo(x+12*s,y-17);ctx.fill();
     ctx.strokeStyle=t.body;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10*s,y-10);ctx.lineTo(x-15*s,y-15+Math.sin(z.ph*4)*2);ctx.stroke();
     if(z.state==='chase'){ctx.fillStyle='#ff5a4a';ctx.fillRect(x+11*s,y-16,2,2)}return}
+  {const v=ZVIS[z.type],own=!!ART['z_'+z.type];if(v&&ART[own?'z_'+z.type:v.art]){ctx.save();ctx.translate(x,y);ctx.scale(v.s,v.s);ctx.translate(-x,-y);ctx.filter=own?'none':v.filter;if(z.fuse&&Math.sin(performance.now()/60)>0)ctx.filter+=' brightness(1.8)';drawSheet(own?'z_'+z.type:v.art,z,true,z.hitT>0?.45:undefined);ctx.restore();if(z.type==='brute'){ctx.strokeStyle='rgba(255,60,60,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,22,8,0,0,7);ctx.stroke()}zombieMarks(z,characterMark2D(52)*v.s);return}}
   if(drawSheet('z_'+z.type,z,true,z.hitT>0?.45:undefined)){zombieMarks(z,characterMark2D(52));return}
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+2,10,4,0,0,7);ctx.fill();
   ctx.fillStyle='#3a3833';ctx.fillRect(x-5,y-6+Math.max(0,bob),4,8);ctx.fillRect(x+1,y-6+Math.max(0,-bob),4,8);

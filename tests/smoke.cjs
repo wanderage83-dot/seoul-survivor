@@ -419,6 +419,16 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(await p.evaluate(async()=>{newGame();Z=[];const r={};G.t=30;G.xp=0;hud();r.mq=$('#goal').textContent.includes('메인 퀘스트 1/')&&$('#goal').textContent.includes('작업대');
       P.bleed=1;hud();r.bleed=$('#goal .now.u')&&$('#goal .now').textContent.includes('출혈');P.bleed=0;G.t=NIGHT-10;hud();r.dusk=$('#goal .now').textContent.includes('해가 진다');G.t=30;hud();r.calm=!$('#goal .now');
       taskTick();G.furn={workbench:1};taskTick();await new Promise(z=>setTimeout(z,50));r.toast=$('#toasts').textContent.includes('메인 퀘스트 완료');hud();r.next=$('#goal').textContent.includes('메인 퀘스트 2/');return Object.values(r).every(Boolean)}),`${vp.w}: 지금 할 일·메인 퀘스트`);
+    const spec=await p.evaluate(async()=>{const r={};newGame();Z=[];r.big=buildings.filter(b=>b.big).length===2&&buildings.some(b=>b.big&&b.name==='교부타워')&&buildings.every(b=>!b.big||b.floors===5);
+      const b=buildings.find(b=>b.big);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();r.wide=G.area.interior.iw>=27;
+      for(let f=1;f<5;f++){let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;Z=Z.filter(z=>z.type==='brute');interact()}
+      r.top=G.area.f===5;const z=bossHere();r.boss=!!z&&z.max>=400;hud();r.bar=$('#bossbar').style.display==='block';
+      z.hp=1;P.x=z.x-30;P.y=z.y;P.fx=1;P.fy=0;P.atkCd=0;attack();r.down=!bossHere()&&!!G.bossDone[floorKey(b,5)];
+      let dn=null;for(let i=0;i<MW*MH;i++)if(tile[i]===9)dn=i;P.x=(dn%MW+.5)*T;P.y=((dn/MW|0)+.5)*T;interact();G.floors[floorKey(b,5)].Z=null;let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;interact();r.noRespawn=!bossHere();
+      exitToStreet();Z=[];spawnZ(P.x+150,P.y,'spitter');const sp=Z[0];sp.state='chase';sp.spCd=0;let hit=0;for(let i=0;i<240;i++){const h=P.hp;update(1/30);if(P.hp<h)hit++;P.hp=100}r.spit=hit>=1&&hyp(sp.x-P.x,sp.y-P.y)>90;
+      Z=[];spawnZ(P.x+30,P.y,'bomber');const bz=Z[0];bz.state='chase';P.hp=100;for(let i=0;i<60;i++)update(1/30);r.boom=!Z.includes(bz)&&P.hp<100&&P.hp>40;
+      Z=[];spawnZ(P.x+20,P.y,'bomber');const b2=Z[0];b2.hp=1;P.hp=100;P.fx=1;P.fy=0;P.atkCd=0;attack();await new Promise(z=>setTimeout(z,30));r.meleeBoom=!Z.includes(b2)&&P.hp<100;P.hp=100;Z=[];return r});
+    ok(Object.values(spec).every(Boolean),`${vp.w}: 대형 건물·거대 감염자·침뱉이·자폭자 ${JSON.stringify(spec)}`);
     // 임시 거점: 지하 안 됨 · 논현에 잡기(단서) · 짐·방벽 · 습격 막고 잠 · 저장
     const camp=await p.evaluate(()=>{const r={};newGame();Z=[];
       const go=(id)=>{const l=links.find(l=>l.to===id);P.x=(l.x+.5)*T;P.y=(l.y+.5)*T;interact();Z=[]};

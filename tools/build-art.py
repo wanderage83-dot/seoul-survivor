@@ -19,7 +19,7 @@ def pop(f,name):
     # 사람·좀비는 어두운 거리에서 보이도록 밝기·대비·채도를 올린다
     im=Image.open(f).convert('RGB');im=ImageEnhance.Brightness(im).enhance(1.3);im=ImageEnhance.Contrast(im).enhance(1.25);im=ImageEnhance.Color(im).enhance(1.35)
     t=f'/tmp/_pop_{name}.png';im.save(t);return t
-MOOD_CHARACTERS=CHARS+['z_dog','haneul','wanderer']
+MOOD_CHARACTERS=CHARS+['z_dog','haneul','wanderer','z_spitter','z_bomber','z_brute']
 
 def mood_character(name, source):
     height=20 if name=='z_dog' else 48
