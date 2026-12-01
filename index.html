@@ -386,7 +386,7 @@ const ZT={
   bomber:{n:'자폭자',hp:16,dmg:4,spd:32,chase:92,sight:200,body:'#8a4a2a',head:'#d08060',boom:1},
   brute:{n:'거대 감염자',hp:420,dmg:24,spd:24,chase:60,sight:320,body:'#5a2a2a',head:'#a05050',boss:1}
 };
-// 특수 개체 그림: 전용 그림(z_spitter 등)이 오기 전에는 기존 도트를 색·크기만 바꿔 쓴다
+// 전용 그림을 읽는 동안에는 기존 도트를 색·크기만 바꿔 보여 준다.
 const ZVIS={spitter:{art:'z_screamer',filter:'hue-rotate(75deg) saturate(1.7)',tint:0xb8ff8a,s:1.05},bomber:{art:'z_runner',filter:'sepia(.5) hue-rotate(-20deg) saturate(2.4) brightness(1.08)',tint:0xffa070,s:1.22},brute:{art:'z_walker',filter:'brightness(.72) saturate(1.5) hue-rotate(-12deg)',tint:0xd07070,s:1.8}};
 const zArt=t=>ART['z_'+t]?'z_'+t:ZVIS[t]?ZVIS[t].art:'z_'+t;
 const DIFFS={easy:{n:'쉬움',d:'물건이 많고 좀비가 적고 느리고 약하다. 배고픔·갈증이 천천히 준다.',loot:1.35,zn:.75,zs:.88,zd:.7,hun:.75},
@@ -1465,7 +1465,7 @@ function drawZLabels(){ctx.textAlign='center';for(const l of ZLABELS){ctx.font=`
    tools/build-art.py가 만든 도트 그림. ART_READY에 있는 것만 불러오고(없는 파일 요청 금지), 불러오기 전·없는 것은 코드 그림으로 그린다.
    그림을 새로 받으면 build-art.py를 돌린 뒤 여기 목록에 이름을 더한다. */
 const ROOM_ART=['bed','box','firepit','bed2','sofa','rug'];
-const CHARACTER_ART=['player','z_walker','z_runner','z_screamer','ally_gangseok','ally_jisu','ally_doyun','ally_yuna','ally_malsun','z_dog','haneul','wanderer'];
+const CHARACTER_ART=['player','z_walker','z_runner','z_screamer','z_spitter','z_bomber','z_brute','ally_gangseok','ally_jisu','ally_doyun','ally_yuna','ally_malsun','z_dog','haneul','wanderer'];
 const ART_READY=[...CHARACTER_ART,'car_sedan','car_taxi','bus_blue','car_police','truck_army','scooter','bags','bike','bin','t_asphalt','t_sidewalk','t_alley','t_grass','t_floor_wood','t_floor_tile','t_subway','t_water','mood_asphalt','mood_sidewalk','mood_grass','mood_alley',...ROOM_ART.map(id=>'room_'+id)];
 const ART={},PATS=new Map();
 for(const n of ART_READY){const im=new Image();im.onload=()=>{ART[n]=im};im.src='art/'+n+'.png'+(CHARACTER_ART.includes(n)?'?v=mood-characters':'')}
@@ -4747,7 +4747,7 @@ function characterArt(k,o){
   return k===4?'player':k===3?zArt(o.type):k===7||k===8?'ally_'+o.id:k===12?wanderArt(o):'';
 }
 function v3CharacterHeight(k,o){
-  const h=o.type==='dog'?.98:2.2;
+  const h=o.type==='dog'?.98:2.2*(ZVIS[o.type]?.s||1);
   return ART[characterArt(k,o)]?h*V3.characterYScale*characterScale3D():o.type==='dog'?.52:1.2;
 }
 function v3sprite(i){
@@ -5913,7 +5913,18 @@ function drawZombie(z){
     ctx.fillStyle=t.head;ctx.beginPath();ctx.moveTo(x+8*s,y-18);ctx.lineTo(x+10*s,y-23);ctx.lineTo(x+12*s,y-17);ctx.fill();
     ctx.strokeStyle=t.body;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10*s,y-10);ctx.lineTo(x-15*s,y-15+Math.sin(z.ph*4)*2);ctx.stroke();
     if(z.state==='chase'){ctx.fillStyle='#ff5a4a';ctx.fillRect(x+11*s,y-16,2,2)}return}
-  {const v=ZVIS[z.type],own=!!ART['z_'+z.type];if(v&&ART[own?'z_'+z.type:v.art]){ctx.save();ctx.translate(x,y);ctx.scale(v.s,v.s);ctx.translate(-x,-y);ctx.filter=own?'none':v.filter;if(z.fuse&&Math.sin(performance.now()/60)>0)ctx.filter+=' brightness(1.8)';drawSheet(own?'z_'+z.type:v.art,z,true,z.hitT>0?.45:undefined);ctx.restore();if(z.type==='brute'){ctx.strokeStyle='rgba(255,60,60,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,22,8,0,0,7);ctx.stroke()}zombieMarks(z,characterMark2D(52)*v.s);return}}
+  const special=ZVIS[z.type],name=zArt(z.type);
+  if(special&&ART[name]){
+    ctx.save();ctx.translate(x,y);ctx.scale(special.s,special.s);ctx.translate(-x,-y);
+    const tint=name===special.art?special.filter:'';
+    const flash=z.fuse&&Math.sin(performance.now()/60)>0?'brightness(1.8)':'';
+    ctx.filter=[tint,flash].filter(Boolean).join(' ')||'none';
+    drawSheet(name,z,true,z.hitT>0?.45:undefined);ctx.restore();
+    if(z.type==='brute'){
+      ctx.strokeStyle='rgba(255,60,60,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,22,8,0,0,Math.PI*2);ctx.stroke();
+    }
+    zombieMarks(z,characterMark2D(52)*special.s);return;
+  }
   if(drawSheet('z_'+z.type,z,true,z.hitT>0?.45:undefined)){zombieMarks(z,characterMark2D(52));return}
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+2,10,4,0,0,7);ctx.fill();
   ctx.fillStyle='#3a3833';ctx.fillRect(x-5,y-6+Math.max(0,bob),4,8);ctx.fillRect(x+1,y-6+Math.max(0,-bob),4,8);

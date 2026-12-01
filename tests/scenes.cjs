@@ -71,6 +71,48 @@ async function checkDialogues(page, viewport) {
   assert.equal(await page.evaluate(()=>G.ending),'B');
 }
 
+async function checkSpecialSprites(page){
+  const types=['spitter','bomber','brute'];
+  await page.waitForFunction(types=>types.every(type=>ART['z_'+type]),types);
+  const drawn=await page.evaluate(types=>{
+    newGame();G.state='pause';Z=[];
+    const original=drawSheet,sin=Math.sin,calls=[];
+    ctx=mctx;
+    ctx.setTransform(1,0,0,1,0,0);
+    drawSheet=(name)=>{calls.push({name,filter:ctx.filter,scale:Math.round(ctx.getTransform().a*100)/100});return true};
+    Math.sin=()=>1;
+    try{
+      for(const [i,type] of types.entries()){
+        spawnZ(P.x+(i-1)*55,P.y-110,type);
+        const z=Z.at(-1);
+        if(type==='bomber')z.fuse=.35;
+        drawZombie(z);
+      }
+    }finally{drawSheet=original;Math.sin=sin}
+    return calls;
+  },types);
+  assert.deepEqual(drawn,[
+    {name:'z_spitter',filter:'none',scale:1.05},
+    {name:'z_bomber',filter:'brightness(1.8)',scale:1.22},
+    {name:'z_brute',filter:'none',scale:1.8},
+  ]);
+  await page.evaluate(()=>set3D(true));
+  await page.waitForFunction(()=>v3on());
+  for(const view of ['orbit','first']){
+    const drawn3D=await page.evaluate(({types,view})=>{
+      applyCameraView(view,0);
+      for(const z of Z)z.fuse=0;
+      render();
+      return types.map(type=>{
+        const sprite=V3.sprites.find(s=>s.sp.visible&&s.im===ART['z_'+type]);
+        return [sprite?.zs,sprite?.sp.material.color.getHex()];
+      });
+    },{types,view});
+    assert.deepEqual(drawn3D,[[1.05,0xffffff],[1.22,0xffffff],[1.8,0xffffff]]);
+  }
+  await page.evaluate(()=>set3D(false));
+}
+
 async function checkFalls(page){
   await page.evaluate(()=>{
     newGame();
@@ -128,7 +170,7 @@ async function checkFalls(page){
       await page.goto(url.href);
       await page.evaluate(()=>{newGame();G.day=2;Z=[];P.bag={}});
       await checkDialogues(page,viewport);
-      if(viewport.width===1280)await checkFalls(page);
+      if(viewport.width===1280){await checkSpecialSprites(page);await checkFalls(page)}
       assert.deepEqual(errors,[]);
       console.log(`Portrait dialogue and scene checks passed at ${viewport.width}×${viewport.height}`);
       await page.close();
