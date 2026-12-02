@@ -357,8 +357,8 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;Z=[];enterNow();openBase();
       G.tab='ally';renderBase();r.tab=$('#modal').textContent.includes('최강석');
       G.follow='gangseok';leaveBase();homeOut();r.follow=!!ALLY&&ALLY.id==='gangseok';
-      Z=[];spawnZ(P.x+60,P.y+40,'walker');Z[0].state='chase';const z0=Z[0];
-      for(let i=0;i<300&&Z.includes(z0);i++){P.hp=100;update(1/60)}
+      Z=[];{let zx=P.x+60,zy=P.y+40;for(let k=0;k<40&&hitsSolid(zx,zy,10);k++){const an=k*.7,rr=40+k*3;zx=P.x+Math.cos(an)*rr;zy=P.y+Math.sin(an)*rr}spawnZ(zx,zy,'walker')}Z[0].state='chase';const z0=Z[0];
+      for(let i=0;i<900&&Z.includes(z0);i++){P.hp=100;update(1/60)}
       r.fight=!Z.includes(z0);
       G.surv.doyun.st='base';G.stash={can:5,water:5};const m0=['scrap','cloth','wood','tape','parts'].reduce((a,k)=>a+(G.stash[k]||0),0);
       P.bag={};interact();homeSleep();G.rain=false;const m1=['scrap','cloth','wood','tape','parts'].reduce((a,k)=>a+(G.stash[k]||0),0);

@@ -577,7 +577,7 @@ const RECIPES=[
   {c:'food',n:'개고기 수육',need:{dogmeat:2,jang:1},out:{suyuk:1},fire:1,key:'dogmeat',dogd:1,d:'배고픔 +50 · 체력 +15 · 동료 반응이 갈린다'},
   {c:'food',n:'보신탕',need:{dogmeat:2,jang:1,water:2,veg:1},out:{bosin:1},fire:1,key:'dogmeat',dogd:1,d:'배고픔 +60 · 체력 +25 · 동료 반응이 갈린다'},
   {c:'food',n:'쑥떡',need:{ssuk:2,rice:1},out:{ssukddeok:1},fire:1,key:'ssuk',d:'배고픔 +22 · 말순 할머니가 있으면 2개'},
-  {c:'med',n:'붕대',need:{cloth:1},out:{bandage:1},hand:1,d:'체력 +30 · 천 1장으로 길에서도 만든다'},
+  {c:'med',n:'붕대',need:{cloth:2},out:{bandage:1},hand:1,d:'체력 +30 · 천 2장으로 길에서도 만든다'},
   {c:'med',n:'쑥 연고',need:{ssuk:2,cloth:1},out:{ssukoint:1},hand:1,key:'ssuk',d:'체력 +15 · 감염 −5'},
   {c:'tool',n:'낚싯대',need:{wood:1,string:1,parts:1},out:{rod:1},key:'string',d:'한강 물가에서 붕어를 낚는다'},
   {c:'def',n:'판자 막이',need:{wood:1,zip:1},out:{plankbar:1},hand:1,key:'zip',d:'앞 칸을 25초 막는다 · 쫓길 때 길목에'},
@@ -806,6 +806,8 @@ function gen(seed){
   if(!home)for(const b of buildings){if(b.kind==='tower'||b.kind==='cinema'||b.front!=='alley'||road[b.door.y*MW+b.door.x]!==2)continue;const d=hyp(b.door.x-55,b.door.y-52);if(d<bd){bd=d;home=b}}
   home.home=true;home.name='청운 오피스텔';home.kind='villa';home.col='#e6b94c';home.loot='none';home.H=Math.max(home.H,90);home.floors=0;
   HOME_TILE={x:home.door.x,y:home.door.y};
+  // 거점 문 앞(좌우 3칸·아래 4칸)에 세워진 차는 치워 드나들기 쉽게
+  for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(c.x+c.w<=home.door.x-3||c.x>home.door.x+3||c.y+c.h<=home.door.y+1||c.y>home.door.y+4)continue;cars.splice(i,1);for(let j=c.y;j<c.y+c.h;j++)for(let k=c.x;k<c.x+c.w;k++)solid[j*MW+k]=0;conts=conts.filter(o=>o.car!==c)}
   const seen=new Set();
   conts=conts.filter(c=>{if(c.car)return true;const k=(c.y/T|0)*MW+(c.x/T|0);if(solid[k]||seen.has(k)||c.type==='none')return false;seen.add(k);return hyp(c.x-(HOME_TILE.x+.5)*T,c.y-(HOME_TILE.y+.5)*T)>3*T});
   makeLots(seed);mindClinic();

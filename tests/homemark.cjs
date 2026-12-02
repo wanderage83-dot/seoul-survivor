@@ -7,8 +7,8 @@ for(const [w,h,view] of [[390,844,'d2'],[844,390,'tp']]){const errs=[];const p=a
   await p.addInitScript(()=>{localStorage.setItem('seoul-survivor-help','1');window.__noAnim=1;window.__until=(f,ms=8000)=>new Promise(r=>{const t0=performance.now();const k=()=>{let v=false;try{v=f()}catch(e){}if(v)return r(true);if(performance.now()-t0>ms)return r(false);setTimeout(k,30)};k()})});
   await p.goto(URL+'/');await p.waitForFunction(()=>typeof newGame==='function');
   const r=await p.evaluate(async view=>{const r={};newGame('normal');SMSQ.length=0;smsNext();Z=[];setViewMode(view);G.state='field';
-    const i=RECIPES.findIndex(q=>q.out&&q.out.bandage===1&&q.need.cloth);r.recipe=i>=0&&RECIPES[i].need.cloth===1&&RECIPES[i].hand===1;
-    P.bag={cloth:1};relayout();r.why=craftWhy(RECIPES[i],true)==='';craft(i,true);r.field=(P.bag.bandage||0)>=1&&!P.bag.cloth;
+    const i=RECIPES.findIndex(q=>q.out&&q.out.bandage===1&&q.need.cloth);r.recipe=i>=0&&RECIPES[i].need.cloth===2&&RECIPES[i].hand===1;
+    P.bag={cloth:2};relayout();r.why=craftWhy(RECIPES[i],true)==='';craft(i,true);r.field=(P.bag.bandage||0)>=1&&!P.bag.cloth;
     r.pos=!!homeMarkPos();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+6)*T;await new Promise(z=>setTimeout(z,1500));
     if(view!=='d2'){enterHome();await __until(()=>V3.mats&&V3.mats.get('room-window'),8000);const m=V3.mats.get('room-window');G.t=60;roomWindowTick();const day=m.color.getHex();G.t=NIGHT+60;roomWindowTick();const night=m.color.getHex();r.win=day!==night&&m.color.b>m.color.r;G.t=30;homeOut()}
     return r},view);
