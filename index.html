@@ -348,6 +348,12 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 #tipw .tipoff{display:block;width:100%;margin-top:8px;background:none;border:0;color:#8f8a7e;font-size:11.5px;text-decoration:underline;cursor:pointer;padding:4px}
 .tutask .btn{display:block;width:100%;margin:8px 0 0}
 @media (max-height:440px){#tipw .tipc{padding:10px 14px 6px}#tipw .tipb{font-size:13px;line-height:1.45}#tipw .tipi{font-size:24px}}
+#viewseg{display:flex;gap:4px;justify-self:start;pointer-events:auto;background:rgba(14,18,28,.74);border:1px solid rgba(255,255,255,.16);border-radius:13px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#viewseg button{min-width:76px;min-height:46px;padding:0 10px;font-size:15px;font-weight:700;border-radius:10px;border:0;background:transparent;color:#d8d0bf;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;touch-action:manipulation}
+#viewseg button span{font-size:17px}
+#viewseg button.on{background:#e6b94c;color:#1a1408;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+#viewseg button:not(.on):active{background:rgba(255,255,255,.12)}
+@media (max-height:500px){#viewseg button{min-width:64px;min-height:38px;font-size:13px;padding:0 8px}#viewseg button span{font-size:15px}}
 </style>
 </head>
 <body>
@@ -398,6 +404,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 <div id="bossbar"></div>
     </div>
   </div>
+  <div id="viewseg" role="group" aria-label="시점 바꾸기"><button data-v="tp" aria-pressed="false"><span aria-hidden="true">🎥</span>3인칭</button><button data-v="fp" aria-pressed="false"><span aria-hidden="true">👁</span>1인칭</button><button data-v="d2" aria-pressed="false"><span aria-hidden="true">🗺</span>2D</button></div>
   <div class="dock-row">
     <div id="hotbar" role="group" aria-label="퀵메뉴"></div>
     <div id="btns" role="group" aria-label="액션 메뉴">
@@ -5304,7 +5311,7 @@ function goalHud(){
 }
 // 나침반: 화면에서 북쪽(지도 위쪽, y가 작은 쪽)이 어느 방향인지. 2D는 늘 위, 3D는 카메라 회전만큼
 function compassTick(){const el=$('#compass');if(!el||!P)return;const a=v3on()?V3.yaw:0;const k=a.toFixed(3);if(el._k!==k){el._k=k;el.style.setProperty('--n',k+'rad')}}
-function hud(){compassTick();
+function hud(){viewSegSync();compassTick();
   enterBtnTick();bossBar();
   const tk=throwKind(),throwBtn=$('#bThrow'),throws=P.bag[tk]||0;
   const throwLabel=`던지기 · ${ITEMS[tk].n} ${throws}개`;
@@ -7480,6 +7487,9 @@ function tutPick(v){
   if(v===2){openHelp(false);HELPSMS=true;return}
   setTimeout(()=>{if(G)morningSms()},400);
 }
+// 아래 시점 버튼: 한 번 눌러 3D 3인칭·3D 1인칭·2D 중 바로 고른다
+function viewSegSync(){const m=viewMode();for(const b of document.querySelectorAll('#viewseg button')){const on=b.dataset.v===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
+for(const b of document.querySelectorAll('#viewseg button'))b.addEventListener('click',e=>{e.stopPropagation();if(!G)return;if(viewMode()!==b.dataset.v){setViewMode(b.dataset.v);try{sfx('click')}catch(_){}toast(VIEW_NAME[b.dataset.v]+'로 바꿨다','','view')}viewSegSync();b.blur()});
 function loop(now){
   requestAnimationFrame(loop);
   // 창을 닫을 때 last를 performance.now()로 맞추면 이번 프레임 시각보다 늦을 수 있어 음수가 되지 않게 막는다
