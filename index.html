@@ -327,6 +327,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .tclean .tmenu .btn.pri{background:rgba(150,108,70,.78);border-color:rgba(240,200,150,.7)}
 .tclean .tmenu small{display:block;margin:2px 0 0;font-size:11px}
 .tclean .best{margin:8px 0 0;font-size:11px;color:#d9d0c0;text-shadow:0 1px 2px #000}
+@media (max-width:600px){#compass{width:36px;height:36px}#compass b{font-size:11px;top:2px}#compass i{top:14px;height:17px}#info .ib{flex-wrap:nowrap;gap:3px}#info .ib button{min-inline-size:32px;padding-inline:4px}}
 </style>
 </head>
 <body>
@@ -353,6 +354,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
         <button id="zoombtn" aria-label="화면 확대" title="화면 확대 (Z)">1×</button>
         <button id="mapbtn" title="전체 지도 (M)">지도</button>
         <div id="compass" title="북쪽" aria-label="나침반 · 북쪽"><span class="nd"><b>N</b><i></i></span></div>
+        <button id="optbtn" title="설정 (O)" aria-label="설정">⚙</button>
         <button id="pausebtn" title="일시정지 (Esc)" aria-label="일시정지">Ⅱ</button>
       </div>
       <div id="cam-controls" hidden role="group" aria-label="3D 시점">
@@ -2397,7 +2399,7 @@ function newGame(diff){MQI=-1;TQI=-1;QF.length=0;
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'nailbat',dur:24},bag:{water:1,can:1,knife:1,bandage:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
   DIALOGUE=null;
-  V3.thirdView='orbit';applyCameraView(DIRECT_FIRST_CAMERA?'first':'orbit',0);
+  V3.thirdView='orbit';applyCameraView(DIRECT_FIRST_CAMERA||(()=>{try{return localStorage.getItem('seoul-survivor-cam')==='first'}catch(e){return false}})()?'first':'orbit',0);
   Z=[];noises=[];fx=[];thrown=[];alarms=[];HORDE=[];NEST={};G.nest={};
   R=Math.random;
   spawnDay();
@@ -2511,6 +2513,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyZ')zoomCycle();
   else if(e.code==='KeyK'&&G&&G.state==='field')openSkills('field');
   else if(e.code==='KeyV')changeCameraView(e.shiftKey);
+  else if(e.code==='KeyO')openOptions();
   else if(e.code==='KeyX')toggleMouseLook();
   else if(e.code==='BracketLeft'||e.code==='BracketRight'){rotateOrbit(e.code==='BracketLeft'?-ORBIT_STEP:ORBIT_STEP);if(v3on())e.preventDefault()}
   else if(e.code==='KeyL')toggleLight();else if(e.code==='KeyC'&&G&&G.state==='field')toggleSneak();
@@ -2672,6 +2675,7 @@ playCanvas.addEventListener('pointermove',e=>{
 playCanvas.addEventListener('pointerleave',()=>{HOVER.x=null;HOVER.edge=0});
 const hoverTurn=dt=>{if(HOVER.edge&&eyeView()&&!document.pointerLockElement)rotateOrbit(HOVER.edge*1.8*dt)};
 $('#pausebtn').addEventListener('click',()=>{if(G&&G.state==='field')pause()});
+$('#optbtn').addEventListener('click',()=>openOptions());
 $('#mapbtn').addEventListener('click',()=>openMap());
 $('#zoombtn').addEventListener('click',()=>zoomCycle());
 $('#mini').addEventListener('click',()=>openMap());
@@ -4209,17 +4213,25 @@ function updateZ(z,dt,night){
 /* ───────── 거점 ───────── */
 function pause(){G.state='pause';showScreen(`<div class="win big"><h1>일시정지</h1><p>${G.day}일차 · ${clockText()}</p><div class="keys">이동 WASD·방향키 · 달리기 Shift · 지도 M<br>공격 Space·클릭 · 뒤지기/거점 E<br>폭죽 F·우클릭 · 아이템 1~5<br>1·3인칭 전환 V · 좌우 드래그로 회전 · 마우스 고정 X</div><button class="btn pri" onclick="resume()">계속하기</button><button class="btn" onclick="openHelp(false)">게임 방법</button><button class="btn" onclick="settingsScreen('pause')">⚙ 설정</button><button class="btn" onclick="saveGame();titleScreen()">저장하고 처음 화면으로</button></div>`)}
 // 설정: 처음 화면과 일시정지에서 같은 창
+// 시점: 3D 3인칭 → 3D 1인칭 → 2D. 게임 밖(처음 화면)에서는 다음 판에 쓸 값만 기억한다
+const VIEW_NAME={tp:'3D 3인칭',fp:'3D 1인칭',d2:'2D'};
+const viewMode=()=>!V3.want?'d2':(G?V3.view==='first':(()=>{try{return localStorage.getItem('seoul-survivor-cam')==='first'}catch(e){return false}})())?'fp':'tp';
+function setViewMode(m){try{localStorage.setItem('seoul-survivor-cam',m==='fp'?'first':'third')}catch(e){}
+  if(m==='d2'){set3D(false);return}set3D(true);if(G)applyCameraView(m==='fp'?'first':(V3.thirdView||'orbit'))}
+function cycleView(){const o=['tp','fp','d2'];setViewMode(o[(o.indexOf(viewMode())+1)%3])}
+// 게임 중 ⚙: 일시정지하고 설정 창 → 돌아가기는 바로 게임으로
+function openOptions(){if(!G||G.state!=='field')return;G.state='pause';settingsScreen('game')}
 function settingsScreen(back){
   const row=(lab,val,fn)=>`<div class="setrow"><span>${lab}</span><button class="btn" onclick="${fn};settingsScreen('${back}')">${val}</button></div>`;
   const volume=(channel,label)=>{const value=Math.round(SND.levels[channel]*100);return `<label class="setrow"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${value}" oninput="setVolume('${channel}',this.value);this.nextElementSibling.value=this.value+'%'" aria-label="${label} 볼륨"><output>${value}%</output></label>`};
   showScreen(`<div class="win big street-title settings"><h1>설정</h1>
-  ${row('화면 보기',V3.want?'3D':'2D','set3D(!V3.want)')}
+  ${row('시점',VIEW_NAME[viewMode()],'cycleView()')}
   ${row('화면 느낌',LOOK_NAME[VLOOK],"VLOOK=VLOOK==='pixel'?'noir':VLOOK==='noir'?'basic':'pixel';try{localStorage.setItem('seoul-survivor-look2',VLOOK)}catch(e){}")}
   ${row('소리',SND.on?'켜짐':'꺼짐','setSound(!SND.on)')}
   ${volume('music','배경음악')}
   ${volume('effects','효과음')}
   ${row('확대',ZL+'배','ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem(\'seoul-survivor-zoom\',ZL)}catch(e){}resize();zoomLabel()')}
-  <button class="btn pri" onclick="${back==='pause'?'pause()':'titleScreen()'}">돌아가기</button></div>`);
+  <button class="btn pri" onclick="${back==='pause'?'pause()':back==='game'?'resume()':'titleScreen()'}">${back==='game'?'게임으로 돌아가기':'돌아가기'}</button></div>`);
 }
 function resume(){G.state='field';closeScreen();last=performance.now()}
 function openBase(){
