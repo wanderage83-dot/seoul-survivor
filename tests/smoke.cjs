@@ -15,6 +15,8 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(await p.isVisible('#screen.on'),`${vp.w}: 시작 화면`);
     ok(await p.evaluate(()=>{const t=$('#screen').textContent;const r=$('#screen .win').getBoundingClientRect();return t.includes('남산 송신소')&&t.includes('게임 방법')&&r.bottom<=innerHeight+1}),`${vp.w}: 처음 화면에 목표·하루 흐름·게임 방법`);
     await p.click('#screen .btn.pri');await p.waitForTimeout(200);
+    ok(await p.evaluate(()=>{const t=$('#screen').textContent,r=$('#screen .win').getBoundingClientRect();return t.includes('이야기')&&t.includes('생존 기록')&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1}),`${vp.w}: 새로 시작 — 이야기·생존 기록 고르기`);
+    await p.click('#screen .modepick .btn.pri');await p.waitForTimeout(200);
     ok(await p.evaluate(()=>$('#screen').textContent.includes('난이도')&&$('#screen').textContent.includes('어려움')&&$('#screen .win').getBoundingClientRect().bottom<=innerHeight+1),`${vp.w}: 난이도 고르기`);
     await p.click('#screen .btn.pri');await p.waitForTimeout(200);
     // 새 게임 첫머리 배경 설명 세 장(화면 안) → 다음·시작하기

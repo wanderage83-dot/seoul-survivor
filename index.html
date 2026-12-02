@@ -401,6 +401,18 @@ body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset
 .list.sk .it button{flex:0 0 auto}
 @media (min-width:700px){.list.packl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .list.packl>*{min-width:0}
+/* 생존 기록 */
+.runsetup .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 8px}
+.runsetup .ru{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;min-width:0;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
+.runsetup .ru small{font-size:11px;color:var(--dim);white-space:normal;line-height:1.3}
+.runsetup .ru.on{border-color:#ffd36a;background:rgba(255,211,106,.14)}
+.runsetup .ru.lock{opacity:.85}.runsetup .ru.lock:disabled{opacity:.45}
+.runsetup .rsec{font-weight:bold;margin-top:4px}.runsetup .rsec small{color:var(--dim);font-weight:normal;margin-left:6px}
+.rmeta{margin:0 0 4px;text-align:center;color:#ffe9b0}
+.runsetup .rbtns{display:flex;gap:8px;margin-top:4px}.runsetup .rbtns .btn{flex:1;margin:0}.runsetup .rbtns .pri{flex:2}
+@media (max-height:500px){.win.runsetup{max-width:min(96vw,800px)!important;width:min(96vw,800px)!important;padding:8px 14px!important;gap:3px!important}.runsetup h2{font-size:17px;margin:0}.runsetup .rmeta{font-size:12px;margin:0}
+ .runsetup .rgrid{grid-template-columns:repeat(4,minmax(0,1fr));margin:2px 0 4px;gap:4px}.runsetup .ru{padding:4px 7px}.runsetup .ru b{font-size:12px}.runsetup .ru small{font-size:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .runsetup .rbtns .btn{padding-top:6px;padding-bottom:6px}}
 </style>
 </head>
 <body>
@@ -1413,8 +1425,10 @@ function placeSurvivors(){
     const d=SURV[id];
     let cand=buildings.filter(b=>b.floors>=2&&!b.home&&d.where.includes(b.loot)&&!used.has(b));
     if(!cand.length)cand=buildings.filter(b=>b.floors>=2&&!b.home&&!used.has(b));
+    // 첫 동료는 거점에서 가까운 건물(첫 10분 안에 만나도록)
+    if(id===SURV_ORDER[0]){const hd=b=>hyp(b.x+b.w/2-HOME_TILE.x,b.y+b.h/2-HOME_TILE.y),near=buildings.filter(b=>b.floors>=2&&!b.home&&!b.big&&!used.has(b)&&hd(b)>4).sort((a,c)=>hd(a)-hd(c)).slice(0,3);if(near.length)cand=near}
     const b=cand[Math.random()*cand.length|0];used.add(b);
-    G.surv[id]={st:'lost',bx:b.x,by:b.y,f:2+(Math.random()*(b.floors-1)|0)};
+    G.surv[id]={st:'lost',bx:b.x,by:b.y,f:id===SURV_ORDER[0]?2:2+(Math.random()*(b.floors-1)|0)};
   }
   G.follow=null;
 }
@@ -1695,6 +1709,7 @@ function spawnZone(id){
 }
 function nearLink(){if(G.area)return null;let b=null,bd=34;for(const l of links){const d=hyp(P.x-(l.x+.5)*T,P.y-(l.y+.5)*T);if(d<bd){bd=d;b=l}}return b}
 function travel(l){
+  if(isRun()&&l.to!=='gangnam'){toast('⏱ 생존 기록은 강남에서만 — 오래 버티는 게 목표다','gold','runzone');return}
   if(l.to==='final'){finalAsk(l);return}
   if(fsBlock(l))return;
   if(G.final){G.final=null;toast('송신이 끊겼다','red')}
@@ -2570,17 +2585,18 @@ function newGame(diff){MQI=-1;TQI=-1;QF.length=0;SQPOS={};SQN={key:'',list:[]};s
   V3.thirdView='orbit';applyCameraView(DIRECT_FIRST_CAMERA||(()=>{try{return localStorage.getItem('seoul-survivor-cam')==='first'}catch(e){return false}})()?'first':'orbit',0);
   Z=[];noises=[];fx=[];thrown=[];alarms=[];HORDE=[];NEST={};G.nest={};
   R=Math.random;
-  spawnDay();
+  spawnDay();firstFoes();
   closeScreen();document.body.classList.add('ingame');G.rain=false;
   toast('1일차 아침. 해가 지기 전에 청운 오피스텔로 돌아오자. [M] 지도','gold');
   SMSQ.length=0;smsNext();let seenHelp=false;try{seenHelp=!!localStorage.getItem('seoul-survivor-help')}catch(e){}
   if(seenHelp)setTimeout(()=>{if(G&&G.day===1&&G.t<5)morningSms()},600);else setTimeout(()=>{if(G&&G.state==='field'&&G.day===1)tutAsk()},50);
 }
+function firstFoes(){let n=0,k=0;while(n<2&&k++<400){const a=R()*Math.PI*2,d=7+R()*3,tx=Math.round(HOME_TILE.x+Math.cos(a)*d),ty=Math.round(HOME_TILE.y+Math.sin(a)*d);if(!walk(tx,ty))continue;const z=spawnZ((tx+.5)*T,(ty+.5)*T,'walker');z.first=1;n++}}
 // 강남(첫 구역) 좀비는 2/3로 — 거리·밤 증원·해 질 녘 무리 모두(2026-12-02)
 const GZ=()=>G.zone==='gangnam'?2/3:1;
 function spawnDay(){
   Z=[];
-  const n=Math.round((22+G.day*8)*DF().zn*.55*GZ()),cen=G.zone==='gangnam'?HOME_TILE:{x:P.x/T,y:P.y/T};
+  const n=Math.round((22+G.day*8)*DF().zn*.55*GZ()*runK()),cen=G.zone==='gangnam'?HOME_TILE:{x:P.x/T,y:P.y/T};
   let k=0;
   while(Z.length<n&&k++<3000){
     const tx=2+(R()*(MW-4)|0),ty=2+(R()*(MH-4)|0);
@@ -3567,7 +3583,7 @@ function homeSleep(){
   if(G.state==='over')return;enterHome(true);P.x=px;P.y=py;saveGame();
 }
 function sleepAsk(){
-  G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${hasF('bed2')?'매트리스 침대':'침낭'}</h2><small>${G.day}일차 · ${clockText()}</small></div></div><div class="wbody"><p class="desc">잠들면 하루가 지나고 ${G.day+1}일차 아침이 된다. 배고픔·갈증이 줄고 체력이 회복된다.${raidNight()?'<br><b class="no">오늘 밤 습격이 온다!</b> 「습격 막기」를 고르면 문 앞 바리케이드를 직접 지킨다(45초). 막으면 아무것도 잃지 않고 무리의 물건을 얻는다.':G.raidWon===G.day?'<br>🛡 오늘 밤 습격은 막아냈다.':''}</p></div><div class="wfoot"><button onclick="talkEnd()">아직</button>${raidNight()?`<button onclick="G.state='base';homeSleep()">그냥 잔다 (바리케이드에 맡김)</button><button class="pri" onclick="raidStart()">🛡 습격 막기 (방어전)</button>`:`<button class="pri" onclick="G.state='base';homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;$('#modal').classList.add('on');
+  G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${hasF('bed2')?'매트리스 침대':'침낭'}</h2><small>${G.day}일차 · ${clockText()}</small></div></div><div class="wbody"><p class="desc">잠들면 하루가 지나고 ${G.day+1}일차 아침이 된다. 배고픔·갈증이 줄고 체력이 회복된다.${raidNight()&&G.day===1?'<br><b class="no">문밖에서 긁는 소리가 난다.</b> 작은 무리다(첫 밤 맛보기). 「습격 막기」로 30초 버티면 경험치를 얻는다. 그냥 자도 오늘은 잃는 게 없다.':raidNight()?'<br><b class="no">오늘 밤 습격이 온다!</b> 「습격 막기」를 고르면 문 앞 바리케이드를 직접 지킨다(45초). 막으면 아무것도 잃지 않고 무리의 물건을 얻는다.':G.raidWon===G.day?'<br>🛡 오늘 밤 습격은 막아냈다.':''}</p></div><div class="wfoot"><button onclick="talkEnd()">아직</button>${raidNight()?`<button onclick="G.state='base';homeSleep()">그냥 잔다 (바리케이드에 맡김)</button><button class="pri" onclick="raidStart()">🛡 습격 막기 (방어전)</button>`:`<button class="pri" onclick="G.state='base';homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;$('#modal').classList.add('on');
 }
 const nearFurn=()=>{if(!inHome())return null;let b=null,bd=1e9;for(const id of furnList()){const r=furnRect(id),cx=clamp(P.x,r.x,r.x+r.w),cy=clamp(P.y,r.y,r.y+r.h),d=hyp(P.x-cx,P.y-cy);if(d<30&&d<bd){bd=d;b=id}}return b};
 function useFurn(id){
@@ -3774,6 +3790,54 @@ function prologue(next){let i=0,done=false;const show=()=>{const [h,t]=PROLOGUE[
   $('#screen').classList.add('pro');const b=$('#screen .prolog .pri');if(b)b.focus({preventScroll:true})};
   prologue.next=()=>{if(done)return;if(i<PROLOGUE.length-1){i++;show()}else prologue.skip()};
   prologue.skip=()=>{if(done)return;done=true;$('#screen').classList.remove('pro');next()};show()}
+/* ───────── 생존 기록 모드(로그라이트) ─────────
+   강남만, 무작위 시드, 날마다 감염자가 늘어난다(runK). 이야기(장 카드·재난문자 대본·서브 퀘스트·다른 구역)는 끈다.
+   죽으면 끝(아침으로 되돌리기 없음). 점수 runScore → 「기억」 runMeta().mem이 쌓이고, 기억으로 시작 직업·혜택을 연다(RUN_UNL).
+   저장은 이야기와 다른 칸 SAVE_RUN, 영구 기록은 META_KEY. */
+const META_KEY='seoul-survivor-meta';
+const isRun=()=>!!(G&&G.mode==='run');
+const runK=()=>isRun()?1.15+.1*(G.day-1):1;
+const RUN_UNL=[
+  {id:'clerk',k:'job',n:'편의점 알바',ic:'🏪',c:15,d:'통조림 3·라면 2·생수 2를 들고 시작',give:{can:3,ramen:2,water:2}},
+  {id:'nurse',k:'job',n:'간호사',ic:'🩺',c:25,d:'붕대 3·항생제 2·소독 붕대 1을 들고 시작',give:{bandage:3,anti:2,cleanband:1}},
+  {id:'rider',k:'job',n:'배달 라이더',ic:'🛵',c:35,d:'배낭을 메고(가방 8×5) 생수 2를 들고 시작',give:{water:2},eq:{pack:'backpack'}},
+  {id:'guard',k:'job',n:'건물 경비원',ic:'🪖',c:45,d:'쇠파이프를 들고 헬멧을 쓰고 시작',weapon:'pipe',eq:{head:'helmet'}},
+  {id:'stock',k:'perk',n:'옥상 비축분',ic:'📦',c:20,d:'창고에 나무판 4·고철 3·천 2가 더 있다',stash:{wood:4,scrap:3,cloth:2}},
+  {id:'neighbor',k:'perk',n:'믿을 만한 이웃',ic:'🤝',c:60,d:'최강석이 처음부터 옥탑방에 있다',ally:'gangseok'}];
+function runMeta(){let m=null;try{m=JSON.parse(localStorage.getItem(META_KEY))}catch(e){}m=m&&typeof m==='object'?m:{};m.mem=m.mem|0;m.unl=Array.isArray(m.unl)?m.unl:[];m.runs=m.runs|0;m.job=m.job||null;return m}
+function runMetaSet(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
+function runSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_RUN));return d&&d.v===2&&d.G&&d.G.mode==='run'?d:null}catch(e){return null}}
+function runScore(){if(!G)return 0;const days=(G.day-1)*100+Math.floor(Math.min(1,G.t/DAY)*100);return days+(G.kills||0)*2+crew().length*150+((G.cnt&&G.cnt.raid)||0)*80}
+const runMemOf=sc=>Math.floor(sc/40);
+function modePick(){const sv=(SAVE_KEY=SAVE_STORY,readSave()),rv=runSave(),m=runMeta();
+  showScreen(`<div class="win big modepick"><h2>새로 시작</h2>
+   <button class="btn pri diff" onclick="${sv?"if(confirm('이야기 저장이 지워집니다. 새로 시작할까요?')){SAVE_KEY=SAVE_STORY;clearSave();diffPick()}":'diffPick()'}"><b>📖 이야기</b><small>강남에서 남산까지. 동료를 모으고 구조 신호를 보낸다.${sv?` (지금 저장 ${sv.G.day}일차는 지워진다)`:''}</small></button>
+   <button class="btn diff" onclick="runSetup()"><b>⏱ 생존 기록</b><small>강남에서 며칠 버티나. 날마다 더 몰려온다. 죽으면 끝 — 대신 「기억」이 남아 다음 판을 연다. ${m.best?`최고 ${m.best.score}점(${m.best.day}일차) · `:''}기억 ${m.mem}</small></button>
+   ${rv?`<button class="btn diff" onclick="runContinue()"><b>▶ 생존 기록 이어하기</b><small>${rv.G.day}일차부터</small></button>`:''}
+   <button class="btn" onclick="titleScreen()">← 처음 화면</button></div>`)}
+function runSetup(){const m=runMeta(),jobs=RUN_UNL.filter(u=>u.k==='job'),perks=RUN_UNL.filter(u=>u.k==='perk'),own=id=>m.unl.includes(id);
+  if(m.job&&!own(m.job))m.job=null;
+  const card=u=>own(u.id)?(u.k==='job'?`<button class="btn ru${m.job===u.id?' on':''}" onclick="runJob('${u.id}')"><b>${u.ic} ${u.n}</b><small>${u.d}</small></button>`:`<div class="ru on"><b>${u.ic} ${u.n} ✓</b><small>${u.d}</small></div>`)
+    :`<button class="btn ru lock" ${m.mem<u.c?'disabled':''} onclick="runBuy('${u.id}')"><b>🔒 ${u.n} · 기억 ${u.c}</b><small>${u.d}</small></button>`;
+  showScreen(`<div class="win big runsetup"><h2>⏱ 생존 기록</h2><p class="rmeta">🧠 기억 <b>${m.mem}</b> · 도전 ${m.runs}번${m.best?` · 최고 ${m.best.score}점(${m.best.day}일차)`:''}</p>
+   <div class="rsec">시작 직업 <small>하나 고른다</small></div><div class="rgrid"><button class="btn ru${!m.job?' on':''}" onclick="runJob('')"><b>🙂 맨몸</b><small>못방망이·생수·통조림·붕대 하나씩</small></button>${jobs.map(card).join('')}</div>
+   <div class="rsec">혜택 <small>열면 매번 적용</small></div><div class="rgrid">${perks.map(card).join('')}</div>
+   <div class="rbtns"><button class="btn" onclick="modePick()">← 돌아가기</button><button class="btn pri" onclick="runStart()">▶ 시작${runSave()?' <small>(이어하던 기록은 지워진다)</small>':''}</button></div></div>`)}
+function runJob(id){const m=runMeta();m.job=id||null;runMetaSet(m);runSetup()}
+function runBuy(id){const m=runMeta(),u=RUN_UNL.find(x=>x.id===id);if(!u||m.unl.includes(id)||m.mem<u.c)return;m.mem-=u.c;m.unl.push(id);if(u.k==='job')m.job=id;runMetaSet(m);sfx('done');runSetup()}
+function runStart(){const m=runMeta();SAVE_KEY=SAVE_RUN;clearSave();newGame('normal');G.mode='run';G.cnt.run=1;
+  const apply=u=>{if(u.give)for(const [k,v] of Object.entries(u.give))addTo(P.bag,k,v);if(u.stash)for(const [k,v] of Object.entries(u.stash))G.stash[k]=(G.stash[k]||0)+v;if(u.eq)Object.assign(P.eq,u.eq);if(u.weapon)P.weapon={id:u.weapon,dur:WEAP[u.weapon].dur};if(u.ally&&G.surv[u.ally]){G.surv[u.ally].st='base';G.mood[u.ally]=70}};
+  const job=RUN_UNL.find(u=>u.id===m.job&&m.unl.includes(u.id));if(job)apply(job);for(const u of RUN_UNL)if(u.k==='perk'&&m.unl.includes(u.id))apply(u);
+  relayout();ZC={};$('#toasts').innerHTML='';toast(`⏱ 생존 기록 시작${job?' · '+job.n:''} — 오래 버틸수록 점수. 날마다 더 몰려온다`,'gold');saveGame()}
+function runContinue(){SAVE_KEY=SAVE_RUN;closeScreen();loadGame()}
+function runOver(k){const sc=runScore(),gain=runMemOf(sc),m=runMeta(),c=G.cnt||{};G.state='over';clearSave();$('#modal').classList.remove('on');achCheck();
+  const better=!m.best||sc>m.best.score;m.mem+=gain;m.runs++;if(better)m.best={score:sc,day:G.day,kills:G.kills};runMetaSet(m);
+  const cause=k==='inf'?'감염':P.cause?(CAUSE[P.cause]||(ZT[P.cause]?ZT[P.cause].n+'에게 물림':P.cause)):'알 수 없음',row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
+  const next=RUN_UNL.filter(u=>!m.unl.includes(u.id)).sort((a,b)=>a.c-b.c)[0];
+  showScreen(`<div class="win big"><small style="color:var(--dim)">⏱ 생존 기록 #${m.runs}</small><h1>${G.day}일째, 강남에서</h1><p>${k==='inf'?'열이 오르고 시야가 흐려졌다.':'아스팔트 위에 쓰러졌다.'} 하지만 기억은 남는다.</p>
+   <div class="stats">${row('점수',sc+(better?' 🏆':''))}${row('버틴 날',`${G.day-1}일 + ${Math.floor(Math.min(1,G.t/DAY)*100)}%`)}${row('처치',G.kills)}${row('동료',crew().length+'명')}${row('습격 방어',c.raid||0)}${row('사인',cause)}</div>
+   <p class="best">🧠 기억 +${gain} → ${m.mem}${better?' · 새 최고 기록!':` · 최고 ${m.best.score}점`}</p>${next?`<p class="rmeta">다음 해금: ${next.ic} ${next.n} (기억 ${next.c})${m.mem>=next.c?' — 지금 열 수 있다!':''}</p>`:''}
+   <button class="btn pri" onclick="runSetup()">⏱ 다시 도전</button><button class="btn" onclick="titleScreen()">메인 메뉴로</button></div>`)}
 function diffPick(){
   showScreen(`<div class="win big"><h2>난이도</h2><p class="sub">한번 고르면 이번 게임 내내 그대로다.</p>
    ${['normal','easy','hard'].map(k=>`<button class="btn ${k==='normal'?'pri':''} diff" onclick="prologue(()=>newGame('${k}'))"><b>${DIFFS[k].n}</b><small>${DIFFS[k].d}</small></button>`).join('')}
@@ -3783,7 +3847,7 @@ function diffPick(){
 /* ───────── 건물 들어가기 단추·입구 강조 ─────────
    거리에서 건물 문(또는 ★ 거점) 앞에 서면 #enterBtn 「🚪 ○○ 들어가기」가 뜨고, 그 단추(또는 PC의 E)를 눌러야 들어간다.
    ✋ 단추와 땅 누르기로는 들어가지 않는다(문까지 걸어갈 뿐). drawDoors가 가까운 입구를 바닥 빛·문틀·🚪 표시로 강조한다. */
-function enterTarget(){if(!G||G.state!=='field'||G.area)return null;if(nearHome())return {home:1,name:'청운 오피스텔 · 옥탑방 거점'};const b=doorBuilding();if(b)return {b,name:b.name};const l=nearLink();if(l&&l.to!=='final')return {link:l,name:l.label};return campTarget()}
+function enterTarget(){if(!G||G.state!=='field'||G.area)return null;if(nearHome())return {home:1,name:'청운 오피스텔 · 옥탑방 거점'};const b=doorBuilding();if(b)return {b,name:b.name};const l=nearLink();if(l&&l.to!=='final'&&!isRun())return {link:l,name:l.label};return campTarget()}
 function enterNow(){
   const t=enterTarget();if(!t)return false;
   if(t.link){const l=t.link;doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return true}
@@ -4021,7 +4085,7 @@ function fsEpilogue(){const f=G.fs||{};const a=[];
   if(f.taeEnd==='mercy')a.push('한남대교 점검로 철문 옆 콘크리트에는 지금도 긁힌 글씨가 남아 있다. 「여기서부턴 부수지 마라.」');
   else if(f.taeEnd==='leave'||f.taeEnd==='seen')a.push('반장이 돌아오지 않자 철거반은 하나둘 흩어졌다. 강남대로 북쪽 검문소의 바리케이드는 비바람에 무너졌다.');
   return a.join('<br>')}
-function storyTick(){if(G.state==='field'&&!G.area&&G.surv){pevPlace();sqPlace();fsPlace()}if(G.state==='field'&&!G.area&&G.zone==='bridge'&&G.chap&&G.chap.bridge&&!chapOn()&&!smsBig()&&G.fs&&G.fs.end&&!G.fs.taeEnd&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))fsBridge();if(G.state==='field'&&!G.area&&CHAPTERS[G.zone]&&!(G.chap&&G.chap[G.zone])&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))chapterCard(G.zone)}
+function storyTick(){if(G.state==='field'&&!G.area&&G.surv){pevPlace();sqPlace();fsPlace()}if(G.state==='field'&&!G.area&&G.zone==='bridge'&&G.chap&&G.chap.bridge&&!chapOn()&&!smsBig()&&G.fs&&G.fs.end&&!G.fs.taeEnd&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))fsBridge();if(G.state==='field'&&!G.area&&!isRun()&&CHAPTERS[G.zone]&&!(G.chap&&G.chap[G.zone])&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))chapterCard(G.zone)}
 const STORY_SMS={
   3:['재난안전통신망','오늘도 실내에 머무르십시오. 해가 지면 문을 막으십시오. …남산.'],
   4:['재난안전통신망','남산 KBC 송신소 비상 전원 가동 중. 출력 부족. 필요: 부품·테이프·건전지·안테나 케이블. 가져올 수 있는 분 계십니까'],
@@ -4031,7 +4095,7 @@ const STORY_SMS={
   8:['남산 송신소','오늘 아침엔 새 소리가 들렸어요. 서울에 아직 새가 있어요.'],
   9:['남산 송신소','송신기 옆에서 자요. 혹시 누가 오면 깨워 주세요. 농담이에요. 오면 좋겠다는 뜻이에요.'],
   10:['남산 송신소','오늘로 50일. 한강 이남 생존자 여러분, 아직 거기 있다면 남산으로 오세요. 부품만 있으면 헬기를 부를 수 있어요.']};
-function storySms(){const s=STORY_SMS[G.day]||(G.day>10&&G.day%2===0?['남산 송신소',['오늘도 송신소는 켜져 있어요. 기다릴게요.','강남대로 따라 북쪽, 신사역 지나 한남대교, 그리고 남산. 길은 하나예요.','어제 밤에 손전등 불빛을 봤어요. 당신이었나요?'][G.day/2%3|0]]:null);if(s)sms(G.day>=8?'safe':'urgent',s[0],s[1])}
+function storySms(){if(isRun())return;const s=STORY_SMS[G.day]||(G.day>10&&G.day%2===0?['남산 송신소',['오늘도 송신소는 켜져 있어요. 기다릴게요.','강남대로 따라 북쪽, 신사역 지나 한남대교, 그리고 남산. 길은 하나예요.','어제 밤에 손전등 불빛을 봤어요. 당신이었나요?'][G.day/2%3|0]]:null);if(s)sms(G.day>=8?'safe':'urgent',s[0],s[1])}
 const NOTES={
   gangnam:[['편의점 영수증 뒷면','"김밥 두 줄, 생수. 계산하다가 손님이 쓰러졌다. 경찰은 안 온다. 문 잠그고 버틴다 — 세분일레븐 야간 알바"'],
     ['아파트 게시판 공고','"강남구청 안내: 신종 열성 질환. 발열·회색 눈 증상 시 즉시 격리. 낮에는 실내 어두운 곳을 피하십시오(?)" — 마지막 줄은 누가 볼펜으로 덧써 놓았다.'],
@@ -4209,13 +4273,13 @@ function sqSpot(id,salt){const key=G.seed+'|'+G.zone+'|'+id+'|'+salt;if(SQPOS[ke
   if(!p){const l=links[0];const D=l?bfs((l.x+.5)*T,(l.y+.5)*T):null;for(let k=0;k<600&&!p;k++){const tx=2+(r()*(MW-4)|0),ty=2+(r()*(MH-4)|0);if(!walk(tx,ty)||solid[ty*MW+tx])continue;if(D&&!(D[ty*MW+tx]>=0))continue;if(l&&hyp(tx-l.x,ty-l.y)<6)continue;p={x:(tx+.5)*T,y:(ty+.5)*T}}}
   return SQPOS[key]=p}
 let SQN={key:'',list:[]};
-function sqNpcs(){if(!G||G.area)return [];const key=G.seed+'|'+G.zone+'|'+G.day+'|'+buildings.length;
+function sqNpcs(){if(!G||G.area||isRun())return [];const key=G.seed+'|'+G.zone+'|'+G.day+'|'+buildings.length;
   if(SQN.key!==key){SQN={key,list:SQ_ORDER.filter(id=>SQ[id].zone===G.zone&&G.day>=SQ[id].day).map(id=>{const s=sqSpot(id,'npc');return s?{id,sq:1,x:s.x,y:s.y,r:10,fx:0,fy:1,ph:0,n:SQ[id].npc.n,col:SQ[id].npc.col,art:'npc_'+id,badge:'!'}:null}).filter(Boolean)}}
   for(const o of SQN.list){const s=sqSt(o.id);o.badge=s==='new'?'!':s==='done'?'':s==='got'?'✓':'…'}
   return SQN.list}
 const nearSqNpc=()=>sqNpcs().find(o=>hyp(o.x-P.x,o.y-P.y)<44);
 // 찾을 물건 상자·쉬게 해 줄 감염자를 구역에 둔다(taskTick마다, 이미 있으면 그대로)
-function sqPlace(){if(!G||G.area||G.state==='over')return;
+function sqPlace(){if(!G||G.area||G.state==='over'||isRun())return;
   for(const id of SQ_ORDER){const q=SQ[id];if(q.zone!==G.zone||sqSt(id)!=='open')continue;
     if(q.kind==='find'&&!conts.some(c=>c.sq===id)){const s=sqSpot(id,'item');if(s)conts.push({x:s.x,y:s.y,type:'pev',sq:id,label:q.item,loot:[],empty:false,reach:40})}
     if(q.kind==='kill'&&!Z.some(z=>z.sq===id)){const s=sqSpot(id,'z');if(s){spawnZ(s.x,s.y,q.z.type);const z=Z[Z.length-1];z.sq=id;z.qname=q.z.name;z.hp*=3;z.max=z.hp;z.state='idle'}}}}
@@ -4264,14 +4328,14 @@ const ENDINGS={
    바리케이드 체력 = 50 + 바리케이드 단계×70 (+강석 40). 문 앞에서 ✋로 나무판 1개를 써 고친다(+45). 뚫리면 안으로 들어온다.
    버티거나 다 쓰러뜨리면 G.raidWon=오늘 → 잠잘 때 손실 없음. 방 안 동료들이 가까운 좀비를 친다. 「그냥 잔다」는 예전처럼 단계 비교. */
 let RAID=null;
-const raidNight=()=>G.day%3===0&&G.raidWon!==G.day;
+const raidNight=()=>(G.day===1||G.day%3===0)&&G.raidWon!==G.day;
 const doorTile=()=>({x:HR.x+(HR.w>>1),y:HR.y+HR.h});
 function raidStart(){
   $('#modal').classList.remove('on');G.state='field';const s=Math.ceil(G.day/3),d=doorTile();
   const max=50+(G.fac.barr||0)*70+(crew().includes('gangseok')?40:0);
-  RAID={t:0,dur:45,n:5+3*s,arr:0,q:0,hp:max,max,broken:false,spT:0,bang:0,crewT:0};
+  const first=G.day===1;RAID={t:0,dur:first?30:45,n:first?4:5+3*s,arr:0,q:0,hp:max,max,broken:false,spT:0,bang:0,crewT:0,first};
   solid[d.y*MW+d.x]=1;Z=[];
-  toast('🚨 습격! 문 앞 바리케이드를 지켜라 — 문 앞에서 ✋ 나무판으로 고친다','red','raid');sfx('alarm');
+  toast(first?'🚨 첫 밤 — 작은 무리가 문을 두드린다! 30초만 버티자 · 문 앞에서 ✋ 나무판으로 고친다':'🚨 습격! 문 앞 바리케이드를 지켜라 — 문 앞에서 ✋ 나무판으로 고친다','red','raid');sfx('alarm');
 }
 function raidTick(dt){
   const R0=RAID;if(!R0||!inHome())return;const d=doorTile(),dx=(d.x+.5)*T,dy=(d.y+.5)*T;
@@ -5223,7 +5287,7 @@ function v3camp(nk){
    브라우저 localStorage 한 칸. 지도는 seed로 다시 만들고, 바뀐 것(창고·가방·뒤진 상자·경보 울린 차·층별 상자)만 저장한다.
    좀비 위치는 저장하지 않는다(불러오면 그날 수만큼 다시 퍼진다). 죽거나 구조 신호를 보내면 저장을 지운다.
    v2: 구역마다 zones[id]={conts,cars}(인덱스 순서). v1 저장은 강남 하나로 읽는다. */
-const SAVE_KEY='seoul-survivor-save-v1';
+let SAVE_KEY='seoul-survivor-save-v1';const SAVE_STORY=SAVE_KEY,SAVE_RUN='seoul-survivor-run-v1';
 function readSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY));return d&&(d.v===1||d.v===2)?d:null}catch(e){return null}}
 function clearSave(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
 function zoneLists(id){
@@ -5239,7 +5303,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},bossDone:G.bossDone||{}},
+      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},bossDone:G.bossDone||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -5275,10 +5339,10 @@ addEventListener('pagehide',()=>saveGame());
 function showScreen(h){const s=$('#screen');s.innerHTML=h;s.classList.add('on')}
 function closeScreen(){$('#screen').classList.remove('on')}
 function titleScreen(){
-  const sv=readSave();G=null;document.body.classList.remove('ingame');$('#modal').classList.remove('on');
+  SAVE_KEY=SAVE_STORY;const sv=readSave();G=null;document.body.classList.remove('ingame');$('#modal').classList.remove('on');
   showScreen(`<div class="win big street-title tclean"><h1>서울, 잔류자</h1><p class="tsub">감염 40일째, 봉쇄된 강남역. 남산 송신소에서 구조 신호를 보내라.</p>
-  <div class="tmenu"><button class="btn${sv?' pri':''}" ${sv?'':'disabled'} onclick="loadGame()">▶ 이어하기${sv?` <small>${sv.G.day}일차 ${svTime(sv)}</small>`:' <small>저장 없음</small>'}</button>
-  <button class="btn${sv?'':' pri'}" onclick="${sv?"if(confirm('저장된 기록이 지워집니다. 새로 시작할까요?')){clearSave();diffPick()}":'diffPick()'}">✚ 새로 시작</button>
+  <div class="tmenu">${!sv&&runSave()?`<button class="btn pri" onclick="runContinue()">▶ 기록 이어하기 <small>⏱ ${runSave().G.day}일차</small></button>`:`<button class="btn${sv?' pri':''}" ${sv?'':'disabled'} onclick="loadGame()">▶ 이어하기${sv?` <small>${sv.G.day}일차 ${svTime(sv)}</small>`:' <small>저장 없음</small>'}</button>`}
+  <button class="btn${sv?'':' pri'}" onclick="modePick()">✚ 새로 시작</button>
   <button class="btn" onclick="settingsScreen('title')">⚙ 설정</button>
   <button class="btn" onclick="openHelp(true)">? 게임 방법</button></div>${bestLine()}<p class="credit">제작 · 브릿지제이 · 권순재</p></div>`);
 }
@@ -5306,6 +5370,7 @@ function renderHelp(){
 function closeHelp(){try{localStorage.setItem('seoul-survivor-help','1')}catch(e){}if(HELPBACK==='title'){titleScreen();return}closeScreen();if(G){if(HELPBACK==='pause'){pause();return}G.state='field';last=performance.now();if(HELPSMS){HELPSMS=false;setTimeout(()=>{if(G)morningSms()},400)}}}
 function svTime(d){const m=360+d.G.t/DAY*1080;return `${String(m/60|0).padStart(2,'0')}:${String(m%60|0).padStart(2,'0')}${d.area?' · 건물 안':d.base?' · 거점':''}`}
 function gameOver(k){
+  if(isRun()){runOver(k);return}
   const mb=readMorning();G.state='over';clearSave();$('#modal').classList.remove('on');
   showScreen(`<div class="win big"><h1>${k==='inf'?'감염':'쓰러졌다'}</h1><p>${k==='inf'?'열이 오르고 시야가 흐려졌다. 더는 사람이 아니다.':'아스팔트 위에 쓰러졌다. 멀리서 발소리가 다가온다.'}</p>${endStats(k)}${mb?`<button class="btn pri" onclick="backToMorning()">↺ ${mb.G.day}일차 아침으로 돌아가기</button>`:''}<button class="btn${mb?'':' pri'}" onclick="titleScreen()">메인 메뉴로</button></div>`);
 }
@@ -5346,7 +5411,7 @@ $('#sms').addEventListener('click',e=>{
   if(e.target.closest('.sms-next'))smsNext($('#sms').classList.contains('expanded'));
 });
 const MORN_KEY='seoul-survivor-morning';
-function morningSnap(){try{if(saveGame())localStorage.setItem(MORN_KEY,localStorage.getItem(SAVE_KEY))}catch(e){}}
+function morningSnap(){if(isRun())return;try{if(saveGame())localStorage.setItem(MORN_KEY,localStorage.getItem(SAVE_KEY))}catch(e){}}
 function readMorning(){try{const d=JSON.parse(localStorage.getItem(MORN_KEY));return d&&G&&d.G&&d.G.seed===G.seed?d:null}catch(e){return null}}
 function backToMorning(){const d=readMorning();if(!d){titleScreen();return}try{localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch(e){}closeScreen();loadGame();toast(`${G.day}일차 아침으로 돌아왔다`,'gold')}
 function morningSms(){
@@ -5355,6 +5420,7 @@ function morningSms(){
   if(G.rain)sms('safe','기상청','서울 종일 비. 빗소리에 발소리가 묻히고, 빗물을 받아 마실 수 있습니다.');
   if(G.day===2)sms('safe','질병관리청','낮에는 감염자들이 건물 안 어두운 곳에 숨고, 해가 지면 거리로 나옵니다. 건물 수색은 조심하십시오.');
   if(G.day%3===0)sms('urgent','강남구청','오늘 밤 감염자 무리 이동 예상. 거점 출입구를 막으십시오.');
+  if(isRun()&&G.day>1)sms('urgent','생존 기록',`${G.day}일차. 어제보다 감염자가 더 많다. 지금 점수 ${runScore()}점.`);
   storySms();eventsMorning();
   const id=SURV_ORDER[G.day-1];if(id&&G.surv[id].st==='lost'){const b=survBuilding(G.surv[id]);if(b){questFlash('📻 구조 신호',`「${b.name}」 ${G.surv[id].f}층`,`${SURV[id].role}이(가) 기다린다 — 지도·화면에 노란 표시`,'#ffd76a')}if(b)sms('safe','실종자 찾기',`「${b.name}」 ${G.surv[id].f}층 부근에서 구조 요청 신호가 잡혔습니다.`)}
 }
@@ -5370,6 +5436,7 @@ let hudT=0;
 /* 목표 칸: 지금 할 일(최종 목표 단계) + 오늘 할 일 + 생존자. 누르면 전체 목록 */
 let GOALOPEN=!document.body.classList.contains('touch')&&(()=>{try{return localStorage.getItem('seoul-survivor-goal')==='1'}catch(e){return false}})();
 function goalSteps(){
+  if(isRun())return [{t:`⏱ 생존 기록 — 오래 버틸수록 점수 (지금 ${runScore()}점${runMeta().best?` · 최고 ${runMeta().best.score}점`:''})`,d:false}];
   const all=(k)=>(P.bag[k]||0)+(G.stash[k]||0),need=finalNeed(),have=Object.entries(need).map(([k,v])=>[k,Math.min(all(k),v),v]),pa=all('parts'),ta=all('tape');
   return [
     {t:'강남대로를 따라 북쪽 끝 → 신논현역 지나 논현으로 (▼ 지하철 출구 → 지하 선로로도 간다)',d:!!G.seenNon},
@@ -5394,7 +5461,7 @@ function goalToday(){
 const ZORD=['gangnam','subway','nonhyeon','sinsa','bridge','namsan'];
 const NEXTZ={gangnam:'nonhyeon',subway:'nonhyeon',nonhyeon:'sinsa',sinsa:'bridge',bridge:'namsan',namsan:'final'};
 function goalTarget(){
-  if(!G||G.area)return null;{const f=fsTarget();if(f)return f}const to=NEXTZ[G.zone];
+  if(!G||G.area||isRun())return null;{const f=fsTarget();if(f)return f}const to=NEXTZ[G.zone];
   const l=links.find(k=>k.to===to)||(G.zone==='gangnam'?links.find(k=>k.to==='subway'):null);if(!l)return null;
   return {x:(l.x+.5)*T,y:(l.y+.5)*T,lab:l.to==='final'?'📡 송신소':l.to==='subway'?'▼ 지하 입구':l.to==='nonhyeon'?'논현 쪽':l.to==='sinsa'?'신사 쪽':l.to==='bridge'?'한남대교 쪽':l.to==='namsan'?'남산 쪽':'목표'};
 }
