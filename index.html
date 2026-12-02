@@ -361,6 +361,15 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 #screen .prolog p{font-size:15px;line-height:1.75;color:#ddd5c2;margin:0}
 #screen .prolog .pbtn{display:flex;gap:8px;margin-top:14px}
 #screen .prolog .pbtn .btn{flex:1;margin:0}
+/* 정보 패널의 크기와 터치 영역은 그대로 두고 화면과의 대비를 높인다. */
+#bars,#info,#goal,body.touch #goal{
+  background:linear-gradient(155deg,#182235ef,#101523e8);
+  border-color:#abb9d53d;
+  box-shadow:0 5px 18px #06091060,inset 0 1px #e9d9bd0d;
+}
+.bar{background:#0d1422;box-shadow:inset 0 0 0 1px #bdc7e529}
+.bar i{box-shadow:inset 0 1px #fff4da40}
+#viewseg button.on{background:linear-gradient(#f3d597,#d9ad60);color:#211a19}
 </style>
 </head>
 <body>
@@ -5455,6 +5464,11 @@ function init3D(){
   V3.fire=new T3.PointLight(0xff8a3a,0,9,1.4);sc.add(V3.fire);
   V3.pol=new T3.PointLight(0xff2a2a,0,11,1.3);sc.add(V3.pol);V3.burn=new T3.PointLight(0xff7a2a,0,14,1.3);sc.add(V3.burn);
   moodInit();
+  V3.citySky=makeCitySky(T3);
+  V3.skyColors=Object.fromEntries(Object.entries({
+    day:0x527da9,dusk:0x58517f,night:0x151e43,rain:0x485571,
+    cloud:0xe3dddf,rose:0xe4a3aa,nightCloud:0x655776
+  }).map(([id,hex])=>[id,new T3.Color(hex)]));
   // 바닥: 주인공 둘레 N칸을 2D로 그려 텍스처로
   V3.N=44;V3.S=18;V3.gf=0;V3.gcv=document.createElement('canvas');V3.gcv.width=V3.gcv.height=V3.N*V3.S;V3.gctx=V3.gcv.getContext('2d');
   V3.gtex=new T3.CanvasTexture(V3.gcv);
@@ -5481,6 +5495,67 @@ const MOOD_KEYS=[ // p(해 위상 0 해뜸~1 해짐), 하늘(안개)색, 위·�
   [.5,0x9fb2cc,'150,190,235','255,230,190',0xfff4e4],
   [.78,0xd2a283,'255,180,100','200,100,140',0xffc27e],
   [1,0xdd8a62,'255,130,60','140,60,130',0xff7a3c]];
+function makeCitySky(T3){
+  // 한 번 만든 구름 무늬를 모든 카메라에서 공유한다.
+  const w=256,h=128,bytes=new Uint8Array(w*h*4);
+  const noise=(x,y,period)=>{
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    const sx=u*u*(3-2*u),sy=v*v*(3-2*v);
+    const a=hashF(i%period,j),b=hashF((i+1)%period,j);
+    const c=hashF(i%period,j+1),d=hashF((i+1)%period,j+1);
+    return (a+(b-a)*sx)*(1-sy)+(c+(d-c)*sx)*sy;
+  };
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const low=noise(x/w*8,y/h*9,8),mid=noise(x/w*16,y/h*23,16),high=noise(x/w*32,y/h*45,32);
+    const i=(y*w+x)*4,value=Math.round(clamp((low*.62+mid*.27+high*.11-.37)*2.45,0,1)*255);
+    bytes[i]=bytes[i+1]=bytes[i+2]=value;bytes[i+3]=255;
+  }
+  const texture=new T3.DataTexture(bytes,w,h);
+  texture.wrapS=T3.RepeatWrapping;texture.magFilter=T3.NearestFilter;texture.minFilter=T3.LinearFilter;texture.needsUpdate=true;
+  const uniforms={clouds:{value:texture},horizon:{value:new T3.Color()},zenith:{value:new T3.Color()},
+    cloudTint:{value:new T3.Color()},wind:{value:0},wet:{value:0},night:{value:0}};
+  const material=new T3.ShaderMaterial({uniforms,side:T3.BackSide,depthWrite:false,toneMapped:false,
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+      }`,
+    fragmentShader:`
+      varying vec3 ray;
+      uniform sampler2D clouds;
+      uniform vec3 horizon,zenith,cloudTint;
+      uniform float wind,wet,night;
+      void main(){
+        vec3 dir=normalize(ray);
+        float y=clamp(dir.y,0.0,1.0);
+        float u=atan(dir.z,dir.x)*0.15915494+0.5+wind;
+        float v=clamp(y*1.28+0.08,0.0,1.0);
+        float cloud=texture2D(clouds,vec2(u,v)).r;
+        vec3 sky=mix(horizon,zenith,smoothstep(0.0,0.82,y));
+        float layer=smoothstep(0.22-wet*0.16,0.76-wet*0.22,cloud)*smoothstep(0.015,0.24,y);
+        vec3 shade=mix(cloudTint,sky*0.56,clamp(cloud+night*0.18,0.0,1.0));
+        gl_FragColor=vec4(mix(sky,shade,layer*(0.64+wet*0.22)),1.0);
+        #include <colorspace_fragment>
+      }`});
+  const mesh=new T3.Mesh(new T3.SphereGeometry(140,24,12),material);
+  mesh.renderOrder=-100;mesh.frustumCulled=false;
+  V3.scene.add(mesh);
+  return {mesh,uniforms};
+}
+function updateCitySky(night,wet,inside,sunPhase){
+  const {mesh,uniforms:u}=V3.citySky;
+  mesh.visible=!inside;
+  if(inside)return;
+  mesh.position.copy(V3.cam.position);
+  const colors=V3.skyColors;
+  const dusk=clamp((sunPhase-.68)/.32,0,1);
+  u.horizon.value.copy(V3.scene.fog.color);
+  u.zenith.value.copy(colors.day).lerp(colors.dusk,dusk).lerp(colors.night,night).lerp(colors.rain,wet?.56:0);
+  u.cloudTint.value.copy(colors.cloud).lerp(colors.rose,dusk).lerp(colors.nightCloud,night).lerp(colors.rain,wet?.62:0);
+  u.wind.value=ANIM_ON?performance.now()/(wet?150000:350000):0;
+  u.night.value=night;u.wet.value=wet?1:0;
+}
 function moodInit(){
   const d=document.createElement('div');d.id='v3mood';d.innerHTML='<div id="v3grade"></div><div id="v3vig"></div><div id="v3grain"></div><div id="v3flash"></div>';
   $('#cv').before(d);V3.moodEl=d;
@@ -6697,6 +6772,7 @@ function render3D(){
   {const tn=performance.now();const cdt=Math.min(.1,(tn-(V3.cT||tn))/1000);V3.cT=tn;V3.cEnts=ents;v3characters(P.fadeA!=null&&P.fadeA<.2?ents.filter(e=>e[1]!==P):ents,cdt,nk)}
   moodProps(tx,tz,nk,inDark);
   drawStreetMotion3D(nk,wet);
+  updateCitySky(nk,wet,inDark,V3.mood.p);
   V3.r.render(V3.scene,V3.cam);
   // 위에 얹는 2D: 글자·불꽃·피·진행 막대·화살표
   ctx=mctx;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
@@ -7184,6 +7260,12 @@ function drawBuilding(b){
   if(b.home||hv0<.27){ctx.fillStyle='rgba(231,169,111,.36)';ctx.fillRect(x+9,y+h-gf+17,w*.21,14);
     ctx.fillStyle='rgba(250,211,166,.7)';ctx.fillRect(x+11,y+h-gf+18,w*.15,2);ctx.fillRect(x+11+w*.08,y+h-gf+20,1,11)}
   else{ctx.fillStyle='rgba(151,152,172,.16)';for(let d=0;d<15;d+=3)ctx.fillRect(x+6,y+h-gf+17+d,w*.44,1)}
+  if(w>70&&(b.kind==='alley'||b.kind==='shop')&&hv0<.48){
+    const aw=Math.floor(w*.39),ax=x+w-aw-5,ay=y+h-gf+10;
+    ctx.fillStyle='#222332';ctx.fillRect(ax-1,ay+4,aw+2,5);
+    ctx.fillStyle=hv0<.2?'#9c685e':'#658384';ctx.fillRect(ax,ay,aw,7);
+    ctx.fillStyle='#c2ad91';for(let i=2;i<aw-2;i+=9)ctx.fillRect(ax+i,ay,2,6);
+  }
   const label=b.home?'청운 오피스텔':b.sub?b.sub:b.name;
   if(b.kind!=='tower'||b.sub){const sz=fitText(label,w-10,11);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(label,x+w/2,y+h-gf+7+sz*.38)}
   if(b.kind==='alley'&&(b.loot==='bar'||b.loot==='meat')){ctx.fillStyle=b.col;ctx.fillRect(x+w-14,fy+12,10,Math.min(60,Hh-gf-20));ctx.fillStyle='rgba(255,240,200,.85)';ctx.font='bold 9px sans-serif';ctx.textAlign='center';for(let k=0;k<Math.min(3,b.name.length);k++)ctx.fillText(b.name[k],x+w-9,fy+24+k*12)}
@@ -7192,9 +7274,24 @@ function drawBuilding(b){
   if(b.home){ctx.fillStyle='rgba(255,200,110,.5)';ctx.fillRect(dx-8,y+h-18,16,4)}
   // 지붕
   ctx.fillStyle=b.kind==='tower'?'#4a545c':['#6b6962','#5f5d57','#726e66'][hv0*3|0];ctx.fillRect(x,ry,w,rh);
+  if(rh>9){
+    ctx.fillStyle='rgba(15,23,39,.18)';
+    for(let i=0;i<7;i++){
+      const u=hashF(b.x+i*3,b.y),v=hashF(b.y+i*3,b.x+7);
+      ctx.fillRect(Math.floor(x+4+u*(w-20)),Math.floor(ry+3+v*(rh-8)),5+(u*10|0),1+(v*2|0));
+    }
+    ctx.fillStyle=b.kind==='tower'?'#92a1a4':'#9e9684';
+    ctx.fillRect(x+2,ry+2,w-4,2);ctx.fillRect(x+2,ry+4,1,rh-7);
+  }
   ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=3;ctx.strokeRect(x+1.5,ry+1.5,w-3,rh-3);
   ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x,ry+rh-6,w,6);
-  if(w>=96&&rh>=40){ctx.fillStyle='#57554f';ctx.fillRect(x+w-40,ry+8,26,18)}
+  if(w>=96&&rh>=40){
+    const ax=x+w-40,ay=ry+8;
+    ctx.fillStyle='#353b47';ctx.fillRect(ax+2,ay+3,26,18);
+    ctx.fillStyle='#777d80';ctx.fillRect(ax,ay,26,16);
+    ctx.fillStyle='#9aa0a0';ctx.fillRect(ax+1,ay+1,24,1);
+    ctx.fillStyle='#505b63';for(let i=0;i<4;i++)ctx.fillRect(ax+4,ay+4+i*2,17,1);
+  }
   if(w>=64&&rh>=24){ctx.fillStyle='#8a8f94';ctx.fillRect(x+10,ry+8,12,10);ctx.fillRect(x+26,ry+8,12,10)}
   if(b.home){
     const rw=w-12;
@@ -7312,12 +7409,31 @@ function drawCar(c){
   if(c.alarm&&!c.fired&&Math.sin(performance.now()/180+c.x)>.6){ctx.fillStyle='#ff3b30';ctx.beginPath();ctx.arc(x+w/2,y+h/2-2,2.2,0,7);ctx.fill()}
   const tc=conts.find(k=>k.car===c);if(tc&&!tc.empty){ctx.fillStyle='rgba(230,185,76,.6)';ctx.fillRect(c.horiz?x+w-5:x+w/2-4,c.horiz?y+h/2-6:y+h-5,c.horiz?3:8,c.horiz?8:3)}
 }
+const STREET_CROWNS=new Map();
+function streetCrown(gold,variant){
+  const key=gold*4+variant;
+  if(STREET_CROWNS.has(key))return STREET_CROWNS.get(key);
+  const c=document.createElement('canvas');c.width=44;c.height=41;
+  const g=c.getContext('2d'),colors=gold
+    ?['#403639','#786047','#ad8853','#d7ae66']
+    :['#222b31','#344943','#50674f','#788163'];
+  for(let y=1;y<39;y+=2)for(let x=1;x<43;x+=2){
+    const nx=(x-21)/20,ny=(y-20)/19;
+    const edge=nx*nx+ny*ny,grain=hashF(x+variant*13,y);
+    if(edge>.88+grain*.25)continue;
+    const light=hashF(Math.floor(x/5)+variant*7,Math.floor(y/5));
+    const shade=Math.min(3,Math.max(0,Math.floor(1.25-nx*.5-ny*.9+light*1.55+grain*.32-(edge>.85?.8:0))));
+    g.fillStyle=colors[shade];g.fillRect(x,y,2,2);
+  }
+  STREET_CROWNS.set(key,c);return c;
+}
 function drawTree(t){
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(t.x+4,t.y+8,16*t.s,7,0,0,7);ctx.fill();
-  ctx.fillStyle='#4b3a2a';ctx.fillRect(t.x-3,t.y-14,6,20);
+  ctx.fillStyle='#4b3a36';ctx.fillRect(t.x-3,t.y-17,6,23);
+  ctx.fillStyle='#82624e';ctx.fillRect(t.x-2,t.y-12,1,17);
   ctx.globalAlpha=P.y<t.y&&P.y>t.y-60&&Math.abs(P.x-t.x)<26?.45:1;
-  ctx.fillStyle='#2c3a27';ctx.beginPath();ctx.arc(t.x,t.y-28*t.s,19*t.s,0,7);ctx.fill();
-  ctx.fillStyle='#364832';ctx.beginPath();ctx.arc(t.x-5,t.y-32*t.s,12*t.s,0,7);ctx.fill();
+  const crown=streetCrown(t.gk?1:0,Math.floor(hashF(t.x,t.y)*4));
+  ctx.drawImage(crown,Math.round(t.x-22*t.s),Math.round(t.y-48*t.s),Math.round(44*t.s),Math.round(41*t.s));
   ctx.globalAlpha=1;
 }
 function drawCont(c){
