@@ -328,6 +328,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .tclean .tmenu small{display:block;margin:2px 0 0;font-size:11px}
 .tclean .best{margin:8px 0 0;font-size:11px;color:#d9d0c0;text-shadow:0 1px 2px #000}
 @media (max-width:600px){#compass{width:36px;height:36px}#compass b{font-size:11px;top:2px}#compass i{top:14px;height:17px}#info .ib{flex-wrap:nowrap;gap:3px}#info .ib button{min-inline-size:32px;padding-inline:4px}}
+.credit{margin:10px 0 0;font-size:11px;letter-spacing:.06em;color:#cfc6b6;opacity:.8;text-align:center;text-shadow:0 1px 2px #000}
 </style>
 </head>
 <body>
@@ -4231,7 +4232,7 @@ function settingsScreen(back){
   ${volume('music','배경음악')}
   ${volume('effects','효과음')}
   ${row('확대',ZL+'배','ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem(\'seoul-survivor-zoom\',ZL)}catch(e){}resize();zoomLabel()')}
-  <button class="btn pri" onclick="${back==='pause'?'pause()':back==='game'?'resume()':'titleScreen()'}">${back==='game'?'게임으로 돌아가기':'돌아가기'}</button></div>`);
+  <button class="btn pri" onclick="${back==='pause'?'pause()':back==='game'?'resume()':'titleScreen()'}">${back==='game'?'게임으로 돌아가기':'돌아가기'}</button><p class="credit">서울, 잔류자 · 제작 브릿지제이</p></div>`);
 }
 function resume(){G.state='field';closeScreen();last=performance.now()}
 function openBase(){
@@ -4742,7 +4743,7 @@ function titleScreen(){
   <div class="tmenu"><button class="btn${sv?' pri':''}" ${sv?'':'disabled'} onclick="loadGame()">▶ 이어하기${sv?` <small>${sv.G.day}일차 ${svTime(sv)}</small>`:' <small>저장 없음</small>'}</button>
   <button class="btn${sv?'':' pri'}" onclick="${sv?"if(confirm('저장된 기록이 지워집니다. 새로 시작할까요?')){clearSave();diffPick()}":'diffPick()'}">✚ 새로 시작</button>
   <button class="btn" onclick="settingsScreen('title')">⚙ 설정</button>
-  <button class="btn" onclick="openHelp(true)">? 게임 방법</button></div>${bestLine()}</div>`);
+  <button class="btn" onclick="openHelp(true)">? 게임 방법</button></div>${bestLine()}<p class="credit">제작 · 브릿지제이</p></div>`);
 }
 /* 게임 방법: 처음 시작할 때 한 번, 처음 화면·일시정지에서 다시 */
 const HELP=[
