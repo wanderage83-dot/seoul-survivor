@@ -29,7 +29,7 @@ async function checkDialogues(page, viewport) {
     const firstLine=await modal.locator('.dialogue-text').textContent();
     await next.click();
     assert.notEqual(await modal.locator('.dialogue-text').textContent(),firstLine);
-    await next.click();
+    while(await next.isVisible())await next.click();
     if(id==='yuna')await modal.getByRole('button',{name:'데려가기',exact:true}).click();
     else{
       assert(await modal.getByRole('button',{name:/주고 데려가기/}).isDisabled());
@@ -55,7 +55,7 @@ async function checkDialogues(page, viewport) {
   await page.evaluate(()=>haneulTalk(()=>{window.__haneulFollow=true}));
   assert.match(await portrait.getAttribute('src'),/portrait_haneul/);
   if(process.argv[3])await page.screenshot({path:path.join(process.argv[3],`dialogue-${viewport.width}.png`)});
-  for(let i=0;i<3;i++)await next.click();
+  while(await next.isVisible())await next.click();
   await modal.getByRole('button',{name:'송신기를 본다',exact:true}).click();
   assert(await page.evaluate(()=>window.__haneulFollow&&G.state==='field'));
   await page.evaluate(()=>{

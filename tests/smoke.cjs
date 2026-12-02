@@ -16,7 +16,10 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(await p.evaluate(()=>{const t=$('#screen').textContent;const r=$('#screen .win').getBoundingClientRect();return t.includes('남산 송신소')&&t.includes('게임 방법')&&r.bottom<=innerHeight+1}),`${vp.w}: 처음 화면에 목표·하루 흐름·게임 방법`);
     await p.click('#screen .btn.pri');await p.waitForTimeout(200);
     ok(await p.evaluate(()=>$('#screen').textContent.includes('난이도')&&$('#screen').textContent.includes('어려움')&&$('#screen .win').getBoundingClientRect().bottom<=innerHeight+1),`${vp.w}: 난이도 고르기`);
-    await p.click('#screen .btn.pri');await p.waitForTimeout(400);
+    await p.click('#screen .btn.pri');await p.waitForTimeout(200);
+    // 새 게임 첫머리 배경 설명 세 장(화면 안) → 다음·시작하기
+    const pro=await p.evaluate(()=>{const o={open:!!$('#screen .prolog')&&$('#screen').classList.contains('pro'),fit:true,pages:0};for(let i=0;i<5&&$('#screen.on .prolog');i++){const r=$('#screen .prolog').getBoundingClientRect();if(r.top<-1||r.bottom>innerHeight+1)o.fit=false;o.pages++;$('#screen .prolog .pri').click()}o.pages=o.pages===3;o.started=!!G&&!$('#screen').classList.contains('pro');return o});
+    ok(Object.values(pro).every(Boolean),`${vp.w}: 시작 배경 설명 ${JSON.stringify(pro)}`);await p.waitForTimeout(300);
     // 처음 시작이면 튜토리얼을 볼지 묻는다(세 단추·화면 안) → 「게임 방법 전체 읽기」 → 끝까지 넘기기(각 쪽이 화면 안)
     const ask=await p.evaluate(()=>{const w=$('#screen .tutask'),r=w&&w.getBoundingClientRect();return {open:!!w&&G.state==='pause',btns:w&&w.querySelectorAll('.btn').length===3,fit:!!r&&r.top>=-1&&r.bottom<=innerHeight+1}});
     ok(Object.values(ask).every(Boolean),`${vp.w}: 첫 시작 튜토리얼 묻기 ${JSON.stringify(ask)}`);
@@ -349,8 +352,8 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       while(G.area.f<sv.f){let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;Z=[];interact()}
       r.npc=NPCS.length===1&&NPCS[0].id==='gangseok';
       const D=bfs((G.area?P.x:0),P.y);r.npcReach=D[(NPCS[0].y/T|0)*MW+(NPCS[0].x/T|0)]>=0;
-      P.bag={};P.x=NPCS[0].x+30;P.y=NPCS[0].y;interact();while(DIALOGUE.page<2)$('#modal .pri').click();r.talk=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
-      P.bag={can:1};interact();while(DIALOGUE.page<2)$('#modal .pri').click();$('#modal .pri').click();r.recruit=G.surv.gangseok.st==='base'&&!P.bag.can&&NPCS.length===0;
+      P.bag={};P.x=NPCS[0].x+30;P.y=NPCS[0].y;interact();while(DIALOGUE.page<DIALOGUE.lines.length-1)$('#modal .pri').click();r.talk=G.state==='talk'&&$('#modal .pri').disabled;talkEnd();
+      P.bag={can:1};interact();while(DIALOGUE.page<DIALOGUE.lines.length-1)$('#modal .pri').click();$('#modal .pri').click();r.recruit=G.surv.gangseok.st==='base'&&!P.bag.can&&NPCS.length===0;
       exitToStreet();P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;Z=[];enterNow();openBase();
       G.tab='ally';renderBase();r.tab=$('#modal').textContent.includes('최강석');
       G.follow='gangseok';leaveBase();homeOut();r.follow=!!ALLY&&ALLY.id==='gangseok';

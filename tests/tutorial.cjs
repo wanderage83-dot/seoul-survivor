@@ -6,7 +6,7 @@ for(const vp of [{w:390,h:844},{w:844,h:390},{w:1280,h:720}]){
   const errs=[];const p=await b.newPage({viewport:{width:vp.w,height:vp.h}});p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
   await p.addInitScript(()=>{window.__noAnim=1;window.__tips=1;window.__until=(f,ms=8000)=>new Promise(r=>{const t0=performance.now();const k=()=>{let v=false;try{v=f()}catch(e){}if(v)return r(true);if(performance.now()-t0>ms)return r(false);setTimeout(k,30)};k()})});
   await p.goto(URL+'/?view=2d');await p.waitForFunction(()=>typeof newGame==='function');
-  await p.click('#screen .btn.pri');await p.waitForTimeout(150);await p.click('#screen .btn.pri');await p.waitForTimeout(300);
+  await p.click('#screen .btn.pri');await p.waitForTimeout(150);await p.click('#screen .btn.pri');await p.waitForTimeout(150);await p.evaluate(()=>prologue.skip());await p.waitForTimeout(300);
   const ask=await p.evaluate(()=>{const w=$('#screen .tutask');return {open:!!w&&G.state==='pause',fit:!!w&&w.getBoundingClientRect().bottom<=innerHeight+1}});
   ok(ask.open&&ask.fit,`${vp.w}: 첫 새 게임에 튜토리얼 묻기 ${JSON.stringify(ask)}`);
   await p.evaluate(()=>$('#screen .tutask .btn.pri').click());
