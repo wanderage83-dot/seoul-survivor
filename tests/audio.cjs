@@ -76,13 +76,39 @@ async function checkAudio(browser, touch) {
     });
     await page.waitForFunction(() => SND.ac.state === 'running');
 
+    await page.evaluate(() => {
+      homeOut(true); G.day=3; G.t=100; G.state='field'; Z=[];
+    });
+    await waitForTrack(page, 'wet-sidewalk');
+    await page.evaluate(() => { G.t=NIGHT+1; });
+    await waitForTrack(page, 'river-after-dark');
+    await page.evaluate(() => { enterFloor(buildings.find(b=>!b.home&&b.floors>1),1,false); Z=[]; });
+    await waitForTrack(page, 'closed-platform');
+    await page.evaluate(() => {
+      for(let i=1;i<=5;i++)loadAudioBuffer('groan-'+i,SND.ac);
+    });
+    await page.waitForFunction(()=>[1,2,3,4,5].every(i=>SCORE.tracks.get('groan-'+i)?.buffer));
+    assert.deepEqual(await page.evaluate(()=>{
+      SND.groanIndex=0;
+      return Array.from({length:6},()=>{sfx('groan',{vol:.35});return SND.groanIndex});
+    }),[1,2,3,4,0,1]);
+    assert.equal(await page.evaluate(()=>{
+      const old=sfx, events=[];
+      try{
+        sfx=(name)=>events.push(name);Z=[{x:P.x,y:P.y,type:'walker',hp:12,moving:true,stepDistance:35}];
+        SND.amb=10;SND.footTimer=0;
+        sndTick(.1);sndTick(.1);
+        return events.join(',');
+      }finally{sfx=old;Z=[]}
+    }),'zombieStep');
+
     await page.evaluate(() => { setVolume('music',0); setSound(false); titleScreen(); });
     await page.waitForFunction(() => SCORE.current === null && SND.mg.gain.value < .01);
     await page.reload();
     await page.getByRole('button', {name:'⚙ 설정'}).click();
     assert.deepEqual(await page.evaluate(() => [SND.on,SND.ac,SND.levels.music,SND.levels.effects]), [false,null,0,.25]);
-    assert.equal(new Set(requests).size,5);
-    assert.equal(requests.length,5,'loads and decodes each cue once');
+    assert.equal(new Set(requests).size,13);
+    assert.equal(requests.length,13,'loads each cue and groan once');
     assert.deepEqual(errors,[]);
     console.log(`${touch?'Mobile touch':'Desktop'}: scene cues, crossfade, alert volume, settings and visibility passed`);
   } finally {

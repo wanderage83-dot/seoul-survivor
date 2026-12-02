@@ -3103,7 +3103,7 @@ function readVolume(channel,fallback){
 }
 const SND={on:(()=>{try{return localStorage.getItem('seoul-survivor-sound')!=='0'}catch(e){return true}})(),
   ac:null,mg:null,effects:null,music:null,levels:{effects:readVolume('effects',1),music:readVolume('music',.60)},
-  nb:null,rain:null,hb:0,amb:0};
+  nb:null,rain:null,hb:0,amb:0,footTimer:0,groanIndex:0};
 const SCORE={tracks:new Map(),voices:new Map(),current:null,checkAt:0};
 function sndInit(){
   if(SND.ac||!SND.on)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ac=new A();}catch(e){return}
@@ -3147,14 +3147,17 @@ function scoreCue(){
   if(!G)return {id:'radio-humming',level:.73};
   const roof=inHome(),inside=!!G.area||!!ZONES[G.zone]?.dark;
   const night=G.t>=NIGHT;
-  const id=roof?(night?'radio-humming':'rooftop-dawn'):inside?'empty-hall':night?'last-train':'gangnam-dusk';
+  const variant=G.day%2===1;
+  const id=roof?(night?'radio-humming':'rooftop-dawn'):
+    inside?(variant?'closed-platform':'empty-hall'):
+    night?(variant?'river-after-dark':'last-train'):(variant?'wet-sidewalk':'gangnam-dusk');
   const danger=RAID||ORAID||G.final||alarms.length||Z.some(z=>z.state==='chase'&&hyp(z.x-P.x,z.y-P.y)<155);
   let level=roof?.92:inside?.57:.86;
   if(danger)level*=.25;
   if(G.state==='talk'||G.state==='pause')level*=.55;
   return {id,level};
 }
-function loadScore(id,ac){
+function loadAudioBuffer(id,ac){
   if(!SCORE.tracks.has(id))SCORE.tracks.set(id,{buffer:null,pending:false,retryAt:0});
   const track=SCORE.tracks.get(id);
   if(track.buffer||track.pending||Date.now()<track.retryAt)return track.buffer;
@@ -3170,7 +3173,7 @@ function scoreTick(ac){
   const t=ac.currentTime;
   if(t<SCORE.checkAt)return;
   SCORE.checkAt=t+.2;
-  const cue=scoreCue(),buffer=cue?loadScore(cue.id,ac):null;
+  const cue=scoreCue(),buffer=cue?loadAudioBuffer(cue.id,ac):null;
   if(!cue||buffer)SCORE.current=cue?.id||null;
   if(buffer&&!SCORE.voices.has(cue.id)){
     const source=ac.createBufferSource(),gain=ac.createGain();
@@ -3206,11 +3209,19 @@ function sfx(name,o){
     case 'shotgunShot':nz(out,t,.29,1100,.65,.85);osc(out,t,'sine',115,42,.24,.78);break;
     case 'hit':osc(out,t,'sine',140,45,.18,.9);nz(out,t,.06,2500,1,.5);break;
     case 'kill':osc(out,t,'sine',110,35,.3,.9);nz(out,t,.2,700,1,.5);break;
-    case 'groan':{// 기계음: 끊기는 톱니 클릭 + 계단식으로 떨어지는 낮은 버즈(소 울음 같은 미끄러짐 없음)
-      const n=5+(Math.random()*5|0),gap=.045+Math.random()*.035,f0=1400+Math.random()*1600;
-      for(let i=0;i<n;i++)nz(out,t+i*gap,.018,f0*(1-i*.04),9,.34,'bandpass');
-      const o=ac.createOscillator();o.type='square';const b=48+Math.random()*30;for(let k=0;k<6;k++)o.frequency.setValueAtTime(b*(1-k*.06)*(k%2?1.5:1),t+k*.09);
-      const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=380;bp.Q.value=3;const g2=ac.createGain();env(g2,t,.01,.1,.55);o.connect(bp);bp.connect(g2);g2.connect(out);o.start(t);o.stop(t+.6);break}
+    case 'groan':{
+      const index=SND.groanIndex%5;
+      const buffer=loadAudioBuffer('groan-'+(index+1),ac);
+      if(buffer){
+        SND.groanIndex=(index+1)%5;
+        const source=ac.createBufferSource();source.buffer=buffer;source.connect(out);source.start(t);
+      }else osc(out,t,'triangle',86,68,.85,.15,.21);
+      break;
+    }
+    case 'zombieStep':
+      nz(out,t,.1,255,1,.27);
+      nz(out,t+.045,.18,650,.8,.13,'bandpass');
+      break;
     case 'zhurt':osc(out,t,'sawtooth',220,90,.25,.3);break;
     case 'scream':{const os=osc(out,t,'sawtooth',700,1500,.9,.35,.05);osc(out,t,'square',710,1400,.9,.12,.05);nz(out,t,.9,3000,.7,.15,'highpass');break}
     case 'bark':osc(out,t,'sawtooth',390,135,.12,.28);nz(out,t,.12,820,1.2,.20);break;
@@ -3243,7 +3254,31 @@ function sndTick(dt){
   if(SND.rain){SND.rain.g.gain.value+=(want-SND.rain.g.gain.value)*Math.min(1,dt*2);if(!want&&SND.rain.g.gain.value<.005){SND.rain.s.stop();SND.rain=null}}
   if(!SND.on||!SND.levels.effects||!G||G.state!=='field')return;
   if(P.hp<30&&G.state==='field'){SND.hb-=dt;if(SND.hb<=0){SND.hb=P.hp<15?.7:1;sfx('heart',{vol:.8})}}
-  SND.amb-=dt;if(SND.amb<=0){SND.amb=.6+Math.random()*1.2;let best=null,bd=1e9;for(const z of Z){if(z.type==='dog')continue;const d=hyp(z.x-P.x,z.y-P.y);if(d<bd&&d<480&&Math.random()<(z.state==='chase'?.8:.35)){bd=d;best=z}}if(best)sfx('groan',{x:best.x,y:best.y,vol:best.state==='chase'?1:.6})}
+  SND.amb-=dt;
+  SND.footTimer-=dt;
+  if(SND.amb>0&&SND.footTimer>0)return;
+  let nearest=null,foot=null,voiceDistance=290,footDistance=155;
+  for(const z of Z){
+    if(z.type==='dog'||z.hp<=0)continue;
+    const d=hyp(z.x-P.x,z.y-P.y);
+    if(d<voiceDistance){nearest=z;voiceDistance=d}
+    if(d<footDistance&&z.moving&&z.stepDistance>=(z.type==='runner'?24:30)){foot=z;footDistance=d}
+  }
+  if(SND.amb<=0){
+    SND.amb=nearest?3.2+Math.random()*2.8:.35;
+    if(nearest){
+      const clear=los(P.x,P.y,nearest.x,nearest.y);
+      sfx('groan',{x:nearest.x,y:nearest.y,r:320,vol:(nearest.state==='chase'?.52:.38)*(clear?1:.28)});
+      loadAudioBuffer('groan-'+(SND.groanIndex%5+1),ac);
+    }
+  }
+  if(SND.footTimer<=0){
+    SND.footTimer=foot?.28+Math.random()*.18:.14;
+    if(foot){
+      foot.stepDistance=0;
+      sfx('zombieStep',{x:foot.x,y:foot.y,r:175,vol:los(P.x,P.y,foot.x,foot.y)?.65:.19});
+    }
+  }
 }
 
 /* ───────── 가구·소품 도트 그림(코드로 그림) ─────────
@@ -4150,7 +4185,7 @@ function updateZ(z,dt,night){
       if(z.state==='idle'&&z.x===ox&&z.y===oy)z.wt=0;
     }
     const moved=hyp(z.x-ox,z.y-oy);z.moving=moved>0;
-    if(z.moving){z.ph+=moved*.12;facingX=(z.x-ox)/moved;facingY=(z.y-oy)/moved}
+    if(z.moving){z.stepDistance=Math.min(42,(z.stepDistance||0)+moved);z.ph+=moved*.12;facingX=(z.x-ox)/moved;facingY=(z.y-oy)/moved}
   }else z.moving=false;
   if(z.state==='chase'&&z.sees&&d>0){facingX=dx/d;facingY=dy/d}
   if(facingX||facingY){
