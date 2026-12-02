@@ -61,4 +61,19 @@ if f:
     for i,name in enumerate(TILES):
         x0,y0=(i%4)*cw,(i//4)*ch;cell=im.crop((x0+8,y0+8,x0+cw-8,y0+ch-8));tmp=f'/tmp/_tile_{name}.png';cell.save(tmp)
         tile(tmp,32).save(f'{OUT}/{name}.png');done.append(name)
+# 스토리 원본 시트는 이미 같은 발 기준선으로 정렬돼 있다.
+for prefix in ('sq', 'fs'):
+    for source in sorted(glob.glob(f'{RAW}/{prefix}_*_sheet.png')):
+        npc = os.path.basename(source)[len(prefix)+1:-len('_sheet.png')]
+        with Image.open(source) as image:
+            frames = unbg(image) if image.size == (99, 208) else sheet(source, 3, 4, 48, tight=True)
+        frames.quantize(colors=96, method=Image.Quantize.FASTOCTREE,
+                        dither=Image.Dither.NONE).save(f'{OUT}/npc_{npc}.png', optimize=True)
+        done.append('npc_'+npc)
+    for source in sorted(glob.glob(f'{RAW}/{prefix}_*_portrait.png')):
+        npc = os.path.basename(source)[len(prefix)+1:-len('_portrait.png')]
+        with Image.open(source) as image:
+            portrait = image.convert('RGB').resize((112, 112), Image.Resampling.NEAREST)
+        portrait.quantize(colors=96, dither=Image.Dither.NONE).save(f'{OUT}/portrait_npc_{npc}.png', optimize=True)
+        done.append('portrait_npc_'+npc)
 print('만든 것',len(done),':',' '.join(done))

@@ -1383,7 +1383,8 @@ function placeNpcs(L){
 function nearNpc(){return NPCS.find(n=>hyp(n.x-P.x,n.y-P.y)<46)}
 let DIALOGUE=null;
 // 초상 그림이 있는 사람만 그 그림, 없으면 떠돌이 초상(새 그림을 넣으면 여기에 이름을 더한다)
-const PORTRAIT_READY=new Set(['doyun','gangseok','haneul','jisu','malsun','pilot','wanderer','yuna']);
+const STORY_NPC_ART=['phone','cat','ring','insulin','letter','dog','song','bear','tags','scarf','tae','gang','misuk','minjae','eunbi','trader'].map(id=>'npc_'+id);
+const PORTRAIT_READY=new Set(['doyun','gangseok','haneul','jisu','malsun','pilot','wanderer','yuna',...STORY_NPC_ART]);
 function portraitFrame(id,name){
   return `<figure class="portrait-frame"><img src="art/portrait_${PORTRAIT_READY.has(id)?id:'wanderer'}.png" width="112" height="112" alt="${name?name+' 반신 초상':''}"></figure>`;
 }
@@ -1735,7 +1736,7 @@ function drawZLabels(){ctx.textAlign='center';for(const l of ZLABELS){ctx.font=`
    tools/build-art.py가 만든 도트 그림. ART_READY에 있는 것만 불러오고(없는 파일 요청 금지), 불러오기 전·없는 것은 코드 그림으로 그린다.
    그림을 새로 받으면 build-art.py를 돌린 뒤 여기 목록에 이름을 더한다. */
 const ROOM_ART=['bed','box','firepit','bed2','sofa','rug'];
-const CHARACTER_ART=['player','z_walker','z_runner','z_screamer','z_spitter','z_bomber','z_brute','ally_gangseok','ally_jisu','ally_doyun','ally_yuna','ally_malsun','z_dog','haneul','wanderer'];
+const CHARACTER_ART=['player','z_walker','z_runner','z_screamer','z_spitter','z_bomber','z_brute','ally_gangseok','ally_jisu','ally_doyun','ally_yuna','ally_malsun','z_dog','haneul','wanderer',...STORY_NPC_ART];
 const ART_READY=[...CHARACTER_ART,'car_sedan','car_taxi','bus_blue','car_police','truck_army','scooter','bags','bike','bin','t_asphalt','t_sidewalk','t_alley','t_grass','t_floor_wood','t_floor_tile','t_subway','t_water','mood_asphalt','mood_sidewalk','mood_grass','mood_alley',...ROOM_ART.map(id=>'room_'+id)];
 const ART={},PATS=new Map();
 for(const n of ART_READY){const im=new Image();im.onload=()=>{ART[n]=im};im.src='art/'+n+'.png'+(CHARACTER_ART.includes(n)?'?v=mood-characters':'')}
@@ -4019,7 +4020,7 @@ function baseCrewTalk(id){
    SQ[id]={t 제목, zone, day(나타나는 날), npc{n,role,col}, kind 'give'|'find'|'kill', need{아이템:개수}(give), item(find: 찾을 물건 이름), z{type,name}(kill),
            intro[] 처음 대화, wait 기다리는 말, done[] 끝낸 뒤 대화(슬픈 결말), r{아이템:개수} 보상(상급 장비는 여기서만), after 끝난 뒤 한마디}.
    상태 G.sq[id]={st:'open'|'got'|'done'}, 추적 G.trackSub(id)·G.trackMain(메인 단계 번호). 사람은 그 구역 거리에 서 있고(sqNpcs, 머리 위 !/…),
-   find는 그 구역에 「부탁받은 물건」 상자(type pev·c.sq), kill은 이름 붙은 감염자(z.sq)가 생긴다. 그림: art/npc_<id>.png·portrait_<id>.png(있으면). */
+   find는 그 구역에 「부탁받은 물건」 상자(type pev·c.sq), kill은 이름 붙은 감염자(z.sq)가 생긴다. 그림: art/npc_<id>.png·portrait_npc_<id>.png(있으면). */
 const SQ={
   phone:{t:'마지막 문자',zone:'gangnam',day:1,near:b=>b.loot==='mart',npc:{n:'정옥순 할머니',role:'손주를 기다리는 할머니',col:'#8a6a7a'},kind:'find',item:'손주의 휴대폰',
     intro:['"학생, 혹시 우리 민재 못 봤수? 키가 이만하고… 편의점에서 알바를 했어."','"그날 아침에 문자가 왔는데 내가 글씨를 못 읽어서… 휴대폰을 떨어뜨렸지 뭐야. 저 편의점 쪽에."','"그 휴대폰만 찾아 주면 돼. 민재가 뭐라고 했는지만 알면 돼."'],
