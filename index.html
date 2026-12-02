@@ -284,6 +284,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .tmenu{display:flex;flex-direction:column;gap:8px;width:100%}.tmenu .btn{width:100%;margin:0}.tmenu small{opacity:.75;font-size:12px;margin-left:6px}.tmenu .btn:disabled{opacity:.45;cursor:default}
 @media (max-height:500px){.tmenu{display:grid;grid-template-columns:1fr 1fr}}
 .settings .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.settings .setrow span{flex:none;width:6em;text-align:left}.settings .setrow .btn{margin:0;flex:1}
+.settings .setrow input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}.settings .setrow output{width:3.4em;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
 .street-title h1{color:#fae7cb;font-size:clamp(30px,7.5vw,46px);text-shadow:0 3px #443348}
 .street-title .sub{color:#b8b7c5}
 .street-title .goalbox{background:#ddb18415;border-color:#d2a97858;border-radius:3px}
@@ -3092,26 +3093,110 @@ function taskTick(){storyTick();mqTick();
   G.task++;toast(`✔ 할 일 완료 · 보상 ${got.join(', ')}${G.task>=TASKS.length?' — 이제 남산을 향해!':''}`,'gold','task');sfx('done');
 }
 
-/* ───────── 소리(코드로 합성, 파일 없음) ─────────
-   Web Audio. 첫 누르기·키 입력 때 켜진다(브라우저 규칙). sfx(이름,{x,y,vol})는 주인공과의 거리로 작아지고 좌우로 갈린다.
-   소리 끄기: 일시정지 「소리」(localStorage seoul-survivor-sound). 비·심장 박동·밤의 낮은 소리는 sndTick이 이어서 낸다. */
-const SND={on:(()=>{try{return localStorage.getItem('seoul-survivor-sound')!=='0'}catch(e){return true}})(),ac:null,mg:null,nb:null,rain:null,hb:0,amb:0};
+/* ───────── 음악·효과음 ───────── */
+function readVolume(channel,fallback){
+  try{
+    const value=localStorage.getItem('seoul-survivor-volume-'+channel);
+    if(value!==null&&Number.isFinite(Number(value)))return clamp(Number(value),0,1);
+  }catch(e){}
+  return fallback;
+}
+const SND={on:(()=>{try{return localStorage.getItem('seoul-survivor-sound')!=='0'}catch(e){return true}})(),
+  ac:null,mg:null,effects:null,music:null,levels:{effects:readVolume('effects',1),music:readVolume('music',.60)},
+  nb:null,rain:null,hb:0,amb:0};
+const SCORE={tracks:new Map(),voices:new Map(),current:null,checkAt:0};
 function sndInit(){
   if(SND.ac||!SND.on)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;SND.ac=new A();}catch(e){return}
   const ac=SND.ac;SND.mg=ac.createGain();SND.mg.gain.value=.55;SND.mg.connect(ac.destination);
+  for(const channel of ['effects','music']){
+    const bus=ac.createGain();bus.gain.value=SND.levels[channel];bus.connect(SND.mg);SND[channel]=bus;
+  }
   const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;SND.nb=nb;
 }
-addEventListener('pointerdown',()=>{sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume()},{passive:true});
-addEventListener('keydown',()=>{sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume()});
-function setSound(on){SND.on=on;try{localStorage.setItem('seoul-survivor-sound',on?'1':'0')}catch(e){}if(on)sndInit();if(SND.mg)SND.mg.gain.value=on?.55:0}
+function unlockSound(){
+  if(!SND.on||document.hidden)return;
+  sndInit();
+  const ac=SND.ac;
+  if(ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{});
+}
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')unlockSound()},{passive:true});
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')unlockSound()},{passive:true});
+addEventListener('keydown',unlockSound);
+addEventListener('click',unlockSound,{capture:true});
+document.addEventListener('visibilitychange',()=>{
+  if(!SND.ac)return;
+  SND.mg.gain.setTargetAtTime(!document.hidden&&SND.on?.55:0,SND.ac.currentTime,.035);
+  if(document.hidden){if(SND.ac.state==='running')SND.ac.suspend().catch(()=>{})}
+  else unlockSound();
+});
+function setSound(on){
+  SND.on=on;try{localStorage.setItem('seoul-survivor-sound',on?'1':'0')}catch(e){}
+  if(on)unlockSound();
+  if(SND.mg)SND.mg.gain.setTargetAtTime(on&&!document.hidden?.55:0,SND.ac.currentTime,.035);
+  SCORE.checkAt=0;
+}
+function setVolume(channel,value){
+  const volume=clamp(value/100,0,1);
+  SND.levels[channel]=volume;
+  try{localStorage.setItem('seoul-survivor-volume-'+channel,volume)}catch(e){}
+  if(SND[channel])SND[channel].gain.setTargetAtTime(volume,SND.ac.currentTime,.045);
+  if(channel==='music')SCORE.checkAt=0;
+}
+function scoreCue(){
+  if(!SND.on||!SND.levels.music||G?.state==='over')return null;
+  if(!G)return {id:'radio-humming',level:.73};
+  const roof=inHome(),inside=!!G.area||!!ZONES[G.zone]?.dark;
+  const night=G.t>=NIGHT;
+  const id=roof?(night?'radio-humming':'rooftop-dawn'):inside?'empty-hall':night?'last-train':'gangnam-dusk';
+  const danger=RAID||ORAID||G.final||alarms.length||Z.some(z=>z.state==='chase'&&hyp(z.x-P.x,z.y-P.y)<155);
+  let level=roof?.92:inside?.57:.86;
+  if(danger)level*=.25;
+  if(G.state==='talk'||G.state==='pause')level*=.55;
+  return {id,level};
+}
+function loadScore(id,ac){
+  if(!SCORE.tracks.has(id))SCORE.tracks.set(id,{buffer:null,pending:false,retryAt:0});
+  const track=SCORE.tracks.get(id);
+  if(track.buffer||track.pending||Date.now()<track.retryAt)return track.buffer;
+  track.pending=true;
+  fetch('audio/'+id+'.mp3').then(response=>{
+    if(!response.ok)throw new Error('Audio '+response.status);
+    return response.arrayBuffer();
+  }).then(data=>ac.decodeAudioData(data)).then(buffer=>{track.buffer=buffer})
+    .catch(()=>{track.retryAt=Date.now()+20000}).finally(()=>{track.pending=false});
+  return null;
+}
+function scoreTick(ac){
+  const t=ac.currentTime;
+  if(t<SCORE.checkAt)return;
+  SCORE.checkAt=t+.2;
+  const cue=scoreCue(),buffer=cue?loadScore(cue.id,ac):null;
+  if(!cue||buffer)SCORE.current=cue?.id||null;
+  if(buffer&&!SCORE.voices.has(cue.id)){
+    const source=ac.createBufferSource(),gain=ac.createGain();
+    source.buffer=buffer;source.loop=true;gain.gain.value=0;
+    source.connect(gain);gain.connect(SND.music);source.start();
+    SCORE.voices.set(cue.id,{source,gain,level:0,fadeUntil:0});
+  }
+  for(const [id,voice] of SCORE.voices){
+    const active=id===SCORE.current,level=active?cue.level:0;
+    if(voice.level!==level){
+      voice.level=level;voice.gain.gain.setTargetAtTime(level,t,.36);
+      voice.fadeUntil=active?0:t+2;
+    }
+    if(!active&&voice.fadeUntil&&t>=voice.fadeUntil){
+      voice.source.stop();voice.source.disconnect();voice.gain.disconnect();SCORE.voices.delete(id);
+    }
+  }
+}
 // 위치 → 크기·좌우
 function sndAt(o){if(!o||o.x==null||!P)return{g:1,p:0};const dx=o.x-P.x,dy=o.y-P.y,d=hyp(dx,dy),R=o.r||520;return{g:Math.max(0,1-d/R)**1.3,p:clamp(dx/300,-1,1)}}
-function sndOut(g,p){const ac=SND.ac,G2=ac.createGain();G2.gain.value=g;let n=G2;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=p;G2.connect(pn);pn.connect(SND.mg)}else G2.connect(SND.mg);return n}
+function sndOut(g,p){const ac=SND.ac,G2=ac.createGain();G2.gain.value=g;if(ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=p;G2.connect(pn);pn.connect(SND.effects)}else G2.connect(SND.effects);return G2}
 function env(gn,t,a,peak,dec){gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(peak,t+a);gn.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
 function nz(out,t,dur,f,q,peak,type){const ac=SND.ac,s=ac.createBufferSource();s.buffer=SND.nb;s.playbackRate.value=.7+Math.random()*.6;const fl=ac.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;fl.Q.value=q||1;const g=ac.createGain();env(g,t,.005,peak,dur);s.connect(fl);fl.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+dur+.05);return fl}
 function osc(out,t,type,f0,f1,dur,peak,a){const ac=SND.ac,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=ac.createGain();env(g,t,a||.01,peak,dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05);return o}
 function sfx(name,o){
-  if(!SND.on||!SND.ac||SND.ac.state!=='running')return;const {g,p}=sndAt(o);const vol=(o&&o.vol!=null?o.vol:1)*g;if(vol<.02)return;
+  if(!SND.on||!SND.levels.effects||!SND.ac||SND.ac.state!=='running')return;const {g,p}=sndAt(o);const vol=(o&&o.vol!=null?o.vol:1)*g;if(vol<.02)return;
   const ac=SND.ac,t=ac.currentTime,out=sndOut(vol,p);
   switch(name){
     case 'step':nz(out,t,.07,o&&o.run?900:600,1,o&&o.run?.35:.18);break;
@@ -3151,10 +3236,12 @@ function sfx(name,o){
 }
 // 이어지는 소리: 비, 체력 낮을 때 심장, 가까운 좀비 신음
 function sndTick(dt){
-  if(!SND.on||!SND.ac||SND.ac.state!=='running'||!G)return;const ac=SND.ac;
-  const want=G.state!=='over'&&raining()?.09:0;// 빗소리(2026-12-02 반으로)
-  if(want&&!SND.rain){const s=ac.createBufferSource();s.buffer=SND.nb;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.6;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(SND.mg);s.start();SND.rain={s,g}}
+  const ac=SND.ac;if(!ac||ac.state!=='running'||document.hidden)return;
+  scoreTick(ac);
+  const want=SND.on&&SND.levels.effects&&G&&G.state!=='over'&&raining()?.09:0;
+  if(want&&!SND.rain){const s=ac.createBufferSource();s.buffer=SND.nb;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.6;const g=ac.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(SND.effects);s.start();SND.rain={s,g}}
   if(SND.rain){SND.rain.g.gain.value+=(want-SND.rain.g.gain.value)*Math.min(1,dt*2);if(!want&&SND.rain.g.gain.value<.005){SND.rain.s.stop();SND.rain=null}}
+  if(!SND.on||!SND.levels.effects||!G||G.state!=='field')return;
   if(P.hp<30&&G.state==='field'){SND.hb-=dt;if(SND.hb<=0){SND.hb=P.hp<15?.7:1;sfx('heart',{vol:.8})}}
   SND.amb-=dt;if(SND.amb<=0){SND.amb=.6+Math.random()*1.2;let best=null,bd=1e9;for(const z of Z){if(z.type==='dog')continue;const d=hyp(z.x-P.x,z.y-P.y);if(d<bd&&d<480&&Math.random()<(z.state==='chase'?.8:.35)){bd=d;best=z}}if(best)sfx('groan',{x:best.x,y:best.y,vol:best.state==='chase'?1:.6})}
 }
@@ -4078,10 +4165,13 @@ function pause(){G.state='pause';showScreen(`<div class="win big"><h1>일시정�
 // 설정: 처음 화면과 일시정지에서 같은 창
 function settingsScreen(back){
   const row=(lab,val,fn)=>`<div class="setrow"><span>${lab}</span><button class="btn" onclick="${fn};settingsScreen('${back}')">${val}</button></div>`;
+  const volume=(channel,label)=>{const value=Math.round(SND.levels[channel]*100);return `<label class="setrow"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${value}" oninput="setVolume('${channel}',this.value);this.nextElementSibling.value=this.value+'%'" aria-label="${label} 볼륨"><output>${value}%</output></label>`};
   showScreen(`<div class="win big street-title settings"><h1>설정</h1>
   ${row('화면 보기',V3.want?'3D':'2D','set3D(!V3.want)')}
   ${row('화면 느낌',LOOK_NAME[VLOOK],"VLOOK=VLOOK==='pixel'?'noir':VLOOK==='noir'?'basic':'pixel';try{localStorage.setItem('seoul-survivor-look2',VLOOK)}catch(e){}")}
   ${row('소리',SND.on?'켜짐':'꺼짐','setSound(!SND.on)')}
+  ${volume('music','배경음악')}
+  ${volume('effects','효과음')}
   ${row('확대',ZL+'배','ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem(\'seoul-survivor-zoom\',ZL)}catch(e){}resize();zoomLabel()')}
   <button class="btn pri" onclick="${back==='pause'?'pause()':'titleScreen()'}">돌아가기</button></div>`);
 }
@@ -6873,7 +6963,7 @@ function loop(now){
   const dt=clamp((now-last)/1000,0,.05);last=Math.max(last,now);
   try{
     if(G&&G.state==='field')update(dt);else if(G&&G.state==='trans'&&TR)transTick(dt);
-    if(G)sndTick(dt);
+    sndTick(dt);
     if(G&&G.state==='field'){G._tk=(G._tk||0)-dt;if(G._tk<=0){G._tk=.4;taskTick()}}
     render();
     hudT-=dt;if(G&&hudT<=0){hudT=.1;hud()}
