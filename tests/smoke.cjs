@@ -273,7 +273,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       G.drop=null;const d0=G.day;G.day=Math.max(2,G.day);const sp=dropSpot();G.drop={zone:'gangnam',x:sp.x,y:sp.y,name:sp.name,at:DROP_AT,st:'wait',day:G.day};const t0=G.t;G.t=DROP_AT+.1;const n0=Z.length;dropTick(.1);
       const dc=conts.find(c=>c.drop);r.drop=G.drop.st==='landed'&&!!dc&&Z.length>n0;dc.empty=true;dropTick(.1);r.dropDone=G.drop.st==='done';G.drop=null;conts.splice(conts.indexOf(dc),1);G.t=t0;Z=[];
       // 떠도는 생존자
-      let tries=0;do{spawnWander()}while(!WANDER&&tries++<40);r.wander=!!WANDER;P.x=WANDER.x;P.y=WANDER.y+30;r.near=!!nearWander();P.bag[WANDER.want]=5;interact();$('#modal .pri').click();r.talk=G.state==='talk'&&$('#modal').textContent.includes('거래');const off=WANDER.offer,b0=(P.bag[off]||0)+(G.stash[off]||0);wanderAct('trade');r.trade=!WANDER&&(P.bag[off]||0)+(G.stash[off]||0)>b0&&G.state==='field';
+      let tries=0;do{spawnWander()}while(!WANDER&&tries++<40);r.wander=!!WANDER;P.x=WANDER.x;P.y=WANDER.y+30;r.near=!!nearWander();P.bag[WANDER.want]=5;interact();while(DIALOGUE&&DIALOGUE.page<DIALOGUE.lines.length-1)$('#modal .pri').click();r.talk=G.state==='talk'&&[...$('#modal').querySelectorAll('button')].some(b=>b.textContent==='거래');const off=WANDER.offer,b0=(P.bag[off]||0)+(G.stash[off]||0);wanderAct('trade');r.trade=!WANDER&&(P.bag[off]||0)+(G.stash[off]||0)>b0&&G.state==='field';
       {Z=[];G.floors['t,1,1']={conts:[],Z:[1]};const z0=Z.length;duskOut();r.dusk=Z.length>z0+3&&G.floors['t,1,1'].Z===null;delete G.floors['t,1,1'];Z=[]}
       G.day=d0;
       // 기록·업적

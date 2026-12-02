@@ -6696,6 +6696,7 @@ function render3D(){
   if(!G.area)for(const c of CR)if(critterActive(c)&&Math.abs(c.x/T-tx)<17&&Math.abs(c.y/T-tz)<14)ents.push([13,c]);
   {const tn=performance.now();const cdt=Math.min(.1,(tn-(V3.cT||tn))/1000);V3.cT=tn;V3.cEnts=ents;v3characters(P.fadeA!=null&&P.fadeA<.2?ents.filter(e=>e[1]!==P):ents,cdt,nk)}
   moodProps(tx,tz,nk,inDark);
+  drawStreetMotion3D(nk,wet);
   V3.r.render(V3.scene,V3.cam);
   // 위에 얹는 2D: 글자·불꽃·피·진행 막대·화살표
   ctx=mctx;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
@@ -6789,6 +6790,13 @@ function render0(){
   if(!G.area&&isStreet()){
     decorList();
     for(const d of DECO_C.small){const x=d.x*T,y=d.y*T;if(x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1)objs.push([y,14,d])}
+  }
+  if(streetCharacters()){
+    const radius=Math.max((vx1-vx0),(vy1-vy0))/T/2+1;
+    for(const p of streetMotion(ANIM_ON?performance.now()/1000:0,cam.x/T,cam.y/T,radius,raining(),0)){
+      const x=p.x*T,y=p.y*T;
+      if(x>=vx0&&x<=vx1&&y>=vy0&&y<=vy1)objs.push([y,17,p]);
+    }
   }
   for(const f of thrown)objs.push([f.y,5,f]);for(const sp of SPIT)objs.push([sp.y+10,16,sp]);
   objs.sort((a,b)=>a[0]-b[0]);
@@ -6891,7 +6899,7 @@ function winShafts3D(){const T3=V3.T;if(!V3.wsh){const g=new T3.ConeGeometry(1,1
     W.m.count=n;W.pm.count=n;W.m.instanceMatrix.needsUpdate=true;W.pm.instanceMatrix.needsUpdate=true}
   W.m.material.uniforms.col.value.setRGB(L.c[0]/255,L.c[1]/255,L.c[2]/255);W.m.material.uniforms.k.value=L.a*4.5;
   W.pm.material.color.setRGB(L.c[0]/255*L.a*3,L.c[1]/255*L.a*3,L.c[2]/255*L.a*3)}
-function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===13)drawCritter(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
+function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===13)drawCritter(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===17)drawStreetMotion2D(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
 /* ───────── 화면 분위기: 무채색 + 네온 (?look=noir, &rain=1) ─────────
    1차로 땅·건물·차·나무를 그린 뒤 화면 전체 채도를 빼고, 2차로 간판·피·아이템 반짝임·사람/좀비만 원래 색으로 다시 그린다.
    밤에는 살아 있는 간판이 어둠을 뚫고 빛나며 바닥에 번진다(NEON). 일부 간판은 꺼져 있거나 깜박인다. */
@@ -6942,6 +6950,117 @@ function drawWeatherVeil(nk,wet,inside){
   g.addColorStop(.58,'rgba(54,60,90,0)');
   g.addColorStop(1,'rgba(14,19,42,.09)');
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+// 위치는 지도에 고정하고 움직임만 시간에 따라 계산한다. 충돌·소음·저장 데이터는 쓰지 않는다.
+const STREET_MOTION_LIMIT=96;
+let streetMotionCache=null;
+function streetMotionAnchors(){
+  const key=G.zone+'|'+G.seed;
+  if(streetMotionCache?.key===key)return streetMotionCache.anchors;
+  const anchors=[],blocks=new Set();
+  for(const tree of trees){
+    const x=tree.x/T,y=tree.y/T;
+    anchors.push({kind:'leaf',x,y,s:hashF(x,y),gold:tree.gk});
+  }
+  for(let y=2;y<MH-2;y++)for(let x=2;x<MW-2;x++){
+    const t=tile[y*MW+x],s=hashF(x+59,y+101);
+    if(![0,1,3,4].includes(t)||solid[y*MW+x]||s>.09)continue;
+    const kind=t===3&&s<.034?'vent':t===0||t===4?'ripple':'paper';
+    const block=kind+':'+Math.floor(x/4)+','+Math.floor(y/4);
+    if(blocks.has(block))continue;
+    blocks.add(block);
+    anchors.push({kind,x:x+.24+s*5,y:y+.34+s*3,s});
+  }
+  streetMotionCache={key,anchors};
+  return anchors;
+}
+function streetMotion(time,x,y,radius,wet,night){
+  if(!streetCharacters())return [];
+  const particles=[],wind=wet?1.25:1;
+  const add=(x,y,h,w,d,angle,color,alpha,flat=false)=>{
+    if(particles.length>=STREET_MOTION_LIMIT||alpha<=.01)return;
+    const tx=Math.floor(x),ty=Math.floor(y);
+    if(tx<0||ty<0||tx>=MW||ty>=MH||solid[ty*MW+tx])return;
+    particles.push({x,y,h,w,d,angle,color,alpha:alpha*(1-night*.56),flat});
+  };
+  const phase=(period,s,i=0)=>(time/period+s*7+i/3)%1;
+  for(const {kind,x:ax,y:ay,s,gold} of streetMotionAnchors()){
+    if(Math.abs(ax-x)>radius||Math.abs(ay-y)>radius)continue;
+    if(kind==='leaf'){
+      for(let i=0;i<3;i++){
+        const p=phase((3.8+s*2)/wind,s,i),flutter=Math.sin(p*18+i*2);
+        add(ax+(p*1.7-.42)*wind,ay+.34+i*.22+flutter*.24,1.75*(1-p)+.13,.13,.065,.4+flutter,
+          gold?'#e6ba62':'#bc8d59',Math.sin(Math.PI*p)*.94);
+      }
+    }else if(kind==='paper'){
+      const p=phase(8+s*4,s),gust=Math.min(p*2.3,1);
+      const fade=Math.min(p*12,(1-p)*8,1);
+      add(ax+(gust-.5)*1.15*wind,ay+Math.sin(gust*4+s*8)*.28,.05+.23*Math.sin(Math.PI*gust),
+        .19,.11,p*7,'#d2c3ac',fade*.8,true);
+    }else if(kind==='vent'){
+      for(let i=0;i<3;i++){
+        const p=phase(4.4+s*2,s,i);
+        add(ax+.82*p*wind,ay+Math.sin(p*5+i)*.12,.08+1.24*p,
+          .12+.32*p,.09+.18*p,.3,'#a7b6bf',Math.sin(Math.PI*p)*.29);
+      }
+    }else if(wet){
+      const p=phase(2.6+s*2,s);
+      if(p>.54)continue;
+      const size=.10+p*.44,alpha=.46*(1-p/.54);
+      for(const side of [-1,1]){
+        add(ax,ay+size*side,.014,size*1.5,.035,0,'#becadb',alpha,true);
+        add(ax+size*.9*side,ay,.014,size*1.1,.035,Math.PI/2,'#becadb',alpha,true);
+      }
+    }
+  }
+  return particles;
+}
+function drawStreetMotion2D(p){
+  ctx.save();
+  ctx.translate(Math.round(p.x*T),Math.round((p.y-p.h)*T));
+  ctx.rotate(p.angle);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;
+  const w=Math.max(1,Math.round(p.w*T)),h=Math.max(1,Math.round(p.d*T));
+  ctx.fillRect(-w/2,-h/2,w,h);ctx.restore();
+}
+function drawStreetMotion3D(night,wet){
+  if(!streetCharacters()){
+    if(V3.streetMotion)V3.streetMotion.mesh.count=0;
+    return;
+  }
+  if(!V3.streetMotion){
+    const T3=V3.T;
+    const geometry=new T3.BoxGeometry(1,1,1);
+    const opacity=new T3.InstancedBufferAttribute(new Float32Array(STREET_MOTION_LIMIT),1);
+    opacity.setUsage(T3.DynamicDrawUsage);
+    geometry.setAttribute('particleOpacity',opacity);
+    const material=new T3.MeshBasicMaterial({transparent:true,depthWrite:false});
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader='attribute float particleOpacity; varying float vParticleOpacity;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvParticleOpacity = particleOpacity;');
+      shader.fragmentShader='varying float vParticleOpacity;\n'+shader.fragmentShader;
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\ndiffuseColor.a *= vParticleOpacity;');
+    };
+    const mesh=new T3.InstancedMesh(geometry,material,STREET_MOTION_LIMIT);
+    mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T3.DynamicDrawUsage);
+    V3.scene.add(mesh);
+    V3.streetMotion={mesh,opacity,pose:new T3.Object3D(),color:new T3.Color()};
+  }
+  const {mesh,opacity,pose,color}=V3.streetMotion;
+  const particles=streetMotion(ANIM_ON?performance.now()/1000:0,P.x/T,P.y/T,14,wet,night);
+  mesh.count=particles.length;
+  for(const [i,p] of particles.entries()){
+    pose.position.set(p.x,p.h,p.y);
+    pose.rotation.set(0,p.angle,0);
+    pose.scale.set(p.w,p.flat?.013:p.d,p.flat?p.d:p.d*.62);
+    pose.updateMatrix();mesh.setMatrixAt(i,pose.matrix);
+    opacity.setX(i,p.alpha);
+    mesh.setColorAt(i,color.set(p.color));
+  }
+  opacity.needsUpdate=true;
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
 }
 function drawRain(perspective=false){
   if(G.area||ZONES[G.zone].dark||!raining())return;
