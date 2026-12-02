@@ -370,6 +370,11 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .bar{background:#0d1422;box-shadow:inset 0 0 0 1px #bdc7e529}
 .bar i{box-shadow:inset 0 1px #fff4da40}
 #viewseg button.on{background:linear-gradient(#f3d597,#d9ad60);color:#211a19}
+#mono{position:fixed;z-index:8;left:0;top:0;transform:translate(-50%,-100%);max-width:min(240px,62vw);padding:6px 11px;border-radius:12px;background:rgba(250,246,236,.94);color:#1b1a17;font-size:13px;line-height:1.4;font-weight:600;text-align:center;word-break:keep-all;pointer-events:none;opacity:0;visibility:hidden;box-shadow:0 3px 10px rgba(0,0,0,.4);transition:opacity .25s}
+#mono::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(250,246,236,.94)}
+#mono.on{visibility:visible;opacity:1;animation:monoIn .28s ease-out}
+@keyframes monoIn{from{transform:translate(-50%,-80%) scale(.85);opacity:0}to{transform:translate(-50%,-100%);opacity:1}}
+@media (prefers-reduced-motion:reduce){#mono.on{animation:none}}
 </style>
 </head>
 <body>
@@ -4354,7 +4359,7 @@ function bossBar(){const el=$('#bossbar');if(!el)return;const z=G&&G.state!=='ov
   if(!z){if(el._on){el.style.display='none';el._on=0}return}
   const h=`<b>⚠ ${ZT[z.type].n}${z.rage?' · 분노':''}</b><i style="width:${Math.max(0,z.hp/z.max*100)}%"></i>`;if(el._h!==h){el.innerHTML=h;el._h=h}if(!el._on){el.style.display='block';el._on=1}}
 
-function killZ(z,skill='melee'){
+function killZ(z,skill='melee'){if(!z.dead&&Math.random()<.15)monoSay('kill');
   if(z.dead)return;z.dead=1;if(z.sq)sqKilled(z);if(z.fs)fsKilled(z);
   if(z.type==='bomber'&&!z.blown)bomberBlast(z,.6);
   if(z.type==='brute'){bossDown(z);return}
@@ -4432,7 +4437,7 @@ function useItem(id,s){
   if(id==='bandage'&&P.bleed){P.bleed=0;toast('지혈했다','green','bleed')}
   take(s,id);if(id==='soju')addTo(s,'bottle');if(it.food||it.water)sfx('eat');toast(`${it.n} 사용`,'green');
 }
-function hurtPlayer(z){
+function hurtPlayer(z){if(Math.random()<.35)monoSay('hit');
   sfx('hurt');
   const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
   if(R()<(z.type==='dog'?.3:.15)*(1-gearDef()*.5)){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
@@ -4628,6 +4633,7 @@ function settingsScreen(back){
   ${row('소리',SND.on?'켜짐':'꺼짐','setSound(!SND.on)')}
   ${volume('music','배경음악')}
   ${volume('effects','효과음')}
+  ${row('혼잣말',MONO.on?'켜짐':'꺼짐','monoSet(!MONO.on)')}
   ${row('튜토리얼',TIPS.on?'켜짐':'꺼짐','tipSet(!TIPS.on)')}
   ${row('확대',ZL+'배','ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem(\'seoul-survivor-zoom\',ZL)}catch(e){}resize();zoomLabel()')}
   <button class="btn pri" onclick="${back==='pause'?'pause()':back==='game'?'resume()':'titleScreen()'}">${back==='game'?'게임으로 돌아가기':'돌아가기'}</button><p class="credit">서울, 잔류자 · 제작 브릿지제이 · 권순재</p></div>`);
@@ -7739,6 +7745,47 @@ function tutPick(v){
 // 아래 시점 버튼: 한 번 눌러 3D 3인칭·3D 1인칭·2D 중 바로 고른다
 function viewSegSync(){const m=viewMode();for(const b of document.querySelectorAll('#viewseg button')){const on=b.dataset.v===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
 for(const b of document.querySelectorAll('#viewseg button'))b.addEventListener('click',e=>{e.stopPropagation();if(!G)return;if(viewMode()!==b.dataset.v){setViewMode(b.dataset.v);try{sfx('click')}catch(_){}toast(VIEW_NAME[b.dataset.v]+'로 바꿨다','','view')}viewSegSync();b.blur()});
+/* ─── 주인공 혼잣말: 상태·위험에 따라 머리 위 말풍선(겹치지 않게, 종류마다 쉬는 시간) ─── */
+const MONO_KEY='seoul-survivor-mono';
+const MONO_LINES={
+  thirst:['목말라… 입안이 바싹 말랐어.','물. 물 좀 마셔야겠다.','목이 타들어 가네. 생수 어디 없나.'],
+  hunger:['배고프다… 속이 쓰려.','뭐라도 먹어야 버티지.','꼬르륵… 조용히 좀 해, 배야. 다 들리겠다.'],
+  bleed:['피가 멈추지 않아… 붕대, 붕대 어디 있지?','젠장, 계속 피가 나. 빨리 막아야 해.','손이 끈적해. 이대로면 위험한데.'],
+  hurt:['몸이 말을 안 들어… 쉬어야 해.','여기서 쓰러지면 끝이야. 정신 차려.','숨 쉴 때마다 옆구리가 아파.'],
+  fever:['열이 나… 설마, 회색열?','눈앞이 뿌옇다. 항생제가 필요해.','이마가 뜨거워. 아직은 안 돼.'],
+  tired:['헉, 헉… 더는 못 뛰어.','숨 좀… 숨 좀 돌리자.','다리가 후들거려.'],
+  danger:['위험한걸… 너무 많아.','이건 못 이겨. 피해야 해.','젠장, 몰려온다!'],
+  dusk:['해가 지고 있어. 서둘러야 해.','곧 어두워진다. 돌아갈 시간이야.','노을이 예쁘네… 이럴 때가 아니지.'],
+  night:['밤이다. 놈들이 거리로 쏟아져 나와.','어두워… 발소리 하나에도 소름이 돋네.','오늘 밤만 버티자. 오늘 밤만.'],
+  dark:['아무것도 안 보여… 손전등이 필요해.','캄캄해. 뭐가 있어도 모르겠어.'],
+  battery:['손전등이 깜빡거려. 건전지가 다 돼 가.','불빛이 약해졌어. 건전지 좀 구해야겠다.'],
+  rain:['비다. 빗물 받을 통 있으면 좋을 텐데.','비 오니까 발소리가 좀 묻히겠네.'],
+  bag:['가방이 꽉 찼어. 뭘 버리든 해야겠다.','더는 안 들어가. 거점에 한번 다녀와야겠어.'],
+  kill:['…미안해요. 쉬어요.','하나 처리.','후… 손이 떨리네.','누군가의 가족이었겠지.'],
+  hit:['윽! 물렸나?','아파… 방심했어.','떨어져, 떨어지라고!'],
+};
+const MONO_CD={bleed:25,danger:30,hit:20,kill:40};
+const MONO={on:(()=>{try{return localStorage.getItem(MONO_KEY)!=='0'}catch(e){return true}})(),until:0,last:-99,cd:{},el:null,acc:0,n:{}};
+function monoSet(on){MONO.on=!!on;try{localStorage.setItem(MONO_KEY,on?'1':'0')}catch(e){}if(!on)monoHide()}
+function monoHide(){if(MONO.el)MONO.el.classList.remove('on');MONO.until=0}
+function monoSay(k,force){if(!MONO.on||!G||!P||!MONO_LINES[k])return false;const now=performance.now()/1000;
+  if(!force&&(now-MONO.last<6||now<(MONO.cd[k]||0)))return false;
+  const L=MONO_LINES[k],i=(MONO.n[k]=(MONO.n[k]||0)+1)%L.length;
+  if(!MONO.el){MONO.el=document.createElement('div');MONO.el.id='mono';MONO.el.setAttribute('aria-live','polite');document.body.appendChild(MONO.el)}
+  MONO.el.textContent=L[i];MONO.el.classList.remove('on');void MONO.el.offsetWidth;MONO.el.classList.add('on');
+  MONO.last=now;MONO.until=now+3.4;MONO.cd[k]=now+(MONO_CD[k]||50);monoPlace();return true}
+function monoPlace(){if(!MONO.el||!P)return;if(eyeView()){MONO.el.style.left=innerWidth/2+'px';MONO.el.style.top=Math.round(innerHeight*.62)+'px';MONO.el.style.opacity='';return}const p=v3on()?v3proj(P.x,P.y,2.3):toScreen(P.x,P.y);if(!p||!isFinite(p.x)||p.behind){MONO.el.style.opacity=0;return}
+  const y=v3on()?p.y:p.y-58*zoom*(typeof characterScale2D==='function'?characterScale2D()/.64:1);
+  MONO.el.style.left=Math.max(90,Math.min(innerWidth-90,p.x))+'px';MONO.el.style.top=Math.max(60,y)+'px';MONO.el.style.opacity=''}
+function monoTick(dt){if(!MONO.on||!G||!P)return;const now=performance.now()/1000;
+  if(G.state!=='field'){if(MONO.until)monoHide();return}
+  if(MONO.until){if(now>MONO.until)monoHide();else monoPlace()}
+  if(now-MONO.acc<.5)return;MONO.acc=now;if(typeof qfT!=='undefined'&&qfT)return;
+  const near=Z.filter(z=>!z.dead&&z.hp>0&&z.state==='chase'&&hyp(z.x-P.x,z.y-P.y)<320).length,out=!G.area||!inHome();
+  const c=[[P.bleed>0,'bleed'],[P.hp<35,'hurt'],[near>=4,'danger'],[P.inf>=50,'fever'],[P.water<25,'thirst'],[P.food<25,'hunger'],[P.tired,'tired'],
+    [G.area&&!inHome()&&!lightActive()&&!(P.eq&&P.eq.light&&P.bat>0),'dark'],[P.lightOn&&P.bat>0&&P.bat<15,'battery'],
+    [!G.area&&G.t>NIGHT-45&&G.t<NIGHT,'dusk'],[!G.area&&G.t>=NIGHT&&G.t<NIGHT+40,'night'],[raining()&&!G.area,'rain'],[(P.lay||[]).some(s=>s.x<0),'bag']];
+  for(const [ok,k] of c)if(ok&&monoSay(k))break}
 function loop(now){
   requestAnimationFrame(loop);
   // 창을 닫을 때 last를 performance.now()로 맞추면 이번 프레임 시각보다 늦을 수 있어 음수가 되지 않게 막는다
@@ -7747,6 +7794,7 @@ function loop(now){
     if(G&&G.state==='field')update(dt);else if(G&&G.state==='trans'&&TR)transTick(dt);
     sndTick(dt);
     if(G&&G.state==='field'){G._tk=(G._tk||0)-dt;if(G._tk<=0){G._tk=.4;taskTick()}}
+    try{monoTick(dt)}catch(e){}
     render();
     hudT-=dt;if(G&&hudT<=0){hudT=.1;hud()}
   }catch(e){console.error(e)}
