@@ -113,7 +113,7 @@ body.touch #hotbar b{display:none}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0;font-size:13px;text-align:left}.stats div{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08)}.stats b{color:var(--accent)}.best{font-size:12px;color:#ffd76a;margin:6px 0}.ach{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 8px}.ach i{font-style:normal;font-size:11px;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.06);color:#777}.ach i.on{background:rgba(230,185,76,.25);color:#ffd76a}.btn.diff b,.btn.diff small{display:block}.btn.diff small{font-size:11px;opacity:.75;font-weight:normal;margin-top:2px}
 #modal,#screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:rgba(0,0,0,.55);padding:10px}
 #modal.on,#screen.on{display:flex}
-.win{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .whead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
 .whead h2{margin:0;font-size:17px}
 .wfoot.camp{flex-wrap:wrap;gap:6px}#bossbar{display:none;position:fixed;top:calc(100px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(320px,60vw);z-index:6;pointer-events:none;background:#1a0e10e8;border:1px solid #c0444a;border-radius:6px;padding:3px 8px 6px;text-align:center}body.bossfight #toasts{top:calc(140px + env(safe-area-inset-top))}#bossbar b{display:block;font-size:12px;color:#ffb0a8}#bossbar i{display:block;height:6px;background:linear-gradient(90deg,#d03a3a,#ff7a5a);border-radius:3px;transition:width .2s}.wfoot.camp button{flex:1 1 30%}
@@ -4106,7 +4106,10 @@ function has(need){const st=baseStock();return Object.entries(need).every(([k,v]
 function needText(need){return Object.entries(need).map(([k,v])=>`<span class="${(G.stash[k]||0)<v?'no':''}">${pimg(k,16)}${ITEMS[k].n} ${G.stash[k]||0}/${v}</span>`).join(' ')}
 function facNeed(id){const f=FACS[id],lv=G.fac[id]||0,o={};if(f.lv)return Object.assign({},(f.lv[lv]||f.lv[f.lv.length-1])[1]);for(const k in f.need)o[k]=f.need[k]*(lv+1);return o}
 function bar(v,col){return `<div class="bar"><i style="width:${clamp(v,0,100)}%;background:${col}"></i></div>`}
-function renderBase(){
+// 거점 창을 다시 그려도 같은 탭·분류면 스크롤 자리를 그대로 둔다(물건 옮길 때 맨 위로 튀지 않게)
+function renderBase(){const m=$('#modal'),key=[G.tab,G.packMode,G.ccat,G.bcat].join('|'),same=m.classList.contains('on')&&renderBase.key===key,sc=same?[...m.querySelectorAll('.wbody,.plist')].map(e=>e.scrollTop):[];
+  renderBase0();renderBase.key=key;if(same){const els=[...m.querySelectorAll('.wbody,.plist')];sc.forEach((v,i)=>{if(els[i])els[i].scrollTop=v})}}
+function renderBase0(){
   const m=$('#modal'),tab=G.tab;
   const tabs=[['stat','상태'],['craft','제작'],['fac','🔨 건설'],['ally','동료'],['pack','창고·가방'],['log','기록']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.tab='${k}';${k==='craft'?"G.ccat ||= 'parts';":''}renderBase()">${n}</button>`).join('');
   let body='';
