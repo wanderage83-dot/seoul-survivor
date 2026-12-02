@@ -1093,7 +1093,7 @@ function fillFloor(b,f,L){
   }
   if(!st.Z){
     const keep=Z;Z=[];
-    const night=G.t>NIGHT,n=(b.big?3:0)+Math.min(night?3:6,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.6)));
+    const night=G.t>NIGHT,n=(b.big?3:0)+Math.min(night?3:4,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.05)));
     const spawn=L.spots.filter(s=>Math.abs(s.x-L.entry.x)+Math.abs(s.y-L.entry.y)>3);
     for(let k=0;k<n&&spawn.length;k++){
       const {x,y}=spawn.splice(L.r()*spawn.length|0,1)[0];
@@ -2397,9 +2397,11 @@ function newGame(diff){MQI=-1;TQI=-1;QF.length=0;
   SMSQ.length=0;smsNext();let seenHelp=false;try{seenHelp=!!localStorage.getItem('seoul-survivor-help')}catch(e){}
   if(seenHelp)setTimeout(()=>{if(G&&G.day===1&&G.t<5)morningSms()},600);else setTimeout(()=>{if(G&&G.state==='field'&&G.day===1){openHelp(false);HELPSMS=true}},50);
 }
+// 강남(첫 구역) 좀비는 2/3로 — 거리·밤 증원·해 질 녘 무리 모두(2026-12-02)
+const GZ=()=>G.zone==='gangnam'?2/3:1;
 function spawnDay(){
   Z=[];
-  const n=Math.round((22+G.day*8)*DF().zn*.55),cen=G.zone==='gangnam'?HOME_TILE:{x:P.x/T,y:P.y/T};
+  const n=Math.round((22+G.day*8)*DF().zn*.55*GZ()),cen=G.zone==='gangnam'?HOME_TILE:{x:P.x/T,y:P.y/T};
   let k=0;
   while(Z.length<n&&k++<3000){
     const tx=2+(R()*(MW-4)|0),ty=2+(R()*(MH-4)|0);
@@ -3630,7 +3632,7 @@ function duskOut(){
   for(const k in G.floors){const f=G.floors[k];if(!G.area||k!==floorKey(G.area.b,G.area.f))f.Z=null}
   if(G.area||!isStreet())return;
   const ds=buildings.filter(b=>b.door&&!b.home&&hyp((b.door.x+.5)*T-P.x,(b.door.y+.5)*T-P.y)>7*T&&hyp((b.door.x+.5)*T-P.x,(b.door.y+.5)*T-P.y)<30*T);
-  const n=Math.round((10+G.day*3)*DF().zn);for(let i=0;i<n&&ds.length;i++){const b=ds[R()*ds.length|0],x=(b.door.x+.5)*T,y=(b.door.y+1.2)*T;if(!walk(b.door.x,b.door.y+1))continue;spawnZ(x+(R()-.5)*20,y);const z=Z[Z.length-1];z.state='inv';z.goal={x:P.x+(R()-.5)*300,y:P.y+(R()-.5)*300};z.lx=z.goal.x;z.ly=z.goal.y}
+  const n=Math.round((10+G.day*3)*DF().zn*GZ());for(let i=0;i<n&&ds.length;i++){const b=ds[R()*ds.length|0],x=(b.door.x+.5)*T,y=(b.door.y+1.2)*T;if(!walk(b.door.x,b.door.y+1))continue;spawnZ(x+(R()-.5)*20,y);const z=Z[Z.length-1];z.state='inv';z.goal={x:P.x+(R()-.5)*300,y:P.y+(R()-.5)*300};z.lx=z.goal.x;z.ly=z.goal.y}
 }
 /* ───────── 이야기 ─────────
    주인공은 이름 없는 「나」. 정부 재난문자는 20일째에 끊겼고, 그 뒤 아침 문자는 남산 KBC 송신소에 혼자 남은 통신병 서하늘 상병이 보낸다.
@@ -4103,7 +4105,7 @@ function update(dt){
   for(const f of fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='blood'){f.vx*=.9;f.vy*=.9}}
   fx=fx.filter(f=>f.t<f.life);
   // 밤 증원
-  if(night&&!G.area){G.spT-=dt;if(G.spT<=0){G.spT=4.8;if(Z.length<(52+G.day*11)*DF().zn)spawnNear()}}
+  if(night&&!G.area){G.spT-=dt;if(G.spT<=0){G.spT=4.8/GZ();if(Z.length<(52+G.day*11)*DF().zn*GZ())spawnNear()}}
   if(G.t>NIGHT&&!G.warned){G.warned=1;duskOut();toast('해가 졌다. 건물 안에 숨어 있던 좀비들이 거리로 쏟아져 나온다','red');sfx('night')}
   if(G.t>NIGHT-30&&!G.warn0){G.warn0=1;sms('urgent','강남구청','일몰이 임박했습니다. 야간에는 감염자 활동이 크게 늘어납니다. 즉시 실내로 대피하십시오.')}
   shake=Math.max(0,shake-dt*30);

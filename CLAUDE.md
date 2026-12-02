@@ -62,7 +62,7 @@
 | 거점 | `openBase`, `renderBase`, `craft`, `build`, `pack`, `sleep`(하루 정산·습격) |
 | 그리기 | `render`, `drawBuilding`(그림을 자기 땅 안에: 위는 지붕·아래는 앞면, 높은 빌딩만 48px 넘침. 골목이 가려지지 않게), `drawZombie`, `drawPlayer`, 밤 어둠 `dk` |
 
-- 낮·밤 좀비: spawnDay ×.55(낮 거리 적게), fillFloor 낮 ×1.6(최대 6)·밤 ×.4(최대 3), 해 질 때 `duskOut`(층 좀비 비우고 가까운 건물 문에서 무리 등장), 밤 증원 4.8초(하루 두 배에 맞춤)·상한 (52+11×일). 출혈 확률 좀비 .15·들개 .3. 시작 무기 못방망이+붕대 1, 쇠파이프는 창고. 저장 `seenNon`·`seenSin`(seenBri면 둘 다 채움).
+- 낮·밤 좀비: spawnDay ×.55(낮 거리 적게), 강남은 `GZ()`=2/3를 거리·밤 증원(간격 ÷GZ·상한 ×GZ)·duskOut에 더 곱함, fillFloor 낮 ×1.05(최대 4)·밤 ×.4(최대 3), 해 질 때 `duskOut`(층 좀비 비우고 가까운 건물 문에서 무리 등장), 밤 증원 4.8초(하루 두 배에 맞춤)·상한 (52+11×일). 출혈 확률 좀비 .15·들개 .3. 시작 무기 못방망이+붕대 1, 쇠파이프는 창고. 저장 `seenNon`·`seenSin`(seenBri면 둘 다 채움).
 - `G.state`: `field` → `base`(거점 창) / `map` / `loot` / `inv` / `talk` / `pause` → `over`. 건물 안에 있어도 state는 `field`이고 `G.area`로 구별한다. 잠은 거리의 거점에서만 잔다.
 - 밸런스 손잡이: `FLOOR_LOOT`(건물 안 상자 확률 배율 .5)·`RARE`(배율 안 받는 드문 물건)·`REFILL`(밤에 다시 채워짐 .15)·update의 배고픔 .0425/갈증 .055(하루 두 배라 반). 근거와 측정값은 `notes/2026-11-27_목표와_밸런스.md`.
 - 대형 건물·특수 개체: `markBig`(gen 랜드마크 뒤, 강남은 `BIG_NAMES` 교부타워·CGB 강남, 그 밖은 큰 랜드마크 둘 → `b.big`·`BIG_FLOORS`5), genFloor iw 27~33, fillFloor 좀비 +3·꼭대기 가장 먼 칸에 `brute`(`G.bossDone[floorKey]` 저장이면 안 나옴). `ZT` spitter(`spitAt`·`SPIT`·`spitTick`·`drawSpit`/objs k16)·bomber(`z.fuse`·`bomberBlast`, killZ에서도 작게)·brute(`bossDown` 전리품 `BOSS_LOOT`, hurtPlayer 밀침, `z.rage`, `#bossbar`·`bossBar`). 그림은 `ZVIS`(전용 `z_<type>` 없으면 기존 도트+filter/tint, 크기 `s`는 항상)·`zArt`. 프롬프트 `notes/2026-12-01_특수좀비_그림_프롬프트.md`, build-art의 MOOD_CHARACTERS에 z_spitter·z_bomber·z_brute(받으면 ART_READY에 추가).
