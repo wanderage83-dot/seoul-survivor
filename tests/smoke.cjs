@@ -17,7 +17,10 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.click('#screen .btn.pri');await p.waitForTimeout(200);
     ok(await p.evaluate(()=>$('#screen').textContent.includes('난이도')&&$('#screen').textContent.includes('어려움')&&$('#screen .win').getBoundingClientRect().bottom<=innerHeight+1),`${vp.w}: 난이도 고르기`);
     await p.click('#screen .btn.pri');await p.waitForTimeout(400);
-    // 처음 시작이면 게임 방법이 먼저 뜬다 → 끝까지 넘기기(각 쪽이 화면 안)
+    // 처음 시작이면 튜토리얼을 볼지 묻는다(세 단추·화면 안) → 「게임 방법 전체 읽기」 → 끝까지 넘기기(각 쪽이 화면 안)
+    const ask=await p.evaluate(()=>{const w=$('#screen .tutask'),r=w&&w.getBoundingClientRect();return {open:!!w&&G.state==='pause',btns:w&&w.querySelectorAll('.btn').length===3,fit:!!r&&r.top>=-1&&r.bottom<=innerHeight+1}});
+    ok(Object.values(ask).every(Boolean),`${vp.w}: 첫 시작 튜토리얼 묻기 ${JSON.stringify(ask)}`);
+    await p.evaluate(()=>$('#screen .tutask .btn:nth-of-type(3)').click());await p.waitForTimeout(100);
     const help=await p.evaluate(()=>{const r={open:G.state==='pause'&&$('#screen').textContent.includes('게임 방법 1/'),fit:true};
       for(let i=0;i<HELP.length;i++){const w=$('#screen .win').getBoundingClientRect();if(w.top<-1||w.bottom>innerHeight+1)r.fit=false;$('#screen .btn.pri').click()}
       r.closed=G.state==='field';r.flag=localStorage.getItem('seoul-survivor-help')==='1';return r});

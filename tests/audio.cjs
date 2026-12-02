@@ -19,7 +19,7 @@ async function checkAudio(browser, touch) {
       const url = new URL(request.url());
       if (url.pathname.includes('/audio/')) requests.push(url.pathname);
     });
-    await page.addInitScript(() => localStorage.setItem('seoul-survivor-help','1'));
+    await page.addInitScript(() => {localStorage.setItem('seoul-survivor-help','1');window.__noTips=1});
     await page.goto(new URL('?view=2d', base).href);
     const settings = page.getByRole('button', {name:'⚙ 설정'});
     await settings.waitFor();

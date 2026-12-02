@@ -333,6 +333,21 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 #goal .qbtn{pointer-events:auto;margin-top:5px;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid rgba(217,166,255,.5);background:rgba(60,40,80,.6);color:#f0e4ff}
 .quests .qrow.on{border-color:#d9a6ff;box-shadow:0 0 0 1px #d9a6ff inset}.quests .qrow.done{opacity:.55}.quests .qrow small.rw{color:#d9a6ff}
 .quests .ctabs{margin:8px 12px 0}
+#tipw{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:12px}
+#tipw.on{display:flex}
+#tipw .tipc{width:min(440px,94vw);max-height:92vh;overflow-y:auto;background:rgba(16,20,30,.96);border:2px solid #e6b94c;border-radius:14px;padding:14px 16px 10px;color:#f2ead8;box-shadow:0 8px 30px rgba(0,0,0,.6);animation:tipIn .25s ease-out}
+@keyframes tipIn{from{transform:translateY(12px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+#tipw .tiph{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+#tipw .tipi{font-size:30px;line-height:1}
+#tipw .tiph small{display:block;font-size:11px;color:#e6b94c;letter-spacing:.5px}
+#tipw .tiph b{font-size:18px}
+#tipw .tipb{font-size:14px;line-height:1.6;color:#ddd5c2}
+#tipw .tipb b{color:#fff}
+#tipw .tipf{display:flex;gap:8px;margin-top:12px}
+#tipw .tipf .btn{flex:1;margin:0}
+#tipw .tipoff{display:block;width:100%;margin-top:8px;background:none;border:0;color:#8f8a7e;font-size:11.5px;text-decoration:underline;cursor:pointer;padding:4px}
+.tutask .btn{display:block;width:100%;margin:8px 0 0}
+@media (max-height:440px){#tipw .tipc{padding:10px 14px 6px}#tipw .tipb{font-size:13px;line-height:1.45}#tipw .tipi{font-size:24px}}
 </style>
 </head>
 <body>
@@ -2499,7 +2514,7 @@ function newGame(diff){MQI=-1;TQI=-1;QF.length=0;SQPOS={};SQN={key:'',list:[]};s
   closeScreen();document.body.classList.add('ingame');G.rain=false;
   toast('1일차 아침. 해가 지기 전에 청운 오피스텔로 돌아오자. [M] 지도','gold');
   SMSQ.length=0;smsNext();let seenHelp=false;try{seenHelp=!!localStorage.getItem('seoul-survivor-help')}catch(e){}
-  if(seenHelp)setTimeout(()=>{if(G&&G.day===1&&G.t<5)morningSms()},600);else setTimeout(()=>{if(G&&G.state==='field'&&G.day===1){openHelp(false);HELPSMS=true}},50);
+  if(seenHelp)setTimeout(()=>{if(G&&G.day===1&&G.t<5)morningSms()},600);else setTimeout(()=>{if(G&&G.state==='field'&&G.day===1)tutAsk()},50);
 }
 // 강남(첫 구역) 좀비는 2/3로 — 거리·밤 증원·해 질 녘 무리 모두(2026-12-02)
 const GZ=()=>G.zone==='gangnam'?2/3:1;
@@ -4444,6 +4459,7 @@ function settingsScreen(back){
   ${row('소리',SND.on?'켜짐':'꺼짐','setSound(!SND.on)')}
   ${volume('music','배경음악')}
   ${volume('effects','효과음')}
+  ${row('튜토리얼',TIPS.on?'켜짐':'꺼짐','tipSet(!TIPS.on)')}
   ${row('확대',ZL+'배','ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem(\'seoul-survivor-zoom\',ZL)}catch(e){}resize();zoomLabel()')}
   <button class="btn pri" onclick="${back==='pause'?'pause()':back==='game'?'resume()':'titleScreen()'}">${back==='game'?'게임으로 돌아가기':'돌아가기'}</button><p class="credit">서울, 잔류자 · 제작 브릿지제이</p></div>`);
 }
@@ -7249,6 +7265,77 @@ function drawFire(f){
 
 /* ───────── 루프 ───────── */
 let last=performance.now();
+/* ─── 튜토리얼: 처음 하는 일마다 짧은 안내(넘기기·끄기 가능) ─── */
+const TIP_KEY='seoul-survivor-tips';
+const TIPS=(()=>{let o={on:true,seen:{}};try{const v=JSON.parse(localStorage.getItem(TIP_KEY)||'null');if(v&&typeof v==='object')o={on:v.on!==false,seen:v.seen||{}}}catch(e){}return o})();
+function tipSave(){try{localStorage.setItem(TIP_KEY,JSON.stringify(TIPS))}catch(e){}}
+function tipsOn(){return TIPS.on&&!window.__noTips&&!(window.__noAnim&&!window.__tips)}
+function tipSet(on){TIPS.on=!!on;if(on)TIPS.seen={};tipSave()}
+const nearP=(x,y,r)=>P&&hyp(x-P.x,y-P.y)<r;
+// k: [아이콘, 제목, 쪽들(문단 배열), 조건]
+const TIP_DEF=[
+ ['start','🚶','움직이기',['<b>땅을 누르면</b> 그곳까지 걸어갑니다. 빠르게 <b>두 번 누르면 달리기</b>.<br>PC는 WASD·방향키, Shift 달리기.','왼쪽 위 <b>목표 칸</b>이 오늘 할 일입니다. 뒤질 상자·건물을 찾아 물건을 모으고, <b>해가 지기 전에 옥탑방</b>으로 돌아오세요.'],()=>G.state==='field'],
+ ['zombie','🧟','감염자',['감염자를 <b>누르면 다가가 공격</b>합니다(Space·J).<br><b>달리면 소리</b>가 나서 주변 감염자가 몰려옵니다.','🦶 <b>살금살금</b>(C)이면 소리가 거의 없고, 뒤에서 치면 크게 들어갑니다. 여럿이면 싸우지 말고 피하세요.'],()=>G.state==='field'&&Z.some(z=>!z.dead&&z.hp>0&&z.type!=='dog'&&nearP(z.x,z.y,300))],
+ ['search','🔍','뒤지기',['상자·서랍 앞에서 <b>✋(E)</b>를 누르면 뒤집니다. 뒤지는 동안은 <b>제자리</b>에 있어야 하고 작은 소리가 납니다.<br>다 뒤진 곳은 흐려지고, 못 챙긴 물건이 남으면 <b>「남음 n」</b>이 붙어 다시 열 수 있습니다.'],()=>G.state==='field'&&!!P.search],
+ ['loot','🎁','전리품 챙기기',['물건을 <b>하나씩 누르거나</b> 「모두 담기」로 가방에 넣습니다.<br>가방 칸이 모자라면 남겨 두었다가 나중에 다시 와도 됩니다.'],()=>G.state==='loot'],
+ ['inv','🎒','가방',['물건마다 <b>차지하는 칸</b>이 다릅니다. <b>끌어서 옮기고</b>, R로 돌립니다.<br>물건을 누르면 <b>먹기·쓰기·장착</b>. 무거우면 걸음이 느려집니다.','가방 창 아래 <b>⭐ 스킬</b>에서 레벨이 오르면 얻는 점수를 씁니다. 길에서 할 수 있는 간단한 제작도 여기서 합니다.'],()=>G.state==='inv'],
+ ['bagfull','📦','가방이 꽉 찼다',['넣지 못한 물건은 땅에 남습니다. <b>옥탑방 창고</b>에 짐을 풀거나, 큰 <b>배낭</b>을 메면 칸이 늘어납니다.'],()=>G.state==='field'&&(P.lay||[]).some(s=>s.x<0)],
+ ['building','🏢','건물 안',['건물 안은 <b>어둡습니다</b>. 🔦 손전등은 배터리를 씁니다.<br><b>▲▼ 계단</b>으로 층을 오르내리고, <b>출구</b>로 거리에 나갑니다. 층마다 뒤질 곳과 감염자가 있습니다.'],()=>G.state==='field'&&G.area&&!inHome()],
+ ['home','🏠','옥탑방(거점)',['여기가 집입니다. <b>침낭</b>에서 자면 하루가 끝나고, <b>창고 상자</b>에 짐을 둡니다.<br><b>화로</b>에서 요리, <b>작업대</b>에서 제작·건설을 합니다. 동료는 누르면 대화합니다.'],()=>G.state==='field'&&inHome()],
+ ['base','🧰','거점 창',['위쪽 탭으로 <b>창고·가방</b>, <b>제작</b>, <b>건설</b>, <b>동료</b>를 오갑니다.<br>제작·건설은 <b>창고와 가방의 재료를 함께</b> 씁니다.'],()=>G.state==='base'],
+ ['craft','🔨','제작',['재료가 모두 있으면 만들 수 있습니다. 어떤 것은 <b>칼</b>이나 <b>불</b>이 필요합니다.<br>새 재료를 처음 손에 넣으면 그걸 쓰는 <b>제작법이 새로 열립니다</b>.'],()=>G.state==='base'&&G.tab==='craft'],
+ ['build','🪚','건설',['<b>작업대</b>를 먼저 지으면 나머지 가구·시설을 만들 수 있습니다.<br><b>방벽</b>은 밤 습격을 막고, 시설은 잘 때마다 물건을 만들어 줍니다.'],()=>G.state==='base'&&G.tab==='fac'],
+ ['dusk','🌇','해가 진다',['밤에는 감염자가 <b>많아지고 빨라집니다</b>.<br>화면 가장자리 <b>화살표</b>를 따라 옥탑방으로 돌아가 침낭에서 자세요.'],()=>G.state==='field'&&G.t>NIGHT-45&&G.t<NIGHT&&!inHome()],
+ ['night','🌙','밤',['어두우면 손전등이 저절로 켜집니다. 밖은 위험하니 <b>멀리 가지 마세요</b>.<br>자면 다음 날 아침이 되고, 배고픔·목마름이 조금 줄어듭니다.'],()=>G.state==='field'&&G.t>=NIGHT],
+ ['bleed','🩸','출혈',['피를 흘리면 체력이 조금씩 줄어듭니다. <b>붕대</b>를 쓰면 멈춥니다.<br>아래 <b>빠른 사용 칸(1~5)</b>이나 가방에서 쓰세요.'],()=>G.state==='field'&&P.bleed>0],
+ ['hungry','🍚','배고픔·목마름',['위쪽 막대가 바닥나면 <b>체력이 깎입니다</b>. 빠른 사용 칸이나 가방에서 먹고 마시세요.<br>날것은 화로에서 <b>요리</b>하면 더 든든합니다. 음식은 시간이 지나면 상합니다.'],()=>G.state==='field'&&(P.food<35||P.water<35)],
+ ['tired','💨','지쳤다',['기력을 다 쓰면 잠시 <b>달릴 수 없습니다</b>. 걷거나 멈추면 다시 찹니다.'],()=>G.state==='field'&&P.tired],
+ ['skill','⭐','레벨이 올랐다',['<b>K</b> 또는 가방의 <b>⭐ 스킬</b>에서 점수를 써서 싸움·체력·뒤지기·요리 같은 능력을 올립니다.'],()=>G.state==='field'&&skPts()>0],
+ ['survivor','🙋','숨은 생존자',['누군가 숨어 있습니다. <b>다가가 눌러 말을 거세요</b>.<br>원하는 물건을 주면 <b>동료</b>가 되어 옥탑방에 합류하고, 저마다 능력으로 돕습니다.'],()=>G.state==='field'&&NPCS.some(n=>nearP(n.x,n.y,260))],
+ ['sqnpc','📜','부탁하는 사람',['머리 위 <b>!</b> 표시는 부탁이 있는 사람입니다. 말을 걸면 <b>서브 퀘스트</b>가 시작됩니다.<br><b>T</b>(📜 퀘스트)에서 메인·서브를 하나씩 골라 추적합니다. <b>좋은 장비는 부탁을 들어줘야</b> 얻습니다.'],()=>G.state==='field'&&sqNpcs().some(o=>o.badge==='!'&&nearP(o.x,o.y,280))],
+ ['map','🗺️','지도',['🎯는 <b>다음 목표</b>, 빨간 원은 <b>감염자 소굴</b>입니다. 소굴 근처에서 뛰면 무리가 깨어납니다.'],()=>G.state==='map'],
+ ['zone','🚇','새 구역',['다른 구역에 왔습니다. 강남보다 <b>위험</b>하지만 물건도 많습니다.<br>돌아가는 길은 들어온 곳에 있고, 멀리 왔다면 <b>임시 거점</b>을 잡아 묵을 수 있습니다(한 자리에 잠시 멈춰 서기).'],()=>G.state==='field'&&G.zone!=='gangnam'&&!G.area],
+ ['raid','🚪','습격 막기',['감염자가 문을 부수러 옵니다. <b>문 앞에서 나무판으로 수리</b>하고, 들어온 감염자는 쓰러뜨리세요. 버티면 습격 손실이 없습니다.'],()=>G.state==='field'&&!!RAID],
+ ['drop','🪂','보급 상자',['헬기가 보급 상자를 떨어뜨렸습니다. <b>화살표</b>를 따라가면 귀한 물건이 있지만, 소리를 듣고 감염자도 모입니다.'],()=>G.state==='field'&&G.drop&&G.drop.st==='landed'&&G.drop.zone===G.zone],
+];
+let TIPQ=[],TIPCUR=null,TIPPG=0,TIPPREV=null;
+function tipTick(){
+  if(!G||!tipsOn())return;
+  if(!TIPCUR)for(const d of TIP_DEF){const k=d[0];if(TIPS.seen[k]||TIPQ.includes(k))continue;let ok=false;try{ok=d[4]()}catch(e){}if(ok)TIPQ.push(k)}
+  if(TIPCUR||!TIPQ.length)return;
+  const st=G.state,ok=st==='field'?!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'):['base','inv','loot','map'].includes(st);
+  const busy=$('#sms')&&$('#sms').classList.contains('on')||typeof qfT!=='undefined'&&qfT;
+  if(ok&&!busy)tipShow(TIPQ.shift())
+}
+function tipShow(k){
+  const d=TIP_DEF.find(x=>x[0]===k);if(!d)return;
+  TIPCUR=d;TIPPG=0;TIPS.seen[k]=1;tipSave();
+  if(G.state==='field'){TIPPREV='field';G.state='tip';P.run=false}else TIPPREV=null;
+  tipRender();
+}
+function tipRender(){
+  let el=$('#tipw');if(!el){el=document.createElement('div');el.id='tipw';document.body.appendChild(el)}
+  const d=TIPCUR,n=d[3].length,last=TIPPG>=n-1,left=TIPQ.length;
+  el.innerHTML=`<div class="tipc" role="dialog" aria-label="튜토리얼"><div class="tiph"><span class="tipi">${d[1]}</span><div><small>튜토리얼 · 처음 해 보는 일${n>1?` · ${TIPPG+1}/${n}`:''}</small><b>${d[2]}</b></div></div><div class="tipb">${d[3][TIPPG]}</div><div class="tipf"><button class="btn pri" onclick="tipNext()">${last?'알겠어요':'다음 ›'}</button><button class="btn" onclick="tipClose()">넘기기${left?` (${left})`:''}</button></div><button class="tipoff" onclick="tipOff()">튜토리얼 그만 보기 · 설정에서 다시 켤 수 있어요</button></div>`;
+  el.classList.add('on');
+  const b=el.querySelector('.btn.pri');if(b)b.focus({preventScroll:true});
+}
+function tipNext(){if(!TIPCUR)return;if(TIPPG<TIPCUR[3].length-1){TIPPG++;tipRender();return}tipClose()}
+function tipClose(){TIPCUR=null;const el=$('#tipw');if(el)el.classList.remove('on');if(G&&G.state==='tip'&&TIPPREV==='field'){G.state='field';last=performance.now()}TIPPREV=null;for(const k in keys)keys[k]=false}
+function tipOff(){tipSet(false);TIPQ=[];tipClose();toast('튜토리얼을 껐습니다. ⚙ 설정에서 다시 켤 수 있어요')}
+addEventListener('keydown',e=>{if(!TIPCUR)return;e.stopImmediatePropagation();e.preventDefault();if(e.code==='Enter'||e.code==='Space'||e.code==='KeyE')tipNext();else if(e.code==='Escape')tipClose()},true);
+setInterval(tipTick,300);
+// 첫 새 게임: 튜토리얼을 볼지 묻는다
+function tutAsk(){
+  G.state='pause';
+  showScreen(`<div class="win big tutask"><h1>처음이신가요?</h1><p>처음 해 보는 일마다 <b>짧은 안내</b>가 한 번씩 뜹니다.<br>안내는 언제든 <b>넘기기</b>할 수 있고, ⚙ 설정에서 끄고 켤 수 있어요.</p><button class="btn pri" onclick="tutPick(1)">튜토리얼과 함께 시작</button><button class="btn" onclick="tutPick(0)">넘기기 · 바로 시작</button><button class="btn" onclick="tutPick(2)">게임 방법 전체 읽기</button></div>`);
+}
+function tutPick(v){
+  try{localStorage.setItem('seoul-survivor-help','1')}catch(e){}
+  tipSet(v!==0);closeScreen();G.state='field';last=performance.now();
+  if(v===2){openHelp(false);HELPSMS=true;return}
+  setTimeout(()=>{if(G)morningSms()},400);
+}
 function loop(now){
   requestAnimationFrame(loop);
   // 창을 닫을 때 last를 performance.now()로 맞추면 이번 프레임 시각보다 늦을 수 있어 음수가 되지 않게 막는다
