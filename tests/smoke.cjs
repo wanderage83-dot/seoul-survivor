@@ -369,7 +369,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(await p.evaluate(()=>G.state==='base'&&$('#modal').classList.contains('on')),`${vp.w}: 거점 열림`);
     for(const t of ['stat','craft','fac','pack']){
       await p.evaluate(t=>{G.tab=t;renderBase()},t);
-      const fit=await p.evaluate(t=>{const w=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');return w.top>=0&&w.bottom<=innerHeight+1&&bd.scrollWidth<=bd.clientWidth+2&&(t==='craft'||bd.scrollHeight<=bd.clientHeight+2)},t);
+      const fit=await p.evaluate(t=>{const w=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');return w.top>=0&&w.bottom<=innerHeight+1&&bd.scrollWidth<=bd.clientWidth+2&&(t==='craft'||t==='fac'||bd.scrollHeight<=bd.clientHeight+2)},t);
       ok(fit||vp.h<500,`${vp.w}: 거점 탭 ${t} 화면 안${fit?'':'(가로는 스크롤 허용)'}`);
       if(out&&t==='fac')await p.screenshot({path:`${out}/base-${vp.w}.png`});
     }
