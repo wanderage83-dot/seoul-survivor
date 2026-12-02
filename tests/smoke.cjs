@@ -84,7 +84,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     const tapAt=async(pt)=>{if(vp.touch)await p.touchscreen.tap(pt.x,pt.y);else await p.mouse.click(pt.x,pt.y)};
     const tm={};
     const g0=await p.evaluate(()=>{Z=[];G.t=10;const sx=P.x/T|0,sy=P.y/T|0;let best=null;
-      for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const tx=sx+i,ty=sy+j;if(!walk(tx,ty)||hyp(i,j)<3)continue;const D=bfs((tx+.5)*T,(ty+.5)*T);const d=D[sy*MW+sx];if(d>2&&d<12&&(!best||d<best.d))best={x:(tx+.5)*T,y:(ty+.5)*T,d}}
+      for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++){const tx=sx+i,ty=sy+j;if(!walk(tx,ty)||hyp(i,j)<3||links.some(l=>Math.abs(l.x-tx)<=2&&Math.abs(l.y-ty)<=2))continue;const D=bfs((tx+.5)*T,(ty+.5)*T);const d=D[sy*MW+sx];if(d>2&&d<12&&(!best||d<best.d))best={x:(tx+.5)*T,y:(ty+.5)*T,d}}
       return best});
     // 화면 오른쪽 위(버튼·조이스틱 없는 곳)에 오도록 플레이어를 옮겨 놓고 누른다
     await tapAt(await scr(g0.x,g0.y));await p.waitForTimeout(80);

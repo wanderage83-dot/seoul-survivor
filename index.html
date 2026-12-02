@@ -503,27 +503,27 @@ const WEAP={
   shotgun:{n:'산탄총',dmg:13,dur:35,cd:1.05,reach:155,col:'#f1a56d',ammo:'shell',noise:430,pellets:[-.21,-.1,0,.1,.21]}
 };
 const LOOT={
-  bin:{n:'쓰레기통',t:[['cloth',.45],['scrap',.3],['wood',.25],['tape',.15],['can',.1]]},
+  bin:{n:'쓰레기통',t:[['cloth',.55],['scrap',.3],['wood',.25],['tape',.15],['can',.1]]},
   parcel:{n:'택배 상자',t:[['cloth',.4],['can',.3],['parts',.25],['fire',.15],['tape',.15]]},
-  trunk:{n:'차 트렁크',t:[['scrap',.5],['parts',.47],['water',.3],['tape',.2],['bat',.08]]},
-  mart:{n:'편의점 선반',t:[['can',.6],['ramen',.5],['water',.7],['water',.3],['bandage',.12]]},
-  pharm:{n:'약국 선반',t:[['bandage',.6],['anti',.35],['water',.2],['bandage',.2]]},
-  hard:{n:'공구 진열대',t:[['scrap',.5],['tape',.5],['parts',.4],['wood',.64],['wood',.38],['scrap',.30],['pipe',.15],['shovel',.1],['axe',.05]]},
+  trunk:{n:'차 트렁크',t:[['cloth',.3],['scrap',.5],['parts',.47],['water',.3],['tape',.2],['bat',.08]]},
+  mart:{n:'편의점 선반',t:[['cloth',.25],['can',.6],['ramen',.5],['water',.7],['water',.3],['bandage',.12]]},
+  pharm:{n:'약국 선반',t:[['cloth',.35],['bandage',.6],['anti',.35],['water',.2],['bandage',.2]]},
+  hard:{n:'공구 진열대',t:[['cloth',.25],['scrap',.5],['tape',.5],['parts',.4],['wood',.64],['wood',.38],['scrap',.30],['pipe',.15],['shovel',.1],['axe',.05]]},
   bus:{n:'버스 안',t:[['water',.4],['cloth',.4],['parts',.3],['can',.15],['bat',.05]]},
-  cafe:{n:'카페 주방',t:[['water',.6],['water',.3],['ramen',.25],['cloth',.2]]},
-  fast:{n:'주방',t:[['can',.3],['ramen',.5],['water',.4],['scrap',.2]]},
-  meat:{n:'식당 주방',t:[['can',.35],['ramen',.3],['water',.3],['wood',.3],['scrap',.2],['axe',.03]]},
+  cafe:{n:'카페 주방',t:[['water',.6],['water',.3],['ramen',.25],['cloth',.4]]},
+  fast:{n:'주방',t:[['cloth',.3],['can',.3],['ramen',.5],['water',.4],['scrap',.2]]},
+  meat:{n:'식당 주방',t:[['cloth',.25],['can',.35],['ramen',.3],['water',.3],['wood',.3],['scrap',.2],['axe',.03]]},
   bar:{n:'술집 창고',t:[['water',.5],['cloth',.3],['wood',.3],['fire',.12],['parts',.1]]},
   beauty:{n:'매대',t:[['bandage',.4],['cloth',.4],['water',.2],['anti',.08]]},
-  clinic:{n:'진료실',t:[['bandage',.6],['anti',.4],['cloth',.2]]},
-  elec:{n:'매장 창고',t:[['parts',.7],['scrap',.4],['tape',.2]]},
-  bank:{n:'창구',t:[['scrap',.3],['parts',.3],['tape',.1]]},
+  clinic:{n:'진료실',t:[['bandage',.6],['anti',.4],['cloth',.45]]},
+  elec:{n:'매장 창고',t:[['cloth',.2],['parts',.7],['scrap',.4],['tape',.2]]},
+  bank:{n:'창구',t:[['cloth',.25],['scrap',.3],['parts',.3],['tape',.1]]},
   villa:{n:'현관 택배함',t:[['cloth',.4],['can',.3],['ramen',.3],['water',.3],['tape',.15],['fire',.08]]},
-  office:{n:'사무실',t:[['water',.4],['parts',.3],['tape',.3],['cloth',.2],['can',.15]]},
-  book:{n:'서가',t:[['cloth',.2],['tape',.4],['wood',.3],['parts',.1],['water',.2]]},
+  office:{n:'사무실',t:[['water',.4],['parts',.3],['tape',.3],['cloth',.35],['can',.15]]},
+  book:{n:'서가',t:[['cloth',.3],['tape',.4],['wood',.3],['parts',.1],['water',.2]]},
   cinema:{n:'매점',t:[['ramen',.5],['water',.5],['cloth',.3],['can',.1]]},
   apparel:{n:'옷 진열대',t:[['cloth',.8],['cloth',.5],['tape',.1]]},
-  mil:{n:'군 보급 상자',t:[['can',.4],['water',.4],['bandage',.4],['anti',.2],['tape',.35],['parts',.62],['scrap',.55],['scrap',.35],['pipe',.1],['axe',.08]]},
+  mil:{n:'군 보급 상자',t:[['cloth',.35],['can',.4],['water',.4],['bandage',.4],['anti',.2],['tape',.35],['parts',.62],['scrap',.55],['scrap',.35],['pipe',.1],['axe',.08]]},
   train:{n:'열차 칸',t:[['water',.4],['cloth',.4],['parts',.35],['bandage',.15],['can',.15],['tape',.15]]}
 };
 const ZT={
@@ -800,8 +800,10 @@ function gen(seed){
   {const DR=mulberry32((seed^0x5eed)>>>0);for(let k=0,n=0;k<600&&n<45;k++){const x=1+(DR()*(MW-2)|0),y=1+(DR()*(MH-2)|0),i=y*MW+x;if((tile[i]!==1&&tile[i]!==3)||solid[i]||resv[i]||solid[i+MW]&&tile[i+MW]!==1)continue;decals.push({x:(x+.5)*T,y:(y+.7)*T,k:['bags','bags','scooter','bike'][DR()*4|0]});n++}}
   // 거점: 먹자골목 안쪽, 골목을 향한 원룸·오피스텔(강남에만)
   if(!MD.home){const seen=new Set();conts=conts.filter(c=>{if(c.car)return true;const k=(c.y/T|0)*MW+(c.x/T|0);if(solid[k]||seen.has(k)||c.type==='none')return false;seen.add(k);return true});makeLots(seed^MD.salt);if(MD===MAPS.nonhyeon)roadLink([37,43,36,38,42],[97,96,95,94],{id:'nG',to:'gangnam',dest:'gN',label:'강남대로 남쪽 · 신논현역 지나 강남역으로',arrow:'▼'});pruneUnreachable();return}
+  // 거점: 강남역 사거리 큰길을 향한 건물 — 골목 깊숙이가 아니라 잘 보이는 곳(강남에만)
   let home=null,bd=1e9;
-  for(const b of buildings){if(b.kind==='tower'||b.kind==='cinema'||b.front!=='alley'||road[b.door.y*MW+b.door.x]!==2)continue;const d=hyp(b.door.x-55,b.door.y-52);if(d<bd){bd=d;home=b}}
+  for(const b of buildings){if(b.kind==='tower'||b.kind==='cinema'||b.lm||b.big||(b.front!=='major'&&b.front!=='minor')||road[b.door.y*MW+b.door.x]===2||b.w<3)continue;const d=hyp(b.door.x-48,b.door.y-74);if(d<bd){bd=d;home=b}}
+  if(!home)for(const b of buildings){if(b.kind==='tower'||b.kind==='cinema'||b.front!=='alley'||road[b.door.y*MW+b.door.x]!==2)continue;const d=hyp(b.door.x-55,b.door.y-52);if(d<bd){bd=d;home=b}}
   home.home=true;home.name='청운 오피스텔';home.kind='villa';home.col='#e6b94c';home.loot='none';home.H=Math.max(home.H,90);home.floors=0;
   HOME_TILE={x:home.door.x,y:home.door.y};
   const seen=new Set();
@@ -3607,9 +3609,9 @@ function bleedTick(dt){
    떠도는 생존자(WANDER): 2일차부터 45% 강남 거리에. 거래·위협·그냥 보내기. 밤이 되면 떠난다. 저장하지 않는다. */
 LOOT.pev={n:'개인 물건',t:[]};
 LOOT.furn={n:'가구 전시장',t:[['wood',.8],['wood',.5],['cloth',.6],['nail',.45],['scrap',.3],['tape',.2],['cloth',.3]]};
-LOOT.market={n:'시장 좌판',t:[['veg',.6],['rice',.5],['kimchi',.45],['spam',.25],['can',.3],['jang',.2],['water',.3]]};
+LOOT.market={n:'시장 좌판',t:[['cloth',.3],['veg',.6],['rice',.5],['kimchi',.45],['spam',.25],['can',.3],['jang',.2],['water',.3]]};
 LOOK.furn='cabinet';LOOK.market='fridge';
-LOOT.drop={n:'구호 물자 상자',t:[['can',.95],['water',.95],['water',.6],['bandage',.75],['anti',.55],['battery',.55],['parts',.6],['tape',.5],['molotov',.3]]};
+LOOT.drop={n:'구호 물자 상자',t:[['cloth',.5],['can',.95],['water',.95],['water',.6],['bandage',.75],['anti',.55],['battery',.55],['parts',.6],['tape',.5],['molotov',.3]]};
 const DROP_AT=160;
 function dropSpot(){
   for(let k=0;k<400;k++){const tx=4+(Math.random()*(MW-8)|0),ty=4+(Math.random()*(MH-8)|0);const d=hyp(tx-HOME_TILE.x,ty-HOME_TILE.y);if(d<16||d>45)continue;if(!walk(tx,ty)||solid[ty*MW+tx])continue;
@@ -5178,7 +5180,7 @@ function loadGame(){
   const zones=d.v===1?{gangnam:{conts:d.conts,cars:d.cars}}:d.zones;
   Object.assign(G,d.G,{floors:{},area:null,floorSave:d.floors||{},zoneSave:zones||{},saveT:15,zone:'gangnam',final:null});
   G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;if(G.seenBri){G.seenNon=1;G.seenSin=1}G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.camps=G.camps||{};ORAID=null;if(d.G.xp==null){const OLD=[0,10,30,60,100,160];G.xp=0;G.skp={};for(const k in (G.sk||{})){const x=G.sk[k]||0;G.xp+=x;let l=0;while(l<5&&x>=OLD[l+1])l++;if(l)G.skp[k]=l}}G.skp=G.skp||{};G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
-  ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();else for(const id of SURV_ORDER){const s=G.surv[id];if(s&&s.st==='lost'&&!buildings.some(b=>b.x===s.bx&&b.y===s.by)){const c=buildings.filter(b=>b.floors>=2&&!b.home);const b=c[Math.random()*c.length|0];if(b)Object.assign(s,{bx:b.x,by:b.y,f:2+(Math.random()*(b.floors-1)|0)})}}
+  ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();else for(const id of SURV_ORDER){const s=G.surv[id];if(s&&s.st==='lost'&&!buildings.some(b=>b.x===s.bx&&b.y===s.by&&!b.home&&b.floors>=2)){const c=buildings.filter(b=>b.floors>=2&&!b.home);const b=c[Math.random()*c.length|0];if(b)Object.assign(s,{bx:b.x,by:b.y,f:2+(Math.random()*(b.floors-1)|0)})}}
   Object.assign(P,d.P,{sta:100,tired:false,sneak:false,bag:d.P.bag||{},search:null,eq:Object.assign({head:null,body:null,pack:null,light:'light'},d.P.eq||{}),bat:d.P.bat??70,lightOn:false,lightManual:false});
   if(P.weapon.id==='fist')P.weapon.dur=Infinity;
   const camera=d.camera;
