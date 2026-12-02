@@ -293,7 +293,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .street-title .btn.pri{background:#765a42;border-color:#c7986d;color:#fff3dd}
 .street-title .goalbox b{word-break:keep-all}
 @media (max-width:600px) and (min-height:501px){
-  #screen:has(.street-title){align-items:flex-end;padding-bottom:calc(18px + env(safe-area-inset-bottom));background-image:linear-gradient(#1218270d 8%,#10131c66 45%,#10131cea 96%),url("art/mood_title.webp");background-position:52% center}
+  #screen:has(.street-title){align-items:flex-end;padding-bottom:calc(18px + env(safe-area-inset-bottom));background-image:linear-gradient(rgba(16,19,28,0) 40%,rgba(16,19,28,.45) 70%,rgba(16,19,28,.88) 100%),url("art/mood_title.webp");background-size:cover;background-position:52% center}
 }
 @media (max-height:500px){.win.street-title{padding:10px 14px}}
 .packtop{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.pbtns{display:flex;gap:6px}.pbtns .btn{flex:1;margin:0;padding:7px 8px;font-size:13px}
@@ -318,6 +318,15 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 #qflash b{display:block;font-size:clamp(16px,4.6vw,21px);line-height:1.3}
 #qflash span{display:block;font-size:13px;color:#c9c2b2;margin-top:5px;line-height:1.4}
 @media (prefers-reduced-motion:reduce){#qflash{transition:opacity .2s;transform:translate(-50%,0)}}
+#screen:has(.tclean){align-items:flex-end;padding-bottom:max(4vh,14px)}
+.street-title.tclean{background:transparent;border:0;box-shadow:none;width:min(440px,100%);padding:0 6px;text-align:center}
+.tclean h1{font-size:clamp(34px,9vw,54px);letter-spacing:.04em;margin:0;color:#fae7cb;text-shadow:0 2px 0 #2a1f2e,0 0 18px rgba(0,0,0,.7)}
+.tclean .tsub{margin:4px 0 12px;font-size:13px;color:#e6dccb;text-shadow:0 1px 3px #000;word-break:keep-all}
+.tclean .tmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tclean .tmenu .btn{background:rgba(18,22,32,.55);border:1px solid rgba(240,225,200,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);color:#f3eadb;padding:10px 8px;font-size:14px}
+.tclean .tmenu .btn.pri{background:rgba(150,108,70,.78);border-color:rgba(240,200,150,.7)}
+.tclean .tmenu small{display:block;margin:2px 0 0;font-size:11px}
+.tclean .best{margin:8px 0 0;font-size:11px;color:#d9d0c0;text-shadow:0 1px 2px #000}
 </style>
 </head>
 <body>
@@ -4717,10 +4726,7 @@ function showScreen(h){const s=$('#screen');s.innerHTML=h;s.classList.add('on')}
 function closeScreen(){$('#screen').classList.remove('on')}
 function titleScreen(){
   const sv=readSave();G=null;document.body.classList.remove('ingame');$('#modal').classList.remove('on');
-  showScreen(`<div class="win big street-title"><h1>서울, 잔류자</h1><p class="sub">감염 40일째. 봉쇄된 서울 강남역.</p>
-  <div class="goalbox"><small>최종 목표</small><b>남산 송신소에서 구조 신호를 보내 서울을 탈출한다</b><span>강남역 → 지하·선로 → 논현 → 신사 → 한남대교 → 남산</span></div>
-  <div class="steps"><div><i>1</i><b>낮: 뒤진다</b><span>거리·건물에서 먹을 것, 물, 재료, 송신기 부품</span></div><div><i>2</i><b>저녁: 돌아온다</b><span>해 지기 전 거점(★ 청운 오피스텔)으로</span></div><div><i>3</i><b>밤: 잔다</b><span>먹고 마시고, 제작·시설을 키우고, 다음 날로</span></div></div>
-  <p class="warnp" style="font-size:12px">체력이 0이 되거나 감염이 100이 되면 끝. 모든 소리는 좀비를 부른다.</p>
+  showScreen(`<div class="win big street-title tclean"><h1>서울, 잔류자</h1><p class="tsub">감염 40일째, 봉쇄된 강남역. 남산 송신소에서 구조 신호를 보내라.</p>
   <div class="tmenu"><button class="btn${sv?' pri':''}" ${sv?'':'disabled'} onclick="loadGame()">▶ 이어하기${sv?` <small>${sv.G.day}일차 ${svTime(sv)}</small>`:' <small>저장 없음</small>'}</button>
   <button class="btn${sv?'':' pri'}" onclick="${sv?"if(confirm('저장된 기록이 지워집니다. 새로 시작할까요?')){clearSave();diffPick()}":'diffPick()'}">✚ 새로 시작</button>
   <button class="btn" onclick="settingsScreen('title')">⚙ 설정</button>

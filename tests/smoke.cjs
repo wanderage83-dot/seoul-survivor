@@ -13,7 +13,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.addInitScript(()=>{try{if(!sessionStorage.getItem('t3d')){localStorage.setItem('seoul-survivor-view2','2d');sessionStorage.setItem('t3d','1')}}catch(e){}});
     await p.goto(url);await p.waitForTimeout(300);
     ok(await p.isVisible('#screen.on'),`${vp.w}: 시작 화면`);
-    ok(await p.evaluate(()=>{const t=$('#screen').textContent;const r=$('#screen .win').getBoundingClientRect();return t.includes('최종 목표')&&t.includes('남산 송신소')&&t.includes('게임 방법')&&r.bottom<=innerHeight+1}),`${vp.w}: 처음 화면에 목표·하루 흐름·게임 방법`);
+    ok(await p.evaluate(()=>{const t=$('#screen').textContent;const r=$('#screen .win').getBoundingClientRect();return t.includes('남산 송신소')&&t.includes('게임 방법')&&r.bottom<=innerHeight+1}),`${vp.w}: 처음 화면에 목표·하루 흐름·게임 방법`);
     await p.click('#screen .btn.pri');await p.waitForTimeout(200);
     ok(await p.evaluate(()=>$('#screen').textContent.includes('난이도')&&$('#screen').textContent.includes('어려움')&&$('#screen .win').getBoundingClientRect().bottom<=innerHeight+1),`${vp.w}: 난이도 고르기`);
     await p.click('#screen .btn.pri');await p.waitForTimeout(400);
