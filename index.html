@@ -375,6 +375,11 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 #mono.on{visibility:visible;opacity:1;animation:monoIn .28s ease-out}
 @keyframes monoIn{from{transform:translate(-50%,-80%) scale(.85);opacity:0}to{transform:translate(-50%,-100%);opacity:1}}
 @media (prefers-reduced-motion:reduce){#mono.on{animation:none}}
+#viewseg{position:fixed;z-index:7;top:150px;right:max(8px,env(safe-area-inset-right));justify-self:auto;padding:3px;gap:3px;flex-direction:column}
+body:not(.ingame) #viewseg{display:none}
+#viewseg button{min-width:74px;min-height:40px;font-size:13.5px;padding:0 8px;gap:4px;justify-content:flex-start}
+#viewseg button span{font-size:15px}
+@media (max-height:500px){#viewseg button{min-width:68px;min-height:36px;font-size:12.5px;padding:0 6px}}
 </style>
 </head>
 <body>
@@ -7770,7 +7775,8 @@ function tutPick(v){
   setTimeout(()=>{if(G)morningSms()},400);
 }
 // 아래 시점 버튼: 한 번 눌러 3D 3인칭·3D 1인칭·2D 중 바로 고른다
-function viewSegSync(){const m=viewMode();for(const b of document.querySelectorAll('#viewseg button')){const on=b.dataset.v===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
+function viewSegSync(){const vs=$('#viewseg');if(vs){if(vs.parentNode!==document.body)document.body.appendChild(vs);const ib=$('#info'),r=ib&&ib.getBoundingClientRect(),sm=$('#sms.on'),sr=sm&&sm.getBoundingClientRect();let b=r&&r.height?r.bottom:2;if(sr&&sr.height&&sr.left>innerWidth*.45&&sr.top<b+60)b=Math.max(b,sr.bottom);const t=Math.round(b+6);if(vs._t!==t){vs._t=t;vs.style.top=t+'px'}}const m=viewMode();for(const b of document.querySelectorAll('#viewseg button')){const on=b.dataset.v===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
+try{const ro=new ResizeObserver(()=>viewSegSync());for(const id of ['#info','#sms'])if($(id))ro.observe($(id));addEventListener('resize',()=>viewSegSync())}catch(e){}
 for(const b of document.querySelectorAll('#viewseg button'))b.addEventListener('click',e=>{e.stopPropagation();if(!G)return;if(viewMode()!==b.dataset.v){setViewMode(b.dataset.v);try{sfx('click')}catch(_){}toast(VIEW_NAME[b.dataset.v]+'로 바꿨다','','view')}viewSegSync();b.blur()});
 /* ─── 주인공 혼잣말: 상태·위험에 따라 머리 위 말풍선(겹치지 않게, 종류마다 쉬는 시간) ─── */
 const MONO_KEY='seoul-survivor-mono';
