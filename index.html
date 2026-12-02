@@ -4138,9 +4138,11 @@ function renderBase(){
       return `<div class="it bld${id==='workbench'&&!done?' first':''}${done?' done':''}"><div class="nm">${f.ic} ${f.n} <span class="cnt">${done?'✔ 설치됨':'가구'}</span><small>${f.d}</small>${done?'':`<small class="chips" style="display:flex;flex-wrap:wrap;gap:3px">${chips(r.need)}</small>`}</div><button ${done||why?'disabled':''} onclick="craft(${i},false);renderBase()">${done?'있음':why==='작업대 필요'?'작업대 먼저':'짓기'}</button></div>`};
     const facRow=id=>{const f=FACS[id],lv=G.fac[id]||0,full=lv>=f.max,nd=facNeed(id),nx=f.lv&&!full?` → ${f.lv[lv][0]}`:'';
       return `<div class="it bld${full?' done':''}"><div class="nm">${f.n} <span class="cnt">시설 Lv${lv}/${f.max}${nx}</span><small>${f.d}</small><small class="chips" style="display:flex;flex-wrap:wrap;gap:3px">${full?'최고 단계':chips(nd)}</small></div><button ${wb&&!full&&has(nd)?'':'disabled'} onclick="build('${id}')">${!wb?'작업대 먼저':lv?'강화':'짓기'}</button></div>`};
+    const BC=G.bcat||'all',FCAT={stove:'furn',bed2:'furn',shelf:'furn',sofa:'furn',lamp:'furn',radio:'furn'},FACCAT={rain:'prod',garden:'prod',smoke:'prod',ratfarm:'prod',barr:'def'};
+    const bt=[['all','전체'],['furn','🛋 가구'],['prod','🌱 생산 시설'],['def','🛡 방어']].map(([k,n])=>`<button class="${BC===k?'on':''}" onclick="G.bcat='${k}';renderBase()">${n}</button>`).join('');
     const fl=Object.keys(FURN).filter(id=>FURN[id].need),order=[...fl.filter(id=>id==='workbench'),...fl.filter(id=>id!=='workbench'&&!hasF(id)),...fl.filter(id=>id!=='workbench'&&hasF(id))];
     body=(wb?'':`<div class="bldtip">🛠 <b>작업대부터 짓자.</b> 작업대가 있어야 다른 가구·시설을 짓고, 도구·무기·방어구를 만든다.</div>`)+mats
-      +`<div class="list">${order.slice(0,1).map(furnRow).join('')}<h4 class="bldh">방에 놓는 가구</h4>${order.slice(1).map(furnRow).join('')}<h4 class="bldh">옥상·입구 시설 (단계가 오른다)</h4>${Object.keys(FACS).map(facRow).join('')}</div>
+      +`<div class="ctabs">${bt}</div><div class="list">${order.slice(0,1).map(furnRow).join('')}${BC==='all'||BC==='furn'?`<h4 class="bldh">🛋 방에 놓는 가구</h4>${order.slice(1).filter(id=>(FCAT[id]||'furn')==='furn').map(furnRow).join('')}`:''}${BC==='all'||BC==='prod'?`<h4 class="bldh">🌱 생산 시설 — 매일 아침 물·채소·쥐, 밤새 육포</h4>${Object.keys(FACS).filter(id=>(FACCAT[id]||'prod')==='prod').map(facRow).join('')}`:''}${BC==='all'||BC==='def'?`<h4 class="bldh">🛡 방어 — 3일마다 오는 밤 습격</h4>${Object.keys(FACS).filter(id=>FACCAT[id]==='def').map(facRow).join('')}`:''}</div>
       <p style="color:var(--dim);font-size:12px;margin:8px 0 0">다음 습격: ${G.day%3===0?'오늘 밤':(3-G.day%3)+'일 뒤 밤'} · 습격 세기 ${Math.ceil(G.day/3)} · 바리케이드가 막는다</p>`;
   }else if(tab==='ally'){
     body=allyTab();
@@ -6295,9 +6297,9 @@ function sunLight(){const t=G.t,N=NIGHT,mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
   else if(t<N-20){const k=(t-(N-100))/80;c=mix(DAY,DUSK,k);a=.2+.04*k}
   else if(t<N+25){const k=(t-(N-20))/45;c=mix(DUSK,MOON,k);a=.24-.2*k}
   else{c=MOON;a=.045}
-  if(G.rain){c=mix(c,[170,180,195],.6);a*=.5}
+  if(G.rain){c=[150,158,170];a=0}// 비 오는 날은 흐려서 빛이 들지 않는다
   const p=clamp(t/N,0,1),dx=t>N?24:-80+160*p,len=t>N?150:150+60*Math.abs(p-.5)*2+(t>N-100?60:0);
-  return {c:c.map(v=>v|0),a,dx,len,night:t>N+25}}
+  return {c:c.map(v=>v|0),a,dx,len,night:t>N+25,rain:!!G.rain}}
 // 창문 칸: 실내 위쪽 벽 6칸마다. 거점 옥탑방은 모두, 다른 건물은 「종종」(층·자리마다 고정된 약 2/3)
 function winSlots(tx0=0,tx1=MW-1){const y=IN_OY,o=[];if(!G.area)return o;const home=inHome(),b=G.area.b,f=G.area.f;
   for(let x=Math.max(0,tx0);x<=Math.min(MW-1,tx1);x++){if(x%6!==1||tile[y*MW+x]!==6||tile[(y+1)*MW+x]!==5)continue;if(!home&&hashF(b.x*7+x,b.y*13+f*31)<.34)continue;o.push(x)}return o}
@@ -6305,7 +6307,8 @@ function drawShafts(tx0,tx1){
   const y=IN_OY,Y=y*T,L=sunLight(),[r,g,bl]=L.c;
   for(const x of winSlots(tx0,tx1)){const X=x*T;
     ctx.fillStyle='#2a3550';ctx.fillRect(X+5,Y+T-15,22,11);
-    ctx.fillStyle=L.night?'#26355a':`rgb(${(r*.6+60)|0},${(g*.6+70)|0},${(bl*.6+90)|0})`;ctx.fillRect(X+7,Y+T-13,8,7);ctx.fillRect(X+17,Y+T-13,8,7);
+    ctx.fillStyle=L.night?'#26355a':L.rain?'#5d6673':`rgb(${(r*.6+60)|0},${(g*.6+70)|0},${(bl*.6+90)|0})`;ctx.fillRect(X+7,Y+T-13,8,7);ctx.fillRect(X+17,Y+T-13,8,7);
+    if(L.a<=0){if(L.rain){ctx.fillStyle='rgba(200,210,225,.35)';for(let k=0;k<3;k++)ctx.fillRect(X+9+k*6,Y+T-13+((performance.now()/90+k*5)%7),1,3)}continue}
     const dx=L.dx,ln=L.len,pts=[[X+7,Y+T],[X+25,Y+T],[X+25+dx,Y+T+ln],[X+7+dx,Y+T+ln]];SHAFTS.push({pts,a:L.a});
     const gr=ctx.createLinearGradient(X,Y+T,X+dx,Y+T+ln);gr.addColorStop(0,`rgba(${r},${g},${bl},${L.a})`);gr.addColorStop(1,`rgba(${r},${g},${bl},0)`);
     ctx.globalCompositeOperation='lighter';ctx.fillStyle=gr;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.fill();
@@ -6318,7 +6321,7 @@ function drawShafts(tx0,tx1){
 function winShafts3D(){const T3=V3.T;if(!V3.wsh){const g=new T3.ConeGeometry(1,1,4,1,true);g.rotateY(Math.PI/4);g.translate(0,-.5,0);const m=new T3.InstancedMesh(g,beamMat(),24);m.count=0;m.renderOrder=4;m.frustumCulled=false;V3.scene.add(m);
     const pg=new T3.PlaneGeometry(1,1);pg.rotateX(-Math.PI/2);const pm=new T3.InstancedMesh(pg,new T3.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.55,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T3.CanvasTexture(c)})(),color:0xffffff,transparent:true,opacity:1,depthWrite:false,blending:T3.AdditiveBlending,toneMapped:false}),24);pm.count=0;pm.renderOrder=2;pm.frustumCulled=false;V3.scene.add(pm);V3.wsh={m,pm,key:''}}
   const W=V3.wsh;if(!G.area){W.m.count=0;W.pm.count=0;return}
-  const L=sunLight(),xs=winSlots(),key=goKey()+'|'+xs.join(',')+'|'+L.dx.toFixed(0)+'|'+L.len.toFixed(0);
+  const L=sunLight(),xs=L.a>0?winSlots():[],key=goKey()+'|'+xs.join(',')+'|'+L.dx.toFixed(0)+'|'+L.len.toFixed(0);
   if(W.key!==key){W.key=key;const M=new T3.Matrix4(),q=new T3.Quaternion(),up=new T3.Vector3(0,-1,0),v=new T3.Vector3(),pos=new T3.Vector3(),sc=new T3.Vector3();let n=0;
     for(const x of xs.slice(0,24)){const wx=x+.5,wz=IN_OY+1.02,wy=1.25,fx=wx+L.dx/T,fz=wz+L.len/T;v.set(fx-wx,-wy,fz-wz);const len=v.length();v.normalize();q.setFromUnitVectors(up,v);pos.set(wx,wy,wz);sc.set(.42,len,.42);M.compose(pos,q,sc);W.m.setMatrixAt(n,M);
       M.makeScale(1.5,1,1.1);M.setPosition(fx,.03,fz);W.pm.setMatrixAt(n,M);n++}
