@@ -13,6 +13,6 @@ for(const [w,h] of [[390,844],[844,390],[1280,720]]){const errs=[];const mob=w<1
   Object.assign(r,await p.evaluate(()=>{const R=e=>e&&e.getBoundingClientRect(),v=R($('#viewseg')),o={};o.inView=v.left>=0&&v.right<=innerWidth+1&&v.bottom<=innerHeight+1&&v.top>=0;
     o.topRight=v.right>=innerWidth-24&&v.top<innerHeight*.6;o.big=[...document.querySelectorAll('#viewseg button')].every(x=>{const r=x.getBoundingClientRect();return r.height>=36&&r.width>=60});
     const hit=(a,b)=>a&&b&&a.width&&b.width&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
-    o.noOverlap=!['#hotbar','#btns','#bars','#goal','#info','#lcol'].some(s=>hit(v,R($(s))));return o}));
+    o.noOverlap=!['#hotbar','#btns','#bars','#goal','#info','#lcol'].some(s=>hit(v,R($(s))));const m=R($('#mini'));o.mini=!!m&&m.width>=50&&m.right>=innerWidth-24&&m.top<innerHeight*.5&&!hit(m,v)&&!['#lcol','#hotbar','#btns'].some(s=>hit(m,R($(s))));return o}));
   const bad=Object.entries(r).filter(([k,v])=>!v);console.log((bad.length||errs.length?'✗ ':'✓ ')+w+' '+JSON.stringify(r)+(errs.length?' '+errs[0]:''));if(bad.length||errs.length)fail++;await p.close()}
 await b.close();if(fail){console.log('시점 버튼 실패');process.exit(1)}console.log('시점 버튼 통과')})();

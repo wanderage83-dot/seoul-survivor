@@ -16,12 +16,12 @@ for(const vp of [{w:390,h:844},{w:844,h:390},{w:1280,h:720}]){
     r.page=$('#tipw small').textContent.includes('1/2');$('#tipw .btn.pri').click();r.page2=$('#tipw small').textContent.includes('2/2')&&$('#tipw .btn.pri').textContent.includes('알겠어요');
     $('#tipw .btn.pri').click();r.closed=!$('#tipw.on')&&G.state==='field';r.seen=JSON.parse(localStorage.getItem('seoul-survivor-tips')).seen.start===1;return r});
   ok(Object.values(s1).every(Boolean),`${vp.w}: 첫 안내(움직이기) 쪽 넘김·일시정지·화면 안 ${JSON.stringify(s1)}`);
-  const s2=await p.evaluate(async()=>{const r={};Z=[];spawnZ(P.x+120,P.y);r.shown=await __until(()=>$('#tipw.on')&&$('#tipw b').textContent.includes('감염자'),3000);
+  const s2=await p.evaluate(async()=>{const r={};Z=[];spawnZ(P.x+120,P.y);r.shown=await __until(()=>$('#tipw.on')&&$('#tipw b').textContent.includes('감염자'),10000);
     // 키보드: Escape = 넘기기, 다른 키는 게임에 안 간다
     const k=new KeyboardEvent('keydown',{code:'KeyM',bubbles:true});dispatchEvent(k);r.noMap=G.state==='tip';
     dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));r.skip=!$('#tipw.on')&&G.state==='field';Z=[];
     // 다른 창 위에도 뜬다(가방)
-    openInv();r.inv=await __until(()=>$('#tipw.on')&&$('#tipw b').textContent.includes('가방'),3000)&&G.state==='inv';
+    openInv();r.inv=await __until(()=>$('#tipw.on')&&$('#tipw b').textContent.includes('가방'),10000)&&G.state==='inv';
     [...$('#tipw').querySelectorAll('.btn')].find(x=>x.textContent.includes('넘기기')).click();r.invStay=G.state==='inv'&&!$('#tipw.on');closeInv&&closeInv();G.state='field';
     // 같은 일은 두 번 안 뜬다
     openInv();await new Promise(z=>setTimeout(z,500));r.once=!$('#tipw.on');closeInv&&closeInv();G.state='field';

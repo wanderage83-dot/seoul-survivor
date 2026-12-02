@@ -42,7 +42,7 @@ async function checkTouchSpace(page, viewport) {
     await page.touchscreen.tap(x,y);
   }
   assert.equal(await page.evaluate(()=>window.hudWorldTouches),points.length);
-  assert.equal(await page.locator('#mini').isVisible(),false);
+  assert.equal(await page.locator('#mini').isVisible(),true);
   await page.locator('#mapbtn').tap();
   assert.equal(await page.evaluate(()=>G.state),'map');
   await page.evaluate(()=>{closeMap();GO=null});
