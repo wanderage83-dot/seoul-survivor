@@ -413,6 +413,51 @@ body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset
 @media (max-height:500px){.win.runsetup{max-width:min(96vw,800px)!important;width:min(96vw,800px)!important;padding:8px 14px!important;gap:3px!important}.runsetup h2{font-size:17px;margin:0}.runsetup .rmeta{font-size:12px;margin:0}
  .runsetup .rgrid{grid-template-columns:repeat(4,minmax(0,1fr));margin:2px 0 4px;gap:4px}.runsetup .ru{padding:4px 7px}.runsetup .ru b{font-size:12px}.runsetup .ru small{font-size:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  .runsetup .rbtns .btn{padding-top:6px;padding-bottom:6px}}
+
+/* 별자리 */
+.win.treewin{width:min(1000px,100%);height:100%;max-height:100%;overflow:hidden}
+.treewin .tbody{display:flex;flex-direction:column;gap:6px;overflow:hidden;padding:8px 10px}
+.treewin .tbody>.stat,.treewin .tbody>.tdesc{margin:0!important}
+.tview{position:relative;flex:1;min-height:150px;border:1px solid #3a3550;border-radius:10px;overflow:hidden;touch-action:none;cursor:grab;
+ background:radial-gradient(1px 1px at 12% 22%,#fff9 50%,transparent 60%),radial-gradient(1px 1px at 72% 14%,#fff7 50%,transparent 60%),radial-gradient(1.5px 1.5px at 38% 78%,#fff8 50%,transparent 60%),radial-gradient(1px 1px at 88% 66%,#fff6 50%,transparent 60%),radial-gradient(1px 1px at 55% 45%,#fff5 50%,transparent 60%),radial-gradient(ellipse at center,#221d3d 0%,#0c0b16 72%)}
+.tsvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tl line{stroke:#ffffff1e;stroke-width:2}
+.tl line.op{stroke:#ffffff60;stroke-dasharray:6 6}
+.tl line.on{stroke-width:4;filter:drop-shadow(0 0 5px currentColor)}
+.nd{cursor:pointer}
+.nd .dot{fill:#1e1b30;stroke:#4d4769;stroke-width:2}
+.nd.on .dot{fill:var(--c);stroke:#fff;stroke-width:2.5;filter:drop-shadow(0 0 6px var(--c))}
+.nd.on .halo{fill:var(--c);opacity:.25}
+.nd.op .dot{fill:#2c2846;stroke:var(--c);stroke-width:3}
+.nd.op .halo{fill:none;stroke:var(--c);stroke-width:2.5;animation:tpulse 1.5s ease-in-out infinite}
+.nd.sel .dot{stroke:#fff;stroke-width:4.5}
+.nd.root .dot{fill:#e0d6ff}
+.nd .ic{font-size:14px;text-anchor:middle;fill:#fff;pointer-events:none}
+.nd.k .ic{font-size:18px}
+.nd .lbl{font-size:12px;text-anchor:middle;fill:#d8d1f2;paint-order:stroke;stroke:#0c0b16;stroke-width:3.5px;pointer-events:none}
+.nd.off .lbl{fill:#7c7698}.nd.off .ic{opacity:.45}
+.nd.r .lbl,.nd.k .lbl{font-weight:700;font-size:13px}
+.tview.far .nd.s .lbl,.tview.far .nd.e .lbl{display:none}
+.tsvg .br{font-size:32px;font-weight:800;text-anchor:middle;opacity:.5;pointer-events:none}
+.nd.pop .dot{animation:tpop .7s ease-out}
+@keyframes tpulse{50%{opacity:.2}}@keyframes tpop{0%{transform:scale(2.4)}60%{transform:scale(.85)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.nd.op .halo,.nd.pop .dot{animation:none}}
+.tzoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:5px}
+.tzoom button{width:36px;height:36px;padding:0;font-size:18px;border-radius:9px;background:#00000080}
+.tinfo{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:#ffffff08;min-height:58px}
+.ti-h{display:flex;align-items:center;gap:8px}.ti-h b{font-size:15px}.ti-h small{opacity:.7;flex:1;min-width:0}.ti-h button{flex:none;white-space:nowrap;min-height:34px;padding:0 12px;font-size:13px}.ti-h .pri{background:#7a5a1c;border-color:#c99a3a;color:#fff3d4}.ti-h button:disabled{background:#2a2840;color:#b3adcf;border-color:#4d4769}
+.ti-d{font-size:13px;margin-top:3px;color:#d9d3ef}
+.tsum summary{cursor:pointer;font-size:12px;opacity:.85}
+.tsum>div{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:12px;margin-top:4px;max-height:84px;overflow:auto}
+.tsum span{background:#ffffff12;border-radius:6px;padding:2px 6px}
+@media (max-height:500px){
+ .treewin .tbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,36%);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:8px}
+ .treewin .tview{grid-column:1;grid-row:1/5;min-height:0}
+ .treewin .tbody>.stat,.treewin .tbody>.tdesc,.treewin .tinfo,.treewin .tsum{grid-column:2}
+ .treewin .tsum{overflow:auto;min-height:0}
+ .treewin .ti-h{flex-wrap:wrap}.treewin .ti-h button{width:100%}
+ .treewin .wfoot{display:none}.treewin .whead{padding:6px 12px}
+}
 </style>
 </head>
 <body>
@@ -634,7 +679,17 @@ const RECIPES=[
   {c:'arms',stage:4,n:'산탄 ×3',need:{scrap:2,parts:1},out:{shell:3},camp:1,batch:1,d:'산탄총 발사 1회에 산탄 1개'},
   {c:'arms',stage:5,n:'권총탄 비축 ×15',need:{scrap:2,parts:2},out:{cartridge:15},camp:1,batch:1,d:'기본 제작보다 같은 재료로 탄약을 더 얻는다'},
   {c:'arms',stage:5,n:'산탄 비축 ×8',need:{scrap:3,parts:2},out:{shell:8},camp:1,batch:1,d:'송신소 방어를 위한 산탄 비축'},
-  {c:'arms',stage:0,n:'무기 수리',need:{tape:1,scrap:1},act:'repair',d:'든 무기 내구 +15'}
+  {c:'arms',stage:0,n:'무기 수리',need:{tape:1,scrap:1},act:'repair',d:'든 무기 내구 +15'},
+  {c:'arms',tree:'ab',n:'야구방망이',need:{blank:2,tape:1},out:{bat:1},d:'✦ 별자리 · 공격 12 · 내구 30 · 빠르게 휘두른다'},
+  {c:'arms',tree:'as',n:'삽',need:{scrap:2,blank:1,binding:1},out:{shovel:1},d:'✦ 별자리 · 공격 18 · 내구 45 · 길게 닿는다'},
+  {c:'arms',tree:'am',n:'화염병 ×3',need:{soju:2,cloth:2},out:{molotov:3},hand:1,batch:1,d:'✦ 별자리 · 한 번에 세 병'},
+  {c:'arms',tree:'ax',n:'소방도끼',need:{fitting:1,scrap:3,blank:1},out:{axe:1},camp:1,d:'✦ 별자리 · 공격 26 · 내구 50 · 가장 센 근접 무기'},
+  {c:'med',tree:'s5h',n:'쑥 해열제',need:{ssuk:3,soju:1},out:{anti:1},hand:1,d:'✦ 별자리 · 항생제 대용 · 감염을 크게 낮춘다'},
+  {c:'def',tree:'s7h',n:'오토바이 헬멧',need:{scrap:2,paddingkit:1,binding:1},out:{helmet:1},camp:1,d:'✦ 별자리 · 머리 장비 · 받는 피해 −12%'},
+  {c:'tool',tree:'t5r',n:'등산 배낭',need:{cloth:4,binding:2,fitting:1},out:{backpack:1},camp:1,d:'✦ 별자리 · 가방 칸이 크게 늘어난다'},
+  {c:'arms',tree:'c3r',n:'화살 ×10',need:{blank:2,scrap:1},out:{arrow:10},hand:1,batch:1,d:'✦ 별자리 · 활 화살 열 개'},
+  {c:'food',tree:'c5k',n:'큰 솥 부대찌개 ×3',need:{spam:2,ramen:2,kimchi:1,water:2},out:{budae:3},fire:1,d:'✦ 별자리 · 한 솥에 세 그릇'},
+  {c:'arms',tree:'c6',n:'부탄가스 폭탄 ×2',need:{butane:3,tape:1,nail:3},out:{bomb:2},hand:1,batch:1,d:'✦ 별자리 · 폭탄 둘을 한 번에'}
 ];
 const RCAT=[['parts','가공 재료'],['arms','무기·탄약'],['def','방어'],['med','의료'],['tool','도구'],['prep','손질'],['food','요리']];
 const FACS={
@@ -2499,7 +2554,7 @@ function renderInv(){
   }
   m.innerHTML=`<div class="win inv"><div class="whead"><div><h2>가방</h2><small>받는 피해 −${Math.round(gearDef()*100)}% · 물릴 확률 −${Math.round(gearBite()*100)}%</small></div><button class="btn x" onclick="closeInv()">✕</button></div>
   <div class="wbody"><div class="slots">${slots}</div>${wbar()}<div class="bagwrap"><div class="bag" style="--gw:${GW};--gh:${GH}">${bg}${its}</div><div class="sortbtn"><button onclick="sortInv('type');renderInv()" title="종류별로 모으기">정렬</button><button onclick="sortInv('size');renderInv()" title="큰 것부터 빈틈없이">정리</button></div></div>${ov.length?`<p class="desc no">⚠ 가방에 안 들어간 물건: ${ov.map(t=>ITEMS[t.id].n).join(', ')} — 「정리」하거나 버리자</p>`:''}${det}</div>
-  <div class="wfoot"><button onclick="openSkills('inv')">⭐ 스킬${skPts()?` (${skPts()})`:''}</button>${INVBACK!=='base'?`<button onclick="INVCRAFT=!INVCRAFT;INVSEL=null;renderInv()">${INVCRAFT?'가방 보기':'🔨 만들기'}</button>`:''}<button onclick="closeInv()">닫기</button></div></div>`;
+  <div class="wfoot"><button onclick="openSkills('inv')">✦ 별자리${skPts()?` (${skPts()})`:''}</button>${INVBACK!=='base'?`<button onclick="INVCRAFT=!INVCRAFT;INVSEL=null;renderInv()">${INVCRAFT?'가방 보기':'🔨 만들기'}</button>`:''}<button onclick="closeInv()">닫기</button></div></div>`;
   m.classList.add('on');
   const bag=m.querySelector('.bag');if(bag){bag.onpointerdown=bagDown;bag.onpointermove=bagMove;bag.onpointerup=bagUp;bag.onpointercancel=bagCancel}
 }
@@ -3262,20 +3317,111 @@ const SKILLS={melee:{n:'근접 전투',ic:'⚔',eff:l=>`피해 +${l*6}%`},tough:
   cook:{n:'요리',ic:'🍳',eff:l=>`${l*20}% 확률로 한 그릇 더`},craft:{n:'손재주',ic:'🔨',eff:l=>`${l*12}% 확률로 재료 하나 아낌 · 수리 +${l*4}`}};
 const SK_MAX=5,lvXp=l=>5*(l-1)*(l+2);
 function plLv(){const x=(G&&G.xp)||0;let l=1;while(x>=lvXp(l+1))l++;return l}
-function skLv(k){return (G&&G.skp&&G.skp[k])||0}
+function skLv(k){return Math.min(SK_MAX,((G&&G.skp&&G.skp[k])||0)+treeStat(k))}
 const skSpent=()=>Object.values(G.skp||{}).reduce((a,b)=>a+b,0);
-const skPts=()=>Math.max(0,plLv()-1-skSpent());
-function skGain(k,n){if(!G)return;const l0=plLv();G.xp=(G.xp||0)+n;const l1=plLv();if(l1>l0){toast(`⬆ 레벨 ${l1}! 스킬 포인트 +${l1-l0} — 가방(🎒)·거점의 ⭐ 스킬에서 올리자${matchMedia('(pointer:fine)').matches?' (K)':''}`,'gold','lvup');sfx('level')}}
-function skUp(k){if(!G||!SKILLS[k]||skPts()<1||skLv(k)>=SK_MAX)return;G.skp=G.skp||{};G.skp[k]=skLv(k)+1;sfx('level');toast(`${SKILLS[k].ic} ${SKILLS[k].n} ${G.skp[k]}단계 — ${SKILLS[k].eff(G.skp[k])}`,'gold','sk'+k);if($('#modal').dataset.sk)openSkills($('#modal').dataset.sk);else if(G.state==='base')renderBase()}
-function skHead(){const l=plLv(),x=G.xp||0,a=lvXp(l),b=lvXp(l+1),pc=(x-a)/(b-a)*100,p=skPts();return `<div class="stat"><span>⭐ Lv.${l}</span>${bar(pc,'#c9a0ff')}<b>${x-a}/${b-a}</b></div><p class="desc" style="margin:2px 0 6px">${p?`<b style="color:#ffd76a">스킬 포인트 ${p}개</b> — 아래에서 올릴 스킬을 고르자`:'싸우고·뒤지고·요리하고·만들고·몰래 다니면 경험치가 쌓여 레벨이 오르고, 레벨마다 스킬 포인트 1개'}</p>`}
+const skPts=()=>Math.max(0,plLv()-1-skSpent()-((G&&G.tree)||[]).length);
+function skGain(k,n){if(!G)return;const l0=plLv();G.xp=(G.xp||0)+n*(1+treeVal('xp'));const l1=plLv();if(l1>l0){toast(`⬆ 레벨 ${l1}! 별 +${l1-l0} — 가방(🎒)·거점의 ✦ 별자리에서 찍자${matchMedia('(pointer:fine)').matches?' (K)':''}`,'gold','lvup');sfx('level')}}
+function skUp(k){if(!G||!SKILLS[k]||skPts()<1||skLv(k)>=SK_MAX)return;const N=treeBuild(),q=Object.keys(N).filter(treeHas),from={};q.forEach(x=>from[x]=null);for(let h=0;h<q.length;h++){const id=q[h];if(N[id].kind==='s'&&N[id].v===k&&!treeHas(id)){let x=id;while(from[x]&&!treeHas(from[x]))x=from[x];treeTake(x);return}for(const l of N[id].links)if(!(l in from)){from[l]=id;q.push(l)}}}
+function skHead(){const l=plLv(),x=G.xp||0,a=lvXp(l),b=lvXp(l+1),pc=(x-a)/(b-a)*100,p=skPts();return `<div class="stat"><span>⭐ Lv.${l}</span>${bar(pc,'#c9a0ff')}<b>${Math.floor(x-a)}/${b-a}</b></div><p class="desc tdesc" style="margin:2px 0 6px">${p?`<b style="color:#ffd76a">찍을 별 ${p}개</b> — 빛나는 별을 눌러 찍자`:'싸우고·뒤지고·요리하고·만들면 경험치가 쌓이고, 레벨마다 별 1개'}</p>`}
 function skList(){const p=skPts();return `<div class="list sk">${Object.keys(SKILLS).map(k=>{const l=skLv(k),S=SKILLS[k];return `<div class="it"><div class="nm"><b>${S.ic} ${S.n}</b> <span class="pips">${'●'.repeat(l)}${'○'.repeat(SK_MAX-l)}</span><small class="d">${l?S.eff(l):'아직 없음'}${l<SK_MAX?` → 다음: ${S.eff(l+1)}`:''}</small></div><button ${p&&l<SK_MAX?'class="pri"':'disabled'} onclick="skUp('${k}')">${l>=SK_MAX?'최대':'+1'}</button></div>`}).join('')}</div>`}
-function skRows(){return skHead()+`<button onclick="openSkills('base')">⭐ 스킬 보기${skPts()?` (${skPts()})`:''}</button>`}
+function skRows(){return skHead()+`<button onclick="openSkills('base')">✦ 별자리 보기${skPts()?` (${skPts()})`:''}</button>`}
 function openSkills(back){
-  if(!G)return;back=back||'field';if(back==='field'&&G.state!=='field')return;if(back==='field')G.state='talk';
+  if(!G)return;back=back||'field';if(back==='field'&&G.state!=='field'&&!(G.state==='talk'&&$('#modal').dataset.sk==='field'))return;if(back==='field')G.state='talk';
   const m=$('#modal');m.dataset.sk=back;const close=back==='inv'?"$('#modal').dataset.sk='';renderInv()":back==='base'?"$('#modal').dataset.sk='';renderBase()":"$('#modal').dataset.sk='';talkEnd()";
-  m.innerHTML=`<div class="win"><div class="whead"><div><h2>⭐ 스킬</h2><small>레벨 ${plLv()} · 남은 포인트 ${skPts()}</small></div><button class="x" onclick="${close}">✕</button></div><div class="wbody">${skHead()}${skList()}</div><div class="wfoot"><button class="pri" onclick="${close}">닫기</button></div></div>`;
-  m.classList.add('on');
+  if(!TSEL||!treeBuild()[TSEL]||skPts()&&!treeOpen(TSEL)&&!(TSEL===TPOP&&treeHas(TSEL))){const N=treeBuild();TSEL=Object.keys(N).find(treeOpen)||TSEL}
+  m.innerHTML=`<div class="win treewin"><div class="whead"><div><h2>✦ 별자리</h2><small>레벨 ${plLv()} · 찍을 별 <b>${skPts()}</b> · 찍은 별 ${(G.tree||[]).length}/${Object.keys(treeBuild()).length-1}</small></div><button class="x" onclick="${close}">✕</button></div><div class="wbody tbody">${skHead()}<div class="tview">${treeSvg()}<div class="tzoom"><button onclick="treeZoom(1.25)" aria-label="확대">＋</button><button onclick="treeZoom(.8)" aria-label="축소">−</button><button onclick="treeCenter(TSEL)" aria-label="고른 별로">⌖</button></div></div><div class="tinfo">${treeInfo()}</div><details class="tsum"><summary>지금 효과 모아 보기</summary><div>${treeSum()}</div></details></div><div class="wfoot"><button class="pri" onclick="${close}">닫기</button></div></div>`;
+  m.classList.add('on');treeBind();TPOP=null;
 }
+/* ───────── 별자리(스킬 나무) ─────────
+   레벨마다 별 1개. 가운데 「잔류자」에서 이어진 별만 찍을 수 있다. 네 갈래(전투·생존·은신·제작)와 그 사이 다리 별.
+   별 종류: s(스킬 단계 +1, skLv가 셈·최대 5) e(효과 수치, treeVal로 합) r(제작법 해금, RECIPES의 tree) k(핵심 별: 효과 여러 개).
+   찍은 별은 G.tree(id 배열, 저장). 옛 G.skp(직접 올린 단계)는 그대로 센다. */
+const TBR={atk:{n:'전투',ic:'⚔',a:-90,c:'#ff6b5b'},sur:{n:'생존',ic:'🛡',a:0,c:'#6be08a'},stl:{n:'은신·수색',ic:'🥷',a:90,c:'#6bb6ff'},cra:{n:'제작',ic:'🔨',a:180,c:'#ffcf5a'}};
+const TEFF={crit:['치명타 확률',v=>`+${Math.round(v*100)}%`],critx:['치명타 피해',v=>`+${Math.round(v*100)}%`],sneakx:['기습 피해',v=>`+${Math.round(v*100)}%`],
+  loot:['뒤질 때 물건 하나 더',v=>`${Math.round(v*100)}% 확률`],bite:['물려서 감염될 확률',v=>`−${Math.round(v*100)}%`],bleed:['출혈 확률',v=>`−${Math.round(v*100)}%`],
+  hunger:['배고픔·갈증 줄어드는 속도',v=>`−${Math.round(v*100)}%`],barr:['습격 바리케이드 내구',v=>`+${Math.round(v*100)}%`],xp:['얻는 경험치',v=>`+${Math.round(v*100)}%`],
+  dur:['무기가 닳을 확률',v=>`−${Math.round(v*100)}%`],rng:['원거리 무기 피해',v=>`+${Math.round(v*100)}%`],ammo:['쏠 때 탄 아낄 확률',v=>`${Math.round(v*100)}%`],spd:['걷기·달리기 속도',v=>`+${Math.round(v*100)}%`]};
+// [id, 갈래, 앞(f), 옆(s), 이어진 별(공백), 종류, 값, 이름, 설명(r만)]
+const TREE_SPEC=[
+ ['a1','atk',1,0,'root','s','melee','칼끝'],['a2','atk',2,0,'a1','e',{crit:.03},'매의 눈'],['ab','atk',2.6,-1.3,'a2','r','bat','방망이 깎기','야구방망이를 만든다(손질 목재·테이프)'],
+ ['a3','atk',3,.2,'a2','s','melee','단련'],['as','atk',3.5,-2.3,'ab','r','shovel','삽날 갈기','삽을 만든다(고철·손질 목재·결속 끈)'],['a4','atk',4,0,'a3','e',{critx:.25},'급소'],
+ ['a4r','atk',4.4,1.4,'a4','e',{crit:.03},'노려보기'],['a5','atk',5,-.3,'a4','s','melee','피의 맛'],['ad','atk',5.4,1.9,'a4r','s','melee','물러서지 않기'],
+ ['a6','atk',6,0,'a5','e',{crit:.03},'틈 읽기'],['a6b','atk',6.2,-1.6,'a5','e',{critx:.25},'뼈 부수기'],['am','atk',6.6,2.5,'ad','r','molo3','화염병 상자','화염병 3개를 한 번에(소주 2·천 2)'],
+ ['a7','atk',7,.4,'a6','s','melee','숨 고르기'],['ax','atk',7.7,-1.8,'a6b a7','r','axe','붉은 도끼','소방도끼를 만든다(보강 부품·고철·손질 목재) — 거점 작업대'],
+ ['a8','atk',8.3,.2,'a7','k',{crit:.06,critx:.4},'광전사'],
+ ['s1','sur',1,0,'root','s','tough','굳은살'],['s2','sur',2,0,'s1','e',{hunger:.1},'허기 참기'],['s2b','sur',2.5,1.3,'s2','s','stamina','긴 호흡'],
+ ['s3','sur',3,0,'s2','s','tough','버티기'],['s3m','sur',3.3,-1.4,'s2','s','medic','지혈'],['s4','sur',4,0,'s3','e',{bite:.15},'두꺼운 소매'],
+ ['s4m','sur',4.4,-1.9,'s3m','s','medic','봉합'],['s4s','sur',3.7,2.4,'s2b','s','stamina','달리는 다리'],['s5','sur',5,0,'s4','s','tough','멍든 갈비'],
+ ['s5h','sur',5.3,-2.5,'s4m','r','herb','쑥 해열제','쑥 3·소주 1로 항생제를 만든다'],['s5s','sur',4.9,2.9,'s4s','e',{hunger:.1},'빈속에 익숙'],
+ ['s6','sur',6,.2,'s5','e',{bite:.15},'목 감싸기'],['s6m','sur',6.4,-1.4,'s5 s5h','s','medic','야전 의무병'],['s6s','sur',6,2.7,'s5s','s','stamina','폐활량'],
+ ['s7','sur',7,0,'s6','s','tough','뼈대'],['s7h','sur',7.3,-1.9,'s6m','r','helmet','헬멧 덧대기','오토바이 헬멧을 만든다(고철·안감 묶음·결속 끈)'],['s7s','sur',7,2.3,'s6s','e',{bleed:.3},'피 아끼기'],
+ ['s8','sur',8.3,0,'s7','k',{barr:.4,hunger:.1},'불굴'],['s8m','sur',8.2,-1.4,'s7h','s','medic','손이 기억한다'],['s8s','sur',8,1.6,'s7s','s','stamina','마라토너'],
+ ['t1','stl',1,0,'root','s','search','손끝'],['t2','stl',2,0,'t1','e',{loot:.05},'눈썰미'],['t2s','stl',2.4,-1.3,'t2','s','sneak','발끝 걷기'],
+ ['t3','stl',3,.2,'t2','s','search','서랍 뒤'],['t3s','stl',3.4,-2.3,'t2s','e',{sneakx:.3},'등 뒤의 칼'],['t4','stl',4,0,'t3','e',{loot:.05},'숨은 칸'],
+ ['t4s','stl',4.4,-1.6,'t3s','s','sneak','그림자 밟기'],['t4r','stl',4.3,1.5,'t4','e',{spd:.05},'가벼운 발'],['t5','stl',5,-.2,'t4','s','search','도둑의 감'],
+ ['t5s','stl',5.5,-2.5,'t4s','s','sneak','숨 죽이기'],['t5r','stl',5.4,2.4,'t4r','r','pack','배낭 꿰매기','등산 배낭을 만든다(천·결속 끈·보강 부품)'],['t6','stl',6,0,'t5','e',{loot:.06},'빈집 털이'],
+ ['t6s','stl',6.4,-1.4,'t5s','e',{sneakx:.3},'목덜미'],['t7','stl',7,.2,'t6','s','search','뒤진 자리'],['t7s','stl',7.5,-2.3,'t6s','s','sneak','소리 없는 손'],
+ ['t7r','stl',6.8,2.1,'t5r t6','e',{spd:.05},'골목 지름길'],['t8','stl',8.3,0,'t7','k',{loot:.1,sneakx:.4},'도둑고양이'],['t8b','stl',8,1.4,'t7','s','search','천 번째 상자'],
+ ['t8s','stl',8.3,-1.3,'t7s','s','sneak','유령'],
+ ['c1','cra',1,0,'root','s','craft','손재주'],['c2','cra',2,0,'c1','e',{xp:.1},'배우는 손'],['c2k','cra',2.4,1.4,'c2','s','cook','불 조절'],
+ ['c3','cra',3,0,'c2','s','craft','공구 감각'],['c3r','cra',3.3,-1.5,'c2','r','arrow10','화살 다발','화살 10개를 한 번에(손질 목재 2·고철 1)'],['c4','cra',4,0,'c3','e',{dur:.15},'손질'],
+ ['c4k','cra',3.6,2.5,'c2k','s','cook','간 맞추기'],['c4r','cra',4.5,-2.3,'c3r','e',{rng:.1},'명사수'],['c5','cra',5,0,'c4','s','craft','설계도'],
+ ['c5k','cra',4.9,2.9,'c4k','r','pot','큰 솥 부대찌개','부대찌개 3그릇을 한 솥에'],['c5r','cra',5.7,-2.6,'c4r','e',{ammo:.12},'탄 아끼기'],['c6','cra',6,.2,'c5','r','bomb2','폭탄 공방','부탄가스 폭탄 2개를 한 번에'],
+ ['c6k','cra',6.1,2.4,'c5k','s','cook','손맛'],['c7','cra',7,0,'c6','s','craft','눈대중'],['c7r','cra',6.9,-2,'c5r c6','e',{rng:.1},'숨 참고 쏘기'],
+ ['c7k','cra',7.3,2.7,'c6k','s','cook','요리사'],['c8','cra',8.3,0,'c7','k',{dur:.25,ammo:.12,xp:.1},'장인'],['c8c','cra',8.1,1.3,'c7','s','craft','명장'],['c8k','cra',8.5,2.6,'c7k','s','cook','서울의 맛']];
+// 갈래 사이 다리 별: [id, 각도, 반지름, 효과, 이름]
+const TREE_BRIDGE=[['x1',-45,4.4,{barr:.2},'판자 장인'],['x2',45,4.4,{hunger:.08},'아껴 먹기'],['x3',135,4.4,{loot:.04},'버린 것 줍기'],['x4',-135,4.4,{dur:.1},'날 세우기'],
+  ['y1',-45,7.4,{crit:.03},'전우의 등'],['y2',45,7.4,{bite:.1},'질긴 살갗'],['y3',135,7.4,{xp:.1},'기록하는 손'],['y4',-135,7.4,{ammo:.1},'남은 한 발']];
+const TU=64;let TREE=null;
+function treeBuild(){if(TREE)return TREE;const N={root:{id:'root',x:0,y:0,kind:'root',n:'잔류자',links:[]}};
+  for(const [id,b,f,s,ln,kind,v,n,d] of TREE_SPEC){const a=TBR[b].a*Math.PI/180;N[id]={id,b,kind,v,n,d,x:(Math.cos(a)*f-Math.sin(a)*s)*TU,y:(Math.sin(a)*f+Math.cos(a)*s)*TU,links:ln.split(' ')}}
+  const bs=['atk','sur','stl','cra'];
+  for(const [id,deg,r,v,n] of TREE_BRIDGE){const a=deg*Math.PI/180,x=Math.cos(a)*r*TU,y=Math.sin(a)*r*TU;const nb=bs.filter(b=>{let d=Math.abs(((TBR[b].a-deg+540)%360)-180);return d<50});
+    const links=nb.map(b=>Object.values(N).filter(o=>o.b===b).sort((p,q)=>hyp(p.x-x,p.y-y)-hyp(q.x-x,q.y-y))[0].id);N[id]={id,b:'x',kind:'e',v,n,x,y,links}}
+  for(const o of Object.values(N))for(const l of o.links)if(N[l]&&!N[l].links.includes(o.id))N[l].links.push(o.id);
+  return TREE=N}
+const treeHas=id=>id==='root'||!!(G&&G.tree&&G.tree.includes(id));
+function treeOpen(id){const N=treeBuild();return !treeHas(id)&&!!N[id]&&N[id].links.some(treeHas)}
+function treeVal(e){if(!G||!G.tree||!G.tree.length)return 0;const N=treeBuild();let v=0;for(const id of G.tree){const o=N[id];if(o&&(o.kind==='e'||o.kind==='k')&&o.v[e])v+=o.v[e]}return v}
+function treeStat(k){if(!G||!G.tree)return 0;const N=treeBuild();let n=0;for(const id of G.tree)if(N[id]&&N[id].kind==='s'&&N[id].v===k)n++;return n}
+function treeEff(o){if(o.kind==='s'){const S=SKILLS[o.v],l=skLv(o.v);return `${S.ic} ${S.n} +1단계 → ${S.eff(Math.min(SK_MAX,l+(treeHas(o.id)?0:1)))}${l>=SK_MAX&&!treeHas(o.id)?' (이미 최대)':''}`}
+  if(o.kind==='r')return `🔓 제작 해금 — ${o.d}`;if(o.kind==='root')return '모든 별자리는 여기서 시작한다';
+  return Object.entries(o.v).map(([k,v])=>`${TEFF[k][0]} ${TEFF[k][1](v)}`).join(' · ')}
+function treeTake(id){if(!G)return false;const N=treeBuild(),o=N[id];if(!o||!treeOpen(id)||skPts()<1)return false;G.tree=G.tree||[];G.tree.push(id);sfx('level');
+  TSEL=id;TPOP=id;toast(`✦ ${o.n} — ${treeEff(o).replace(/ → /,' · ')}`,'gold','tree');if(o.kind==='r')seenMark();if($('#modal').dataset.sk)openSkills($('#modal').dataset.sk);else if(G.state==='base')renderBase();return true}
+// 화면: SVG 별자리 + 끌어서 이동·휠/집기 확대·눌러서 고르기
+let TV=null,TSEL=null,TPOP=null;
+function treeSvg(){const N=treeBuild(),L=[],seen=new Set(),col=o=>o.b&&TBR[o.b]?TBR[o.b].c:'#e0d6ff';
+  for(const o of Object.values(N))for(const l of o.links){const k=[o.id,l].sort().join('-');if(seen.has(k))continue;seen.add(k);const p=N[l];const a=treeHas(o.id),b=treeHas(l);
+    L.push(`<line x1="${o.x|0}" y1="${o.y|0}" x2="${p.x|0}" y2="${p.y|0}" class="${a&&b?'on':a||b?'op':''}"${a&&b?` style="stroke:${col(o.b?o:p)};color:${col(o.b?o:p)}"`:''}/>`)}
+  const lab=[];const S=[];
+  for(const [b,B] of Object.entries(TBR)){const a=B.a*Math.PI/180;S.push(`<text class="br" x="${(Math.cos(a)*9.7*TU)|0}" y="${(Math.sin(a)*9.7*TU+8)|0}" fill="${B.c}">${B.ic} ${B.n}</text>`)}
+  for(const o of Object.values(N)){const h=treeHas(o.id),op=treeOpen(o.id),r=o.kind==='root'?20:o.kind==='k'?17:o.kind==='r'?14:o.kind==='e'?10:8,c=col(o);
+    const ic=o.kind==='r'?'🔓':o.kind==='k'?'✦':o.kind==='root'?'★':'';
+    S.push(`<g class="nd ${o.kind} ${h?'on':op?'op':'off'}${o.id===TSEL?' sel':''}${o.id===TPOP?' pop':''}" data-id="${o.id}" transform="translate(${o.x|0} ${o.y|0})" style="--c:${c}">${h||op?`<circle class="halo" r="${r+9}"/>`:''}<circle class="dot" r="${r}"/>${ic?`<text class="ic" y="${r>15?6:5}">${ic}</text>`:''}<text class="lbl" y="${r+15}">${o.n}</text></g>`)}
+  return `<svg class="tsvg" xmlns="http://www.w3.org/2000/svg"><g class="tg"><g class="tl">${L.join('')}</g>${S.join('')}</g></svg>`}
+function treeInfo(){const N=treeBuild(),o=N[TSEL];const p=skPts();
+  if(!o)return `<div class="ti-h"><b>별을 눌러 보자</b></div><div class="ti-d">빛나는 테두리의 별은 지금 찍을 수 있다. 끌어서 둘러보고, 휠·두 손가락·＋−로 확대한다. 🔓 별은 새 제작법, ✦ 별은 갈래 끝 핵심 별.</div>`;
+  const kind={s:'스킬',e:'효과',r:'제작 해금',k:'핵심 별',root:'시작'}[o.kind],br=o.b&&TBR[o.b]?TBR[o.b].n:o.b==='x'?'갈래 사이':'';
+  const h=treeHas(o.id),op=treeOpen(o.id);
+  const btn=h?`<button disabled>✓ 찍음</button>`:op?`<button class="pri" onclick="treeTake('${o.id}')"${p?'':' disabled'}>${p?'✦ 별 찍기':'포인트 없음'}</button>`:`<button disabled>이어진 별부터</button>`;
+  return `<div class="ti-h"><b style="color:${o.b&&TBR[o.b]?TBR[o.b].c:'#e0d6ff'}">${o.n}</b><small>${br?br+' · ':''}${kind}</small>${btn}</div><div class="ti-d">${treeEff(o)}</div>`}
+function treeSum(){const rows=Object.keys(SKILLS).map(k=>{const l=skLv(k);return l?`<span>${SKILLS[k].ic} ${SKILLS[k].n} ${l}</span>`:''}).join('');
+  const ef=Object.keys(TEFF).map(k=>{const v=treeVal(k);return v?`<span>${TEFF[k][0]} ${TEFF[k][1](v)}</span>`:''}).join('');
+  const rc=TREE_SPEC.filter(s=>s[5]==='r'&&treeHas(s[0])).map(s=>`<span>🔓 ${s[7]}</span>`).join('');
+  return rows+ef+rc||'<span>아직 찍은 별이 없다</span>'}
+function treeApply(){const v=$('#modal .tview');if(!v||!TV)return;const g=v.querySelector('.tg');const w=v.clientWidth,h=v.clientHeight;g.setAttribute('transform',`translate(${(w/2+TV.x).toFixed(1)} ${(h/2+TV.y).toFixed(1)}) scale(${TV.s.toFixed(3)})`);v.classList.toggle('far',TV.s<.8)}
+function treeZoom(f,cx,cy){const v=$('#modal .tview');if(!v)return;const w=v.clientWidth,h=v.clientHeight;cx=cx??w/2;cy=cy??h/2;const s0=TV.s,s1=clamp(s0*f,.28,2.2);const wx=(cx-w/2-TV.x)/s0,wy=(cy-h/2-TV.y)/s0;TV.s=s1;TV.x=cx-w/2-wx*s1;TV.y=cy-h/2-wy*s1;treeApply()}
+function treeCenter(id){const v=$('#modal .tview');if(!v)return;const o=treeBuild()[id||'root'];TV.x=-o.x*TV.s;TV.y=-o.y*TV.s;treeApply()}
+function treeBind(){const v=$('#modal .tview');if(!v)return;const ptr=new Map();let mv=0,d0=0,s0=1;
+  if(!TV){const w=v.clientWidth,h=v.clientHeight;TV={x:0,y:0,s:clamp(Math.min(w,h)/(2*4.8*TU),.34,1.3)}}treeApply();
+  v.addEventListener('wheel',e=>{e.preventDefault();const q=v.getBoundingClientRect();treeZoom(e.deltaY<0?1.15:1/1.15,e.clientX-q.left,e.clientY-q.top)},{passive:false});
+  v.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;v.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});mv=0;if(ptr.size===2){const [a,b]=[...ptr.values()];d0=hyp(a.x-b.x,a.y-b.y);s0=TV.s}});
+  v.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    if(ptr.size===1){mv+=Math.abs(dx)+Math.abs(dy);TV.x+=dx;TV.y+=dy;treeApply()}else if(ptr.size===2){mv=99;const [a,b]=[...ptr.values()],q=v.getBoundingClientRect();const d=hyp(a.x-b.x,a.y-b.y);if(d0>0)treeZoom(s0*d/d0/TV.s,(a.x+b.x)/2-q.left,(a.y+b.y)/2-q.top)}});
+  const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size===0&&mv<8&&e.type==='pointerup'){const el=document.elementFromPoint(e.clientX,e.clientY),g=el&&el.closest('.nd');if(g)treeSelect(g.dataset.id)}};
+  v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up)}
+function treeSelect(id){TSEL=id;TPOP=null;const v=$('#modal .tview');if(!v)return;v.querySelectorAll('.nd.sel').forEach(g=>g.classList.remove('sel'));const g=v.querySelector(`.nd[data-id="${id}"]`);if(g)g.classList.add('sel');$('#modal .tinfo').innerHTML=treeInfo()}
 
 /* ───────── 첫날 할 일 ─────────
    다섯 가지를 차례로. 끝낼 때마다 보상(가방에 자리가 없으면 창고). G.task=끝낸 수(저장), G.cnt=셈(뒤지기·손질). 목표 칸 위에 보인다. */
@@ -4332,7 +4478,7 @@ const raidNight=()=>(G.day===1||G.day%3===0)&&G.raidWon!==G.day;
 const doorTile=()=>({x:HR.x+(HR.w>>1),y:HR.y+HR.h});
 function raidStart(){
   $('#modal').classList.remove('on');G.state='field';const s=Math.ceil(G.day/3),d=doorTile();
-  const max=50+(G.fac.barr||0)*70+(crew().includes('gangseok')?40:0);
+  const max=Math.round((50+(G.fac.barr||0)*70+(crew().includes('gangseok')?40:0))*(1+treeVal('barr')));
   const first=G.day===1;RAID={t:0,dur:first?30:45,n:first?4:5+3*s,arr:0,q:0,hp:max,max,broken:false,spT:0,bang:0,crewT:0,first};
   solid[d.y*MW+d.x]=1;Z=[];
   toast(first?'🚨 첫 밤 — 작은 무리가 문을 두드린다! 30초만 버티자 · 문 앞에서 ✋ 나무판으로 고친다':'🚨 습격! 문 앞 바리케이드를 지켜라 — 문 앞에서 ✋ 나무판으로 고친다','red','raid');sfx('alarm');
@@ -4433,7 +4579,7 @@ function attack(){
     if(d>w.reach+z.r||first&&!touch&&!los(P.x,P.y,z.x,z.y))continue;
     if(Math.abs(angdiff(fa,Math.atan2(dy,dx)))>(first&&touch?2.2:1.1)&&(first?!touch:d>z.r+P.r+4))continue;
     if(first&&touch&&!hit&&Math.abs(angdiff(fa,Math.atan2(dy,dx)))>1.1)setOrbit(Math.atan2(-dx,-dy));// 옆·뒤에 붙은 적을 치면 그쪽으로 고개를 돌린다
-    let dmg=w.dmg*(.85+R()*.3)*(1+.06*skLv('melee'));const sneak=z.state!=='chase',crit=!sneak&&R()<.12+.02*skLv('melee');if(crit)dmg*=1.8;if(sneak){dmg*=1.6+.15*skLv('sneak')+(P.sneak?.9:0);skGain('sneak',P.sneak?3:2)}skGain('melee',1);
+    let dmg=w.dmg*(.85+R()*.3)*(1+.06*skLv('melee'));const sneak=z.state!=='chase',crit=!sneak&&R()<.12+.02*skLv('melee')+treeVal('crit');if(crit)dmg*=1.8+treeVal('critx');if(sneak){dmg*=1.6+.15*skLv('sneak')+treeVal('sneakx')+(P.sneak?.9:0);skGain('sneak',P.sneak?3:2)}skGain('melee',1);
     z.hp-=dmg;z.hitT=.15;hit++;if(z.hp>0&&R()<.5)sfx('zhurt',{x:z.x,y:z.y});
     const l=d||1;move(z,dx/l*(crit?34:sneak?26:20),dy/l*(crit?34:sneak?26:20));
     if(z.state!=='chase'){z.state='chase';z.lost=0;if(z.type==='screamer'&&z.hp>0)scream(z)}
@@ -4442,7 +4588,7 @@ function attack(){
   hit+=hitCritters(fa,w.reach);swingFx(fa,w.reach,hit);
   for(const z of Z)if(z.hp<=0)killZ(z);
   Z=Z.filter(z=>z.hp>0);
-  if(hit&&P.weapon.id!=='fist'){P.weapon.dur--;if(P.weapon.dur<=0){toast(`${w.n}이(가) 부러졌다!`,'red');P.weapon={id:'fist',dur:Infinity}}}
+  if(hit&&P.weapon.id!=='fist'&&R()>=treeVal('dur')){P.weapon.dur--;if(P.weapon.dur<=0){toast(`${w.n}이(가) 부러졌다!`,'red');P.weapon={id:'fist',dur:Infinity}}}
   noise(P.x,P.y,hit?95:35,0);sfx(hit?'hit':'swing');
   if(hit)shake=Math.max(shake,3);
 }
@@ -4459,7 +4605,7 @@ function shotWall(dx,dy,reach){
   return reach;
 }
 function fireWeapon(id,w,angle){
-  take(P.bag,w.ammo);
+  if(R()>=treeVal('ammo'))take(P.bag,w.ammo);
   const targets=[...Z,...CR.filter(c=>!c.fly&&(c.k!=='pigeon'||G.t<=NIGHT))];
   const damage=new Map();
   for(const offset of w.pellets||[0]){
@@ -4475,7 +4621,7 @@ function fireWeapon(id,w,angle){
     }
     if(target){
       const falloff=w.pellets?1-.4*end/w.reach:1;
-      damage.set(target,(damage.get(target)||0)+w.dmg*falloff);
+      damage.set(target,(damage.get(target)||0)+w.dmg*falloff*(1+treeVal('rng')));
     }
     const start=Math.min(end,24);
     fx.push({k:'shot',x:P.x+start*dx,y:P.y+start*dy,ex:P.x+end*dx,ey:P.y+end*dy,vx:0,vy:0,t:0,life:id==='bow'?.17:.09,col:w.col});
@@ -4566,7 +4712,7 @@ function finishSearch(){
   const c=sr.c;skGain('search',1);(G.cnt=G.cnt||{}).search=(G.cnt.search||0)+1;
   if(c.sq){sqFound(c);return}if(c.fs){fsFound(c);return}
   if(c.pev&&!(G.pev||{})[c.pev]){LOOTC=c;pevFound(c);return}
-  if(!c.loot)c.loot=rollLoot(c.type,c.tx!==undefined?FLOOR_LOOT:1);
+  if(!c.loot){c.loot=rollLoot(c.type,c.tx!==undefined?FLOOR_LOOT:1);if(R()<treeVal('loot')){const t=LOOT[c.type].t.filter(([i])=>!RARE.has(i));if(t.length){c.loot.push(t[R()*t.length|0][0]);toast('✦ 눈썰미 — 하나 더 찾았다','gold','tloot')}}}
   if(c.car&&c.car.alarm&&!c.car.fired){c.car.fired=true;alarm(c.car)}
   if(!c.loot.length){c.empty=true;toast(`${LOOT[c.type].n}: 쓸 만한 게 없다`);noteTry();return}
   openLoot(c);if(!c.drop&&!c.car)noteTry2=1;
@@ -4612,8 +4758,8 @@ function useItem(id,s){
 function hurtPlayer(z){if(Math.random()<.35)monoSay('hit');
   sfx('hurt');
   const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
-  if(R()<(z.type==='dog'?.3:.15)*(1-gearDef()*.5)){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
-  if(z.type!=='dog'&&R()<.33*(1-gearBite())){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
+  if(R()<(z.type==='dog'?.3:.15)*(1-gearDef()*.5)*(1-treeVal('bleed'))){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
+  if(z.type!=='dog'&&R()<.33*(1-gearBite())*(1-treeVal('bite'))){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
   for(let i=0;i<6;i++)fx.push({k:'blood',x:P.x,y:P.y-12,vx:(R()-.5)*120,vy:(R()-.5)*120,t:0,life:.5});
   if(P.search)P.search=null;
 }
@@ -4641,11 +4787,11 @@ function update(dt){
   if(mag>0){
     const l=hyp(mx,my);const ux=mx/l,uy=my/l;if(!closeView){P.fx=ux;P.fy=uy}
     const weak=P.food<=0||P.water<=0;
-    const load=bagWeight()/capKg(),spd=(run?150:sneak?55:95)*(weak?.75:1)*(0.5+.5*mag)*(1-.25*clamp((load-.6)/.4,0,1));
+    const load=bagWeight()/capKg(),spd=(run?150:sneak?55:95)*(1+treeVal('spd'))*(weak?.75:1)*(0.5+.5*mag)*(1-.25*clamp((load-.6)/.4,0,1));
     move(P,ux*spd*dt,uy*spd*dt);P.ph+=dt*spd*.12;
     P.stepT-=dt;if(P.stepT<=0){P.stepT=run?.35:sneak?.8:.6;noise(P.x,P.y,run?150:(sneak?12:42)*(1-.1*skLv('sneak')),run?1:0,'255,255,255');sfx('step',{run,vol:sneak?.35:1})}
   }
-  P.food=Math.max(0,P.food-.0425*DF().hun*dt);P.water=Math.max(0,P.water-(run?.095:.055)*(raining()?.5:1)*DF().hun*dt);
+  {const tk=1-treeVal('hunger');P.food=Math.max(0,P.food-.0425*DF().hun*tk*dt);P.water=Math.max(0,P.water-(run?.095:.055)*(raining()?.5:1)*DF().hun*tk*dt)}
   if(P.food<=0||P.water<=0){P.hp-=.6*dt;P.cause='starve'}
   bleedTick(dt);
   P.atkCd-=dt;P.hurt-=dt;P.swing-=dt;
@@ -4934,6 +5080,7 @@ function craftStation(r,field){
   return needsWorkbench(r)?'옥탑방 작업대':'옥탑방';
 }
 function craftWhy(r,field){
+  if(r.tree&&!treeHas(r.tree))return '별자리 필요';
   if(r.stage>craftStage())return '구역 미도달';
   const st=field?P.bag:baseStock();
   if(r.furn&&hasF(r.furn))return '설치됨';
@@ -5009,7 +5156,7 @@ function craftMaterial(i,field){
 function craftList(field){
   seenMark();
   const cat=G.ccat||'food',level=craftStage(),camp=field===2,st=field?P.bag:baseStock();
-  const rows=RECIPES.map((r,i)=>[r,i]).filter(([r])=>recipeContext(r,field,cat));
+  const rows=RECIPES.map((r,i)=>[r,i]).filter(([r])=>(!r.tree||treeHas(r.tree))&&recipeContext(r,field,cat));
   const lockedByItem=rows.filter(([r])=>!known(r));
   const keys=[...new Set(lockedByItem.map(([r])=>ITEMS[r.key].n))];
   const listed=rows.filter(([r])=>known(r)).map(([r,i])=>({r,i,why:craftWhy(r,field)}));
@@ -5303,7 +5450,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},bossDone:G.bossDone||{}},
+      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},tree:G.tree||[],bossDone:G.bossDone||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -5314,7 +5461,7 @@ function loadGame(){
   newGame();
   const zones=d.v===1?{gangnam:{conts:d.conts,cars:d.cars}}:d.zones;
   Object.assign(G,d.G,{floors:{},area:null,floorSave:d.floors||{},zoneSave:zones||{},saveT:15,zone:'gangnam',final:null});
-  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;if(G.seenBri){G.seenNon=1;G.seenSin=1}G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.camps=G.camps||{};ORAID=null;if(d.G.xp==null){const OLD=[0,10,30,60,100,160];G.xp=0;G.skp={};for(const k in (G.sk||{})){const x=G.sk[k]||0;G.xp+=x;let l=0;while(l<5&&x>=OLD[l+1])l++;if(l)G.skp[k]=l}}G.skp=G.skp||{};G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
+  G.fac=Object.assign({rain:0,garden:0,barr:0,smoke:0,ratfarm:0},G.fac);G.mood=G.mood||{};G.furn=G.furn||{};G.sk=G.sk||{};RAID=null;WANDER=null;if(G.seenBri){G.seenNon=1;G.seenSin=1}G.diff=G.diff||'normal';G.req=G.req||null;G.drop=G.drop||null;G.camps=G.camps||{};ORAID=null;if(d.G.xp==null){const OLD=[0,10,30,60,100,160];G.xp=0;G.skp={};for(const k in (G.sk||{})){const x=G.sk[k]||0;G.xp+=x;let l=0;while(l<5&&x>=OLD[l+1])l++;if(l)G.skp[k]=l}}G.skp=G.skp||{};if(d.G.tree==null){G.tree=[];if(Object.keys(G.skp).length){G.skp={};setTimeout(()=>toast('✦ 스킬이 별자리로 바뀌었다 — 올렸던 포인트를 별로 돌려받았다','gold'),1600)}}G.cnt=G.cnt||{};if(d.G.task==null)G.task=G.day>1?TASKS.length:0;
   ZC={};zoneGen('gangnam');if(!d.G.surv)placeSurvivors();else for(const id of SURV_ORDER){const s=G.surv[id];if(s&&s.st==='lost'&&!buildings.some(b=>b.x===s.bx&&b.y===s.by&&!b.home&&b.floors>=2)){const c=buildings.filter(b=>b.floors>=2&&!b.home);const b=c[Math.random()*c.length|0];if(b)Object.assign(s,{bx:b.x,by:b.y,f:2+(Math.random()*(b.floors-1)|0)})}}
   Object.assign(P,d.P,{sta:100,tired:false,sneak:false,bag:d.P.bag||{},search:null,eq:Object.assign({head:null,body:null,pack:null,light:'light'},d.P.eq||{}),bat:d.P.bat??70,lightOn:false,lightManual:false});
   if(P.weapon.id==='fist')P.weapon.dur=Infinity;
@@ -5354,7 +5501,7 @@ const HELP=[
  ['🔊 소리와 좀비','걷기·달리기·공격·뒤지기 모두 <b>소리</b>를 낸다. 소리를 들은 좀비가 확인하러 온다.<br>눈치채지 못한 좀비를 치면 기습 피해. <b>비명꾼</b>은 다른 좀비를 부르니 먼저 잡자. 깜박이는 차 트렁크는 경보가 울린다.<br><b>특수 개체</b>(2일차부터): <b style="color:#b8ff8a">침뱉이</b>는 멀리서 산성 침을 뱉는다(맞으면 감염) — 엄폐하며 다가가자. <b style="color:#ff9a6a">자폭자</b>는 가까이 오면 깜빡이다 터지고, 때려 잡아도 터진다 — 활·총·폭죽으로 멀리서. <b>대형 건물</b>(교부타워·CGB 강남 등 지도마다 두 곳)은 5층까지 넓고, 꼭대기에 <b style="color:#ff7a6a">거대 감염자</b>가 있다. 잡으면 좋은 장비를 남긴다.<br><b style="color:#ff6a5a">⚠ 소굴</b>(빨간 원) 안에서 좀비에게 들키거나 뛰면 좀비 무리가 쏟아져 나온다. 살금살금 지나가거나, 각오하고 싸우면 무리는 좋은 물건을 떨어뜨린다. 폭죽(5)을 던져 좀비를 끌어낼 수 있다.'],
  ['🎒 뒤지기와 가방','상자·가게·차 트렁크 앞에서 [E/✋] → 전리품 창에서 줍는다.<br>가방은 <b>칸</b>으로 찬다. 끌어서 옮기고, 「정렬」·「정리」로 빈칸을 만든다. 무기·헬멧·조끼·배낭·손전등은 장비 칸에 끼운다.'],
  ['🏠 거점과 동료','거점은 걸어 다니는 <b>옥탑방</b>이다. 침낭에서 자고, 창고 상자·간이 화로를 쓴다. <b>작업대</b>(창고 상자 → 🔨 건설)를 놓아야 도구·방어·의료 제작과 시설 짓기가 된다. 침대·찬장·소파·조명·무전기 같은 가구도 만들 수 있다.<br>거점에서 창고 정리, <b>제작</b>(요리·붕대·폭죽·무기), <b>시설</b>(빗물 받이·텃밭·바리케이드). 3일마다 밤 습격이 온다.<br>쥐·비둘기·들개를 잡아 <b>식칼로 손질하고 불에 익히면</b> 음식이 된다. 날고기는 감염, 요리는 며칠 뒤 상한다. 판자 막이·경보줄·쥐덫은 가방에서 「놓기」.<br>생존자 5명이 건물 위층에 숨어 있다. 재난문자·동료 탭의 신호를 따라가 데려오면 매일 돕는다.<br><b>⛺ 임시 거점</b>: 논현·신사·한남대교·남산 바깥에서 잠깐 멈춰 서면 「여기에 거점 잡기」 단추가 뜬다(PC는 B, 나무판 2). 구역마다 한 곳. 잠·짐 8종·모닥불 요리가 되지만, 자리가 나쁘면 잘 때마다 무리가 온다. 고를 때 들리는 단서를 잘 듣자. 지하는 안 된다.'],
- ['📈 레벨·스킬·습격','싸우고·뒤지고·요리하고·만들고·몰래 다니면 <b>경험치</b>가 쌓여 <b>레벨</b>이 오르고, 레벨마다 <b>스킬 포인트</b> 1개. 가방(🎒)이나 거점의 <b>⭐ 스킬</b>(PC는 K)에서 8가지 중 골라 올린다: 근접 전투·강인함·지구력·은신·뒤지기·응급처치·요리·손재주(각 5단계).<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
+ ['📈 레벨·스킬·습격','싸우고·뒤지고·요리하고·만들고·몰래 다니면 <b>경험치</b>가 쌓여 <b>레벨</b>이 오르고, 레벨마다 <b>별</b> 1개를 얻어 가방(🎒)이나 거점의 <b>✦ 별자리</b>(PC는 K)에서 가운데와 이어진 별을 찍는다. 스킬 단계·치명타·뒤지기 같은 효과·🔓 새 제작법·✦ 핵심 별이 네 갈래로 펼쳐져 있다.<br><b>3일마다 밤 습격</b>: 침낭에서 「🛡 습격 막기」를 고르면 옥탑방 문 바리케이드를 직접 45초 지킨다. 문 앞에서 [E/✋]로 나무판을 써 고치고, 뚫리면 들어오는 좀비를 잡는다. 막으면 아무것도 잃지 않는다. 첫날엔 왼쪽 <b>📋 할 일</b>을 따라가면 보상을 준다. 소리는 일시정지 메뉴에서 끈다.'],
  ['🦶 기력·사건','<b>기력</b>(발밑 막대): 달리면 줄고 다 쓰면 숨이 차서 잠깐 못 달린다. <b>🦶 살금살금</b>(C·🦶): 느리지만 조용하고, 뒤에서 치면 크게 들어간다.<br><b>🩸 출혈</b>은 붕대로 멈춘다.<br><b>📦 보급 낙하</b>(정오, 좀비가 몰린다) · <b>📻 의뢰</b>(창고에 물건을 두면 보상) · <b>🧍 떠도는 생존자</b>(거래·위협·보내기)가 가끔 생긴다.'],
  ['🎮 조작','<b>누르기</b> 땅을 누르면 그곳으로 걸어가고, <b>두 번 빨리 누르면 달린다</b>. 좀비를 누르면 쫓아가 때리고, 상자·계단·사람을 누르면 가서 쓴다. 2D에서 누른 채 끌면 계속 따라간다. <b>건물</b>은 빛나는 입구(🚪) 앞에 서면 뜨는 <b>「🚪 들어가기」 단추</b>를 눌러야 들어간다<br><b>PC</b> 이동 WASD · 달리기 Shift · 살금살금 C · 공격 Space · 클릭 가기·공격 · 뒤지기·들어가기 E · 폭죽 F/Q · 아이템 1~5 · 가방 Tab · 손전등 L · 지도 M<br><b>휴대폰</b> 화면을 눌러 이동 · 3D에서는 화면을 좌우로 끌어 회전 · 지도 옆 버튼으로 1인칭과 3인칭 전환 · 오른쪽 ⚔ 공격 · ✋ 뒤지기 · 🚪 단추로 건물 들어가기 · 🏃 달리기 · 🧨 폭죽 · 위쪽 아이템 줄 · 오른쪽 위 미니맵(누르면 지도)']
 ];
@@ -5507,7 +5654,7 @@ function nowTask(){
     return {u:1,t:'🌆 해가 진다 — 거점으로 돌아가자'};
   }
   if(G.day%3===0&&G.t>=NIGHT-70&&G.zone==='gangnam'&&G.raidWon!==G.day)return {u:1,t:'🚨 오늘 밤 강남 거점 습격 — 바리케이드를 올리거나 침낭에서 「습격 막기」'};
-  if(skPts()>0)return {t:`⭐ 스킬 포인트 ${skPts()}개 — 🎒 가방 → ⭐ 스킬에서 올리자`};
+  if(skPts()>0)return {t:`✦ 찍을 별 ${skPts()}개 — 🎒 가방 → ✦ 별자리에서 찍자`};
   {const [W,H]=gridWH(),used=(P.lay||[]).reduce((a,t)=>a+(t.x>=0?t.w*t.h:0),0);if(!G.area&&G.state==='field'&&W*H-used<=1)return {t:'🎒 가방이 거의 찼다 — 거점이나 임시 거점에 맡기자'}}// relayout을 부르지 않는다(끌어 놓는 중 배치가 바뀌지 않게)
   return null;
 }
@@ -7887,7 +8034,7 @@ const TIP_DEF=[
  ['zombie','🧟','감염자',['감염자를 <b>누르면 다가가 공격</b>합니다(Space·J).<br><b>달리면 소리</b>가 나서 주변 감염자가 몰려옵니다.','🦶 <b>살금살금</b>(C)이면 소리가 거의 없고, 뒤에서 치면 크게 들어갑니다. 여럿이면 싸우지 말고 피하세요.'],()=>G.state==='field'&&Z.some(z=>!z.dead&&z.hp>0&&z.type!=='dog'&&nearP(z.x,z.y,300))],
  ['search','🔍','뒤지기',['상자·서랍 앞에서 <b>✋(E)</b>를 누르면 뒤집니다. 뒤지는 동안은 <b>제자리</b>에 있어야 하고 작은 소리가 납니다.<br>다 뒤진 곳은 흐려지고, 못 챙긴 물건이 남으면 <b>「남음 n」</b>이 붙어 다시 열 수 있습니다.'],()=>G.state==='field'&&!!P.search],
  ['loot','🎁','전리품 챙기기',['물건을 <b>하나씩 누르거나</b> 「모두 담기」로 가방에 넣습니다.<br>가방 칸이 모자라면 남겨 두었다가 나중에 다시 와도 됩니다.'],()=>G.state==='loot'],
- ['inv','🎒','가방',['물건마다 <b>차지하는 칸</b>이 다릅니다. <b>끌어서 옮기고</b>, R로 돌립니다.<br>물건을 누르면 <b>먹기·쓰기·장착</b>. 무거우면 걸음이 느려집니다.','가방 창 아래 <b>⭐ 스킬</b>에서 레벨이 오르면 얻는 점수를 씁니다. 길에서 할 수 있는 간단한 제작도 여기서 합니다.'],()=>G.state==='inv'],
+ ['inv','🎒','가방',['물건마다 <b>차지하는 칸</b>이 다릅니다. <b>끌어서 옮기고</b>, R로 돌립니다.<br>물건을 누르면 <b>먹기·쓰기·장착</b>. 무거우면 걸음이 느려집니다.','가방 창 아래 <b>✦ 별자리</b>에서 레벨이 오르면 얻는 별을 찍습니다. 길에서 할 수 있는 간단한 제작도 여기서 합니다.'],()=>G.state==='inv'],
  ['bagfull','📦','가방이 꽉 찼다',['넣지 못한 물건은 땅에 남습니다. <b>옥탑방 창고</b>에 짐을 풀거나, 큰 <b>배낭</b>을 메면 칸이 늘어납니다.'],()=>G.state==='field'&&(P.lay||[]).some(s=>s.x<0)],
  ['building','🏢','건물 안',['건물 안은 <b>어둡습니다</b>. 🔦 손전등은 배터리를 씁니다.<br><b>▲▼ 계단</b>으로 층을 오르내리고, <b>출구</b>로 거리에 나갑니다. 층마다 뒤질 곳과 감염자가 있습니다.'],()=>G.state==='field'&&G.area&&!inHome()],
  ['home','🏠','옥탑방(거점)',['여기가 집입니다. <b>침낭</b>에서 자면 하루가 끝나고, <b>창고 상자</b>에 짐을 둡니다.<br><b>화로</b>에서 요리, <b>작업대</b>에서 제작·건설을 합니다. 동료는 누르면 대화합니다.'],()=>G.state==='field'&&inHome()],
@@ -7899,7 +8046,7 @@ const TIP_DEF=[
  ['bleed','🩸','출혈',['피를 흘리면 체력이 조금씩 줄어듭니다. <b>붕대</b>를 쓰면 멈춥니다.<br>아래 <b>빠른 사용 칸(1~5)</b>이나 가방에서 쓰세요.'],()=>G.state==='field'&&P.bleed>0],
  ['hungry','🍚','배고픔·목마름',['위쪽 막대가 바닥나면 <b>체력이 깎입니다</b>. 빠른 사용 칸이나 가방에서 먹고 마시세요.<br>날것은 화로에서 <b>요리</b>하면 더 든든합니다. 음식은 시간이 지나면 상합니다.'],()=>G.state==='field'&&(P.food<35||P.water<35)],
  ['tired','💨','지쳤다',['기력을 다 쓰면 잠시 <b>달릴 수 없습니다</b>. 걷거나 멈추면 다시 찹니다.'],()=>G.state==='field'&&P.tired],
- ['skill','⭐','레벨이 올랐다',['<b>K</b> 또는 가방의 <b>⭐ 스킬</b>에서 점수를 써서 싸움·체력·뒤지기·요리 같은 능력을 올립니다.'],()=>G.state==='field'&&skPts()>0],
+ ['skill','⭐','레벨이 올랐다',['<b>K</b> 또는 가방의 <b>✦ 별자리</b>에서 별을 하나 찍습니다. 가운데와 이어진 빛나는 별만 찍을 수 있어요.','어떤 별은 <b>치명타</b>·<b>뒤지기</b> 같은 능력을, 🔓 별은 <b>새 무기·장비 제작법</b>을 엽니다. 끌어서 둘러보고 두 손가락으로 확대하세요.'],()=>G.state==='field'&&skPts()>0],
  ['survivor','🙋','숨은 생존자',['누군가 숨어 있습니다. <b>다가가 눌러 말을 거세요</b>.<br>원하는 물건을 주면 <b>동료</b>가 되어 옥탑방에 합류하고, 저마다 능력으로 돕습니다.'],()=>G.state==='field'&&NPCS.some(n=>nearP(n.x,n.y,260))],
  ['sqnpc','📜','부탁하는 사람',['머리 위 <b>!</b> 표시는 부탁이 있는 사람입니다. 말을 걸면 <b>서브 퀘스트</b>가 시작됩니다.<br><b>T</b>(📜 퀘스트)에서 메인·서브를 하나씩 골라 추적합니다. <b>좋은 장비는 부탁을 들어줘야</b> 얻습니다.'],()=>G.state==='field'&&sqNpcs().some(o=>o.badge==='!'&&nearP(o.x,o.y,280))],
  ['gang','🚧','철거반 검문소',['논현 북쪽 길은 무장한 <b>철거반</b>이 막고 있습니다. 반장 <b>곽태수</b>에게 통행세를 내면 지나갈 수 있습니다.','하지만 그들은 사람을 가둬 <b>미끼</b>로 씁니다. 영동시장 쪽 사람의 부탁을 들으면 다른 길이 열립니다. 고른 길은 신사에서 다시 돌아옵니다.'],()=>G.state==='field'&&G.zone==='nonhyeon'&&fsNpcs().some(o=>o.id==='tae'&&nearP(o.x,o.y,340))],

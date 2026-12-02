@@ -250,9 +250,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       try{for(const n of['step','hit','kill','groan','boom','bang','door','level','done','sms','heart','splash'])sfx(n,{x:P.x,y:P.y});sndTick(.1);r.sfx=true}catch(e){r.sfx=false}
       setSound(true);r.on=localStorage.getItem('seoul-survivor-sound')!=='0';setSound(false);r.off=localStorage.getItem('seoul-survivor-sound')==='0';
       // 숙련
-      const x0=G.xp,p0=G.skp;G.xp=0;G.skp={};skGain('melee',55);r.lv=plLv()===3&&skPts()===2;skUp('search');skUp('search');skUp('search');r.spend=skLv('search')===2&&skPts()===0;const st0=searchTime({kind:'shelf'});G.skp={};const st1=searchTime({kind:'shelf'});r.fast=st0<st1;r.rows=skRows().includes('Lv.3');
+      const x0=G.xp,p0=G.skp;G.xp=0;G.skp={};skGain('melee',55);r.lv=plLv()===3&&skPts()===2;G.tree=[];r.take=treeTake('t1')&&!treeTake('t3')&&treeTake('t2')&&!treeTake('t3');r.spend=skLv('search')===1&&skPts()===0;const st0=searchTime({kind:'shelf'});G.tree=[];G.skp={};const st1=searchTime({kind:'shelf'});r.fast=st0<st1;r.rows=skRows().includes('Lv.3');
       G.skp={tough:5};const h0=P.hp;hurtPlayer({type:'walker',x:P.x,y:P.y});const dA=h0-P.hp;G.skp={};P.hp=h0;hurtPlayer({type:'walker',x:P.x,y:P.y});r.tough=dA<h0-P.hp;P.hp=100;P.bleed=0;
-      G.xp=20;openSkills('field');r.win=$('#modal').textContent.includes('지구력')&&!!$('#modal .list.sk button.pri');talkEnd();G.xp=x0;G.skp=p0;
+      G.xp=20;openSkills('field');r.win=$('#modal').textContent.includes('별자리')&&document.querySelectorAll('#modal .tview .nd').length>80&&!!$('#modal .tinfo button.pri');talkEnd();G.xp=x0;G.skp=p0;G.tree=[];
       // 할 일
       const tk=G.task,cnt=G.cnt;G.task=0;G.cnt={search:1};const w0=(P.bag.wood||0)+(G.stash.wood||0);taskTick();r.task=G.task===1&&(P.bag.wood||0)+(G.stash.wood||0)>=w0+2;goalHud();r.hud=$('#goal').innerHTML.includes('첫날 할 일');G.task=tk;G.cnt=cnt;
       // 습격 방어전

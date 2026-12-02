@@ -23,7 +23,7 @@ for(const [w,h] of [[390,844],[844,390],[901,1000],[1280,720]]){const errs=[];co
     bt('외출 준비').click();r.outing=P.bag.water===2&&P.bag.can===2&&P.bag.bandage===2&&P.bag.anti===1&&G.stash.water===4&&G.stash.can===1;
     bt('외출 준비').click();r.again=P.bag.water===2&&P.bag.can===2;
     // 스킬 창이 창 안에 들어간다(두 열이 잘리지 않음)
-    $('#modal').classList.remove('on');G.state='field';G.skp={stamina:1,search:1,medic:1};openSkills('field');{const win=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');r.skillFit=bd.scrollWidth<=bd.clientWidth+1&&[...document.querySelectorAll('#modal .list.sk .it')].every(e=>{const q=e.getBoundingClientRect();return q.right<=win.right+1&&q.left>=win.left-1})&&win.right<=innerWidth+1}$('#modal').dataset.sk='';talkEnd();
+    $('#modal').classList.remove('on');G.state='field';G.skp={stamina:1,search:1,medic:1};openSkills('field');{const win=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');r.skillFit=bd.scrollWidth<=bd.clientWidth+1&&[...document.querySelectorAll('#modal .tview,#modal .tinfo')].every(e=>{const q=e.getBoundingClientRect();return q.right<=win.right+1&&q.left>=win.left-1})&&win.right<=innerWidth+1}$('#modal').dataset.sk='';talkEnd();
     settingsScreen('game');r.setting=[...document.querySelectorAll('#screen .setrow')].some(x=>x.textContent.includes('자동 공격'));closeScreen();
     return r});
   const bad=Object.entries(r).filter(([k,v])=>!v);console.log((bad.length||errs.length?'✗ ':'✓ ')+w+' '+JSON.stringify(r)+(errs.length?' '+errs.slice(0,2).join(' | '):''));if(bad.length||errs.length)fail++;await p.close()}
