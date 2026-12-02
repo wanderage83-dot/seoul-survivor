@@ -38,6 +38,7 @@ const r=await p.evaluate(async(route)=>{const r={};try{newGame('normal');SMSQ.le
  pages();btn('열쇠를 받는다').click();r.key2=!!G.fs.key;
  r.trade=(()=>{P.bag.can=2;relayout();fsTrade();const t=[...document.querySelectorAll('#modal .wfoot button')].find(b=>b.textContent.includes('건전지')&&!b.disabled);if(!t)return false;const b0=P.bag.battery||0;t.click();return (P.bag.battery||0)===b0+1})();closeDialogue();G.state='field';
  travel(links.find(l=>l.to==='bridge'));r.bridge=G.zone==='bridge';
+ SMSQ.length=0;smsNext();G.state='field';r.taeLast=await __until(()=>G.state==='talk'&&$('#dialogue-name').textContent==='곽태수',9000);pages();const mb=[...document.querySelectorAll('#modal .wfoot button')].find(b=>b.classList.contains('pri')||/건넨다|곁에/.test(b.textContent));const bm=P.bag.bomb||0;(route==='paid'?btn('두고'):(btn('건넨다')||btn('곁에'))).click();if(route!=='paid'){pages();btn('일어선다').click();r.mercy=G.fs.taeEnd==='mercy'&&(P.bag.bomb||0)===bm+2}else r.leave=G.fs.taeEnd==='leave';G.state='field';r.noTae=(travel(links.find(l=>l.to==='sinsa')),travel(links.find(l=>l.to==='nonhyeon')),!fsNpcs().some(o=>o.id==='tae'));
  saveGame();const sv=JSON.parse(localStorage.getItem('seoul-survivor-save-v1'));r.saved=!!sv.G.fs&&!!sv.G.fs.key&&sv.G.fs.end===G.fs.end;
  r.epi=fsEpilogue().length>10;r.goal=goalSteps().filter(s=>/철거반|장터/.test(s.t)).every(s=>s.d);
  }catch(e){r.err=e.message+' @'+(e.stack||'').split('\n')[1]}return r},route);

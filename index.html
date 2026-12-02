@@ -1387,17 +1387,17 @@ function drawInTile(x,y,t,h){
    만나서 원하는 것을 주면 거점으로 온다. 거점에 있으면 매일 도움을 주고, 한 명은 데리고 나갈 수 있다.
    G.surv[id]={st:'lost'|'base'|'hurt',bx,by,f}, G.follow=데리고 나갈 id, ALLY=지금 따라다니는 동료, NPCS=이 층의 숨은 생존자 */
 const SURV={
-  gangseok:{n:'최강석',role:'예비역 병장',col:'#5d7a3a',hp:130,dmg:16,reach:52,cd:.6,spd:105,want:['can','ramen','veg'],where:['office','bank','book'],
-    lines:["멈춰. 손 들고… 됐다, 내려. 물린 데 없지? 팔 한번 걷어 봐. …그래, 깨끗하네.", "놀랐으면 미안하다. 여기서 사흘째 혼자 있다 보니까 발소리만 들려도 몸이 먼저 움직여.", "최강석이다. 한남대교 검문소에서 근무했었지. 제대 두 달 남기고 세상이 이 꼴이 났다.", "…검문소 얘긴 나중에 하자. 지금 꺼내면 오늘 잠은 다 잔 거다.", "이 층은 내가 다 정리해 놨어. 근데 먹을 게 바닥났다. 통조림이든 라면이든 하나만 나눠 주면, 그다음부터 싸움은 내가 맡는다. 약속하지."],
+  gangseok:{n:'최강석',role:'검문소 병장 출신',col:'#5d7a3a',hp:130,dmg:16,reach:52,cd:.6,spd:105,want:['can','ramen','veg'],where:['office','bank','book'],
+    lines:["멈춰. 손 들고… 됐다, 내려. 물린 데 없지? 팔 한번 걷어 봐. …그래, 깨끗하네.", "놀랐으면 미안하다. 여기서 사흘째 혼자 있다 보니까 발소리만 들려도 몸이 먼저 움직여.", "최강석이다. 한남대교 검문소 병장이었다. 제대 두 달 남기고 세상이 이 꼴이 났지. …제대는 못 했다. 그 얘긴 묻지 마라.", "…검문소 얘긴 나중에 하자. 지금 꺼내면 오늘 잠은 다 잔 거다.", "이 층은 내가 다 정리해 놨어. 근데 먹을 게 바닥났다. 통조림이든 라면이든 하나만 나눠 주면, 그다음부터 싸움은 내가 맡는다. 약속하지."],
     base:'밤 습격 방어 +1', field:'데리고 나가면 앞장서 싸운다 (공격 16)'},
   jisu:{n:'한지수',role:'의사',col:'#e6e6e6',hp:60,dmg:5,reach:44,cd:.7,spd:100,want:['bandage'],where:['clinic','pharm','beauty'],
-    lines:["…거기 누구예요? 사람이에요? 잠깐, 거기서 말해 줘요. 눈 좀 보여 줄래요? …회색 아니네. 다행이다.", "한지수예요. 신사동 성형외과 의사였어요. 수술 들어가 있던 날, 그게 시작됐어요.", "환자를 회복실에 두고 약 가지러 나왔어요. 금방 돌아간다고 했는데… 계단에서 넘어져서 다리가 이렇게 됐어요.", "그 뒤로 계속 여기 숨어 있었어요. 의사라는 사람이 자기 다리 하나 못 고치고 있네요. 웃기죠.", "붕대 하나만 있으면 이 다리 묶고 걸을 수 있어요. 그럼 다친 사람은 다 제가 볼게요. 이번엔 안 도망쳐요."],
+    lines:["…거기 누구예요? 사람이에요? 잠깐, 거기서 말해 줘요. 눈 좀 보여 줄래요? …회색 아니네. 다행이다.", "한지수예요. 신사동 성형외과 의사였어요. 수술 들어가 있던 날, 그게 시작됐어요.", "환자를 회복실에 두고 약 가지러 나왔어요. 근처 약국은 다 털려서 강남역까지 내려왔는데… 계단에서 넘어져서 다리가 이렇게 됐어요. 돌아갈 수가 없었어요.", "그 뒤로 계속 여기 숨어 있었어요. 의사라는 사람이 자기 다리 하나 못 고치고 있네요. 웃기죠.", "붕대 하나만 있으면 이 다리 묶고 걸을 수 있어요. 그럼 다친 사람은 다 제가 볼게요. 이번엔 안 도망쳐요."],
     base:'잘 때 체력 +10 더 회복, 감염 진행 +5→+1', field:'데리고 나가면 20초마다 체력 +8'},
   doyun:{n:'박도윤',role:'배달 라이더',col:'#3fb0e0',hp:75,dmg:8,reach:44,cd:.5,spd:125,want:['water'],where:['villa','fast'],
     lines:["헉, 헉… 좀비 아니죠? 아니죠? 아, 진짜 심장 떨어지는 줄 알았네.", "박도윤이요, 배달 라이더. 그날 논현 가구거리 콜 받고 가다가 오토바이 버리고 여기로 뛰어 들어왔어요.", "사흘째 물을 한 모금도 못 마셨어요. 수도도 안 나오고, 아래층엔 그것들이 계속 서성거리고…", "엄마가 영동시장에서 반찬가게 하세요. 연락이 안 돼요. 가게 닫고 어디 피하셨겠죠? …그랬겠죠?", "물 한 병만 주시면 따라갈게요. 이 동네 골목은 제가 제일 잘 알아요. 배달 십 년이면 지도가 머릿속에 다 들어 있거든요."],
     base:'아침마다 재료 2개를 구해 온다', field:'데리고 나가면 가방 +6칸'},
   yuna:{n:'유나',role:'고등학생',col:'#d36a9a',hp:55,dmg:6,reach:44,cd:.6,spd:115,want:[],where:['elec','bar'],
-    lines:["…쉿! 쉿, 소리 내지 마요. 아래층에 엄청 많아요. 계단 올라오는 소리 다 들린다고요.", "유나예요, 고2. PC방에서 밤새고 아침에 나왔는데 세상이 이렇게 돼 있었어요. 진짜 무슨 게임인 줄 알았어요.", "근데요, 아침마다 오는 재난문자 있잖아요. 그거 자동 아니에요. 오타가 나요. 어제는 「빗물 받으세요」였어요. 사람이 치는 거예요.", "누가 어딘가에서 아직 버티고 있다는 거잖아요. …저희 집은 연락이 안 돼요. 그건 생각 안 하려고요.", "저 기계 진짜 잘 만져요. 라디오 동아리였거든요. 짐 안 될게요. 데려가 주세요, 제발요."],
+    lines:["…쉿! 쉿, 소리 내지 마요. 아래층에 엄청 많아요. 계단 올라오는 소리 다 들린다고요.", "유나예요, 고2. PC방에서 밤새고 아침에 나왔는데 세상이 이렇게 돼 있었어요. 진짜 무슨 게임인 줄 알았어요.", "근데요, 아침마다 오는 재난문자 있잖아요. 그거 자동 아니에요. 오타가 나요. 마침표를 두 번 찍을 때도 있고요. 사람이 치는 거예요.", "누가 어딘가에서 아직 버티고 있다는 거잖아요. …저희 집은 연락이 안 돼요. 그건 생각 안 하려고요.", "저 기계 진짜 잘 만져요. 라디오 동아리였거든요. 짐 안 될게요. 데려가 주세요, 제발요."],
     base:'아침마다 폭죽 1개를 만든다', field:'데리고 나가면 경보 차를 알아보고 뒤지기가 1.5배 빠르다'},
   malsun:{n:'말순 할머니',role:'시장 상인',col:'#a5865f',hp:40,dmg:0,noFollow:true,want:['can','ramen','veg','water'],where:['meat','cafe','mart'],
     lines:["아이고, 산 사람이네! 이리 와 봐, 얼굴 좀 보자. 아이고, 이 마른 것 좀 봐.", "나? 말순이. 영동시장서 사십 년 장사했어. 생선도 팔고 나물도 팔고, 안 팔아 본 게 없지.", "다리가 시원찮아서 피난 가는 사람들을 못 따라갔어. 계단 밑에 숨어서 버텼지 뭐. 할미가 질긴 게 장점이야.", "논현 우리 가게 창고에 장독이랑 씨앗이 아직 있을 거야. 그것만 있으면 옥상에 밭 하나는 거뜬히 일궈.", "따뜻한 거 하나만 줘 봐. 라면이든 통조림이든. 그럼 할미가 옥상 밭은 맡을게. 너는 나가서 살아서만 돌아와."],
@@ -3899,17 +3899,17 @@ function fsCheckpoint(){if(G.zone!=='nonhyeon'||G.area)return null;const l=links
 const FS_NPC={
   tae:{n:'곽태수',role:'철거반 반장',col:'#c94a3a'},
   gang:{n:'철거반원',role:'철거반',col:'#8a3d33'},
-  misuk:{n:'오미숙',role:'영동시장 반찬가게',col:'#8fb0c8'},
+  misuk:{n:'오미숙',role:'영동시장 떡집',col:'#8fb0c8'},
   eunbi:{n:'노은비',role:'은행나무 장터 대표',col:'#e6c34c'},
   trader:{n:'장터 상인',role:'은행나무 장터',col:'#c9b26a'},
   minjae:{n:'민재',role:'풀려난 사람',col:'#9ad0e8'},
 };
 let FSN={key:'',list:[]};
 function fsNpcs(){if(!G||G.area||!G.seed)return [];const f=fsS();
-  const key=[G.seed,G.zone,G.day,buildings.length,f.paid,f.freed,f.heard,f.mkt,f.key,f.end].join('|');
+  const key=[G.seed,G.zone,G.day,buildings.length,f.paid,f.freed,f.heard,f.mkt,f.key,f.end,f.taeEnd].join('|');
   if(FSN.key!==key){const L=[],add=(id,p,dx=0,dy=0)=>{if(p)L.push({id,fs:1,x:p.x+dx,y:p.y+dy,r:10,fx:0,fy:1,ph:0,n:FS_NPC[id].n,col:FS_NPC[id].col,art:'npc_'+id,badge:''})};
     if(G.zone==='nonhyeon'){const c=fsCheckpoint();
-      if(c&&!f.freed){add('tae',c);add('gang',c,-1.6*T,.3*T);add('gang',c,1.6*T,.3*T)}
+      if(c&&!f.freed&&!f.taeEnd){add('tae',c);add('gang',c,-1.6*T,.3*T);add('gang',c,1.6*T,.3*T)}
       if(!f.freed)add('misuk',fsSpot('misuk',b=>b.name==='영동시장'||b.loot==='market'));
       else add('misuk',fsSpot('misuk',b=>b.name==='영동시장'||b.loot==='market'),T,0),add('minjae',fsSpot('misuk',b=>b.name==='영동시장'||b.loot==='market'),-T,0)}
     if(G.zone==='sinsa'){const m=fsMarket();if(m){add('eunbi',m);add('trader',m,-2.4*T,1.2*T);add('trader',m,2.4*T,1.2*T);if(!f.end&&(f.paid||f.freed))add('tae',m,0,-2.6*T)}}
@@ -3932,14 +3932,26 @@ function fsFound(c){const f=fsS();
     f.freed=1;c.empty=true;giveP('anti',1);giveP('can',2);for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+8);cntAdd('freed');sfx('done');
     openDialogue({id:'npc_minjae',name:'민재',role:'철거반 창고에 갇혀 있던 사람',lines:['…누구세요? 철거반 아니죠? 숨소리부터 달라.','엄마가 보냈다고요? 엄마 살아 있어요? …다행이다. 진짜 다행이다.','여기 처음엔 여섯이었어요. 밤마다 하나씩 끌려 나가 거리에 묶였어요. 감염자를 다른 데로 끌고 가는 미끼라고.','곽태수는 북쪽 신사 장터로 갔을 거예요. 거긴 아무도 싸우지 못하는 곳이라서… 그런 놈이 숨기 딱 좋은 데죠.'],detail:'받은 것 · 항생제, 통조림 2개 · 이제 강남대로 북쪽(신사)으로 갈 수 있다',actions:[{label:'함께 나간다',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','철거반 창고의 사람들을 풀어 줬다','강남대로 북쪽 검문소가 비었다 · 신사로','#ffd36a')}}]});saveGame()}}
 function fsKilled(z){fsS().dogs=(fsS().dogs||0)+1}
+// 한남대교 첫 도착: 곽태수의 최후 — 자기가 쓰던 「미끼」 수법에 무리가 그를 덮쳤다
+function fsBridge(){const f=fsS();if(f.taeEnd||!f.end||!(f.paid||f.freed))return;f.taeEnd='seen';FSN.key='';
+  const why=f.end==='expose'?'장터에서 쫓겨나던 날 밤, 부하들이 하나둘 떠났어. 반장 혼자 남으니까 아무도 안 따르더라.':f.end==='rule'?'장터 밖에서 너 기다렸지. 미끼 하나 묶어 두고. 근데 그날은 무리가 너무 컸어. 미끼 대신 우릴 물더라.':f.end==='ignore'&&!f.freed?'다리 쪽 군 보급 상자 털러 왔다가 이렇게 됐어. 민재 그 녀석은 무리가 덮칠 때 밧줄 끊고 도망쳤고. 니가 안 산 녀석. 운도 좋지.':'통조림 넷 받고 판 그 녀석 생각이 자꾸 나더라. 장사 접고 다리 쪽 보급 상자 털러 왔다가… 이렇게 됐어.';
+  const has=(P.bag.anti||0)>0;
+  openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 한남대교 점검로 철문 앞',lines:['(점검로 철문 앞, 난간에 기대앉은 사람. 형광 주황 조끼, 무릎에 걸친 쇠지렛대. 곽태수다.)','(팔뚝에 물린 자국이 있다. 눈가가 회색으로 흐려지고 있다.)','…왔네. 다리 건너러 왔지? 열쇠 받았구나. 그 여자 결국 너한테 줬어.',why,'웃기지. 나 원래 철거 일 했어. 사람 사는 집에 「이주 완료」 딱지 붙이고 부수는 일.','이 다리도 누가 그렇게 부쉈지. 이남에 사람 있는 거 알면서.','그래서 나도 똑같이 했어. 버려진 길엔 주인이 없다. 먼저 뚫는 놈이 주인이다. …결국 똑같이 버려지더라.','열쇠 있으면 가. 철문 너머 점검로 중간에 무리가 자. 소리 내지 말고, 오른쪽 난간에 붙어서.'],
+    detail:'철거반 반장의 마지막',actions:[
+    {label:'그대로 두고 간다',run:()=>{f.taeEnd='leave';closeDialogue();questFlash('🏁 이야기','철거반 반장의 최후','곽태수를 다리 위에 두고 왔다','#ff9a7a');saveGame()}},
+    {label:has?'항생제를 건넨다':'곁에 앉아 준다',primary:true,run:()=>{if(has)take(P.bag,'anti',1),relayout();f.taeEnd='mercy';for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+4);giveP('bomb',2);closeDialogue();
+      openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 마지막',lines:[has?'…늦었어. 이거 너 써. 남산은 아직 멀어.':'…뭐 하는 거야. 철거반 반장 옆에 왜 앉아.','이거 가져가. 철거할 때 쓰던 거. 벽 하나쯤은 날려. 사람한텐 쓰지 마라.','장터 그 여자한테… 아니다. 됐다. 가.','(곽태수가 쇠지렛대로 철문 옆 콘크리트에 무언가를 긁는다. 「여기서부턴 부수지 마라」.)'],detail:'받은 것 · 철거용 폭약 2개',actions:[{label:'일어선다',primary:true,run:()=>{closeDialogue();questFlash('🏁 이야기','철거반 반장의 최후','곽태수의 마지막 말을 들었다','#ff9a7a');saveGame()}}]})}}]});saveGame()}
 // 대화
 function fsTalk(id){const f=fsS(),role=FS_NPC[id].role,n=FS_NPC[id].n,pid='npc_'+id;
   const say=(lines,actions,detail='')=>openDialogue({id:pid,name:n,role,lines,detail,actions:actions||[{label:'닫기',primary:true,run:closeDialogue}]});
   if(id==='gang')return say([['반장님한테 말해.','…뭘 봐. 창고 쪽은 쳐다보지 말랬지.','통행세 낼 거 아니면 꺼져.'][(P.x/T|0)%3]]);
   if(id==='trader')return fsTrade();
-  if(id==='minjae')return say(['엄마 가게 장독은 아직 안 깨졌대요. 언젠가 같이 국 끓여 먹어요.']);
+  if(id==='minjae')return say(['엄마 떡집 시루는 아직 안 깨졌대요. 언젠가 떡 쪄 드릴게요. 꼭요.']);
   if(id==='misuk'){
-    if(f.freed)return say(['우리 민재를… 정말 고마워요. 이 은혜를 어떻게 갚아요.','신사 장터에 가거든 노은비 대표를 찾아요. 철거반 얘기는 그 사람도 알아야 해요.']);
+    if(f.freed){const L=['우리 민재를… 정말 고마워요. 이 은혜를 어떻게 갚아요.'];const has=k=>G.surv&&G.surv[k]&&G.surv[k].st!=='lost';
+      if(has('doyun'))L.push('옆 반찬가게 도윤 엄마는 첫 주에 남산 아래 대피소로 간다고 떠났어요. 아들 오면 꼭 전해 달라고, 가게 문에 쪽지 붙여 놨어요.');
+      if(has('malsun'))L.push('말순 언니도 살아 있어요? 사십 년 시장 터줏대감이 그렇게 쉽게 갈 리가 없지. 안부 전해 줘요.');
+      L.push('신사 장터에 가거든 노은비 대표를 찾아요. 철거반 얘기는 그 사람도 알아야 해요.');return say(L)}
     if(f.heard)return say([f.keyGot?'열쇠를 찾았어요? 창고는 가구거리 쪽이에요. 빨리요, 오늘 밤이 민재 차례예요.':'창고 열쇠는 놈들이 개를 풀어 지키는 가구거리 골목에 있어요. 개가 셋이에요. 조심해요.']);
     return say(['…저기요, 저 사람들 편 아니죠? 철거반 말이에요.','재개발 철거 용역들이었어요. 세상이 이렇게 되자 강남대로를 막고 왕 노릇을 해요.','우리 아들 민재를 끌고 갔어요. 가구거리 창고에 사람들을 가둬 두고, 밤마다 하나씩 거리에 묶어 감염자를 다른 데로 끌어가는 미끼로 써요.','창고 열쇠는 놈들이 사냥개를 풀어 지키는 골목에 있어요. 제발… 하루만 늦어도 민재 차례예요.'],[{label:'지금은 어렵다',run:closeDialogue},{label:'민재를 구하겠다',primary:true,run:()=>{f.heard=1;FSN.key='';closeDialogue();questFlash('🏁 메인 퀘스트','갇힌 사람들 풀어 주기','사냥개가 지키는 창고 열쇠 → 가구거리 창고 철창','#ffd36a');saveGame()}}],'부탁 · 사냥개가 지키는 창고 열쇠 찾기 → 가구거리 창고 철창 열기')}
   if(id==='tae'&&G.zone==='nonhyeon'){
@@ -3947,10 +3959,10 @@ function fsTalk(id){const f=fsS(),role=FS_NPC[id].role,n=FS_NPC[id].n,pid='npc_'
     const first=!f.met;f.met=1;FSN.key='';
     return say(first?['멈춰. 여기서부턴 철거반 구역이다.','강남대로 북쪽은 우리가 뚫었고, 우리가 지킨다. 정부도 군대도 버린 길이야. 그럼 주인이 누구겠어?','지나가려면 값을 내. 통조림 셋, 생수 둘. 싸지? 목숨값치고는.','…창고 쪽은 쳐다보지 마. 거긴 우리 「미끼」들 자리니까.']:['값은 정했지. 통조림 셋, 생수 둘.','없으면 돌아가. 아니면 미끼 자리에 하나 더 묶어 주든가.'],
       [{label:'돌아선다',run:()=>{closeDialogue();saveGame()}},{label:fsHave(FS_TOLL)?'통행세를 낸다':'통행세가 모자라다',primary:fsHave(FS_TOLL),disabled:!fsHave(FS_TOLL),run:()=>{fsPay(FS_TOLL);f.paid=1;FSN.key='';for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-4);closeDialogue();sfx('pick');questFlash('🏁 메인 퀘스트','철거반에 통행세를 냈다','강남대로 북쪽 → 신사로 갈 수 있다 · 동료들 기분 −4','#ffd36a');saveGame()}}],`통행세 · ${fsNeedTxt(FS_TOLL)} (가방)`)}
-  if(id==='tae')return say(f.freed?['또 보네. 내 물건들 훔쳐 간 도둑.','여긴 장터야. 손 못 대지? 나도 너도. 은비 누님 규칙이 그래.','장터 밖에서 보자고. 오래 걸리진 않을 거야.']:['값을 낸 손님이네. 장사 잘 되지?','여기 장터에 물건 좀 팔러 왔어. 사람도 물건이거든.']);
+  if(id==='tae')return say(f.freed?['또 보네. 내 물건들 훔쳐 간 도둑.','여긴 장터야. 손 못 대지? 나도 너도. 노 대표 규칙이 그래. …그 여자, 나한테 갚을 게 많은데도 날 들여 줘. 웃기지?','장터 밖에서 보자고. 오래 걸리진 않을 거야.']:['값을 낸 손님이네. 장사 잘 되지?','여기 장터에 물건 좀 팔러 왔어. 사람도 물건이거든.']);
   if(id==='eunbi'){
-    if(f.end)return say(['장터는 오늘도 열려 있어요. 살아서 오는 사람이면 누구든.',f.end==='expose'||f.end==='buy'?'민재가 짐을 나르는 걸 도와요. 그 애 웃는 걸 처음 봤어요.':'…그 일은 잊지 않을게요. 그래도 약속은 지켰어요.'],[{label:'거래하기',run:()=>fsTrade()},{label:'닫기',primary:true,run:closeDialogue}]);
-    if(!f.mkt){f.mkt=1;FSN.key='';saveGame();return say(['어서 와요. 은행나무 장터예요.','규칙은 하나예요. 이 은행나무 그늘 안에선 누구도 무기를 들지 않는다. 산 사람이든, 죽은 사람이든.','감염자는 우리가 장대로 밀어내요. 그리고 여긴 누구 편도 들지 않아요. 그래서 다들 살아서 여기 와요. 철거반도요.','한남대교 점검로 철문 열쇠는 내가 갖고 있어요. 대신 부탁 하나만. 장터 발전기가 멈췄어요. 건전지 둘, 고철 셋이면 다시 돌아가요.'],[{label:'거래하기',run:()=>fsTrade()},{label:'발전기를 고쳐 주겠다',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','은행나무 장터 발전기 고치기',`${fsNeedTxt(FS_GEN)} → 점검로 열쇠`,'#ffd36a')}}],`부탁 · ${fsNeedTxt(FS_GEN)}`)}
+    if(f.end)return say(['장터는 오늘도 열려 있어요. 살아서 오는 사람이면 누구든.',f.end==='expose'?'곽태수가 떠난 뒤로 장터가 조용해요. 논현 오미숙 씨가 떡을 쪄서 보내왔어요.':f.end==='buy'?'민재는 우리 상인이 논현 어머니한테 데려다줬어요. 둘이 한참 울었대요.':'…그 일은 잊지 않을게요. 그래도 약속은 지켰어요.'],[{label:'거래하기',run:()=>fsTrade()},{label:'닫기',primary:true,run:closeDialogue}]);
+    if(!f.mkt){f.mkt=1;FSN.key='';saveGame();return say(['어서 와요. 은행나무 장터예요.','규칙은 하나예요. 이 은행나무 그늘 안에선 누구도 무기를 들지 않는다. 산 사람이든, 죽은 사람이든.','감염자는 우리가 장대로 밀어내요. 그리고 여긴 누구 편도 들지 않아요. 그래서 다들 살아서 여기 와요. 철거반도요.','아침 문자 받죠? 남산에서 오는 거. 장터 사람들은 그걸로 날짜를 세요. 거기 가려는 거면… 다리를 건너야겠네요.','한남대교 점검로 철문 열쇠는 내가 갖고 있어요. 대신 부탁 하나만. 장터 발전기가 멈췄어요. 건전지 둘, 고철 셋이면 다시 돌아가요.'],[{label:'거래하기',run:()=>fsTrade()},{label:'발전기를 고쳐 주겠다',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','은행나무 장터 발전기 고치기',`${fsNeedTxt(FS_GEN)} → 점검로 열쇠`,'#ffd36a')}}],`부탁 · ${fsNeedTxt(FS_GEN)}`)}
     const can=fsHave(FS_GEN);
     return say(['발전기 재료는 구했어요? 건전지 둘, 고철 셋.'],[{label:'거래하기',run:()=>fsTrade()},{label:can?'재료를 건넨다':'아직 없다',primary:can,disabled:!can,run:()=>{fsPay(FS_GEN);closeDialogue();setTimeout(fsScene,60)}}],`필요 · ${fsNeedTxt(FS_GEN)}`)}
 }
@@ -3958,12 +3970,12 @@ function fsTalk(id){const f=fsS(),role=FS_NPC[id].role,n=FS_NPC[id].n,pid='npc_'
 function fsScene(){const f=fsS(),_0=0,done=(end,lines,give)=>{f.end=end;f.key=1;FSN.key='';for(const [k,v] of Object.entries(give||{}))giveP(k,v);closeDialogue();
     openDialogue({id:'npc_eunbi',name:'노은비',role:'은행나무 장터 대표',lines,detail:'받은 것 · 한남대교 점검로 열쇠'+(give?', '+Object.entries(give).map(([k,v])=>ITEMS[k].n+(v>1?' '+v+'개':'')).join(', '):''),actions:[{label:'열쇠를 받는다',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','한남대교 점검로 열쇠','신사 북쪽 끝 → 한남대교','#ffd36a')}}]});sfx('done');cntAdd('mkt');saveGame()};
   if(!f.paid&&!f.freed)return done('rule',['불이 들어왔어요! 장터가 다시 숨을 쉬네요.','약속한 열쇠예요. 한남대교 점검로, 오른쪽 난간을 따라가요.'],{battery:1});
-  if(f.freed)openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 장터의 손님',lines:['(발전기가 털털거리며 돌고, 장터 전등에 하나둘 불이 들어온다.)','불 들어왔네. 축하해. …그 불빛 아래 도둑 얼굴도 잘 보이고.','은비 누님, 이 사람이 내 창고를 털었어. 장터 규칙대로 하자고. 여긴 누구 편도 안 든다며?','(장터 사람들이 숨을 죽인다. 노은비가 당신을 본다. 「장터 안에선 무기를 들 수 없어요. 대신 말은 할 수 있죠.」)'],actions:[
+  if(f.freed)openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 장터의 손님',lines:['(발전기가 털털거리며 돌고, 장터 전등에 하나둘 불이 들어온다.)','불 들어왔네. 축하해. …그 불빛 아래 도둑 얼굴도 잘 보이고.','노 대표, 이 사람이 내 창고를 털었어. 장터 규칙대로 하자고. 여긴 누구 편도 안 든다며? 십 년 전 그 가게 일도 그냥 넘겨 줬잖아.','(장터 사람들이 숨을 죽인다. 노은비가 당신을 본다. 「장터 안에선 무기를 들 수 없어요. 대신 말은 할 수 있죠.」)'],actions:[
     {label:'장터 규칙을 지킨다',run:()=>{for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-3);done('rule',['…규칙을 지켜 줘서 고마워요. 장터가 오늘도 살아남은 건 당신 덕이에요.','곽태수는 웃으면서 나갔어요. 「장터 밖에서 보자」라고. 조심해요.','열쇠예요. 그리고 이건 발전기 값.'],{battery:2,bandage:2})}},
-    {label:'사람들 앞에서 그가 한 짓을 밝힌다',primary:true,run:()=>{for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+5);done('expose',['(당신이 창고와 미끼 이야기를 한다. 장터 구석에서 누군가 민재의 이름을 부른다. 웅성거림이 커진다.)','…규칙은 싸우지 않는 거예요. 사람을 파는 놈을 재워 주는 게 아니라.','곽태수, 장터에서 나가요. 다시는 이 그늘에 들어오지 마요.','(곽태수가 침을 뱉고 사라진다.) 열쇠예요. 그리고 장터 사람들이 모은 거예요.'],{anti:2,can:2})}}]});
-  else openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 장터의 손님',lines:['(발전기가 털털거리며 돌고, 장터 전등에 하나둘 불이 들어온다. 그 불빛 아래로 곽태수가 밧줄에 묶인 청년을 끌고 들어온다.)','오, 통행세 낸 손님. 마침 잘 만났네. 장사 좀 하러 왔어.','이 녀석 이름이 민재야. 짐꾼으로 쓸 만해. 은비 누님은 안 산대. 너 살래? 통조림 넷.','(민재가 고개를 든다. 「…영동시장 반찬가게, 우리 엄마 아세요?」)'],actions:[
+    {label:'사람들 앞에서 그가 한 짓을 밝힌다',primary:true,run:()=>{for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+5);done('expose',['(당신이 창고와 미끼 이야기를 한다. 장터 구석에서 누군가 민재의 이름을 부른다. 웅성거림이 커진다.)','저 사람, 십 년 전 재개발 때 우리 엄마 가게를 부순 철거 용역이에요. 그래도 그늘에 들였어요. 규칙이니까.','…규칙은 싸우지 않는 거예요. 사람을 파는 놈을 재워 주는 게 아니라.','곽태수, 장터에서 나가요. 다시는 이 그늘에 들어오지 마요.','(곽태수가 침을 뱉고 사라진다.) 열쇠예요. 그리고 장터 사람들이 모은 거예요.'],{anti:2,can:2})}}]});
+  else openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 장터의 손님',lines:['(발전기가 털털거리며 돌고, 장터 전등에 하나둘 불이 들어온다. 그 불빛 아래로 곽태수가 밧줄에 묶인 청년을 끌고 들어온다.)','오, 통행세 낸 손님. 마침 잘 만났네. 장사 좀 하러 왔어.','이 녀석 이름이 민재야. 짐꾼으로 쓸 만해. 노 대표는 안 산대. 너 살래? 통조림 넷.','(민재가 고개를 든다. 「…영동시장 떡집, 우리 엄마 아세요?」)'],actions:[
     {label:'모른 척한다',run:()=>{for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-10);done('ignore',['…열쇠는 드릴게요. 약속은 약속이니까.','곽태수는 민재를 끌고 남쪽으로 돌아갔어요. 장터는 누구 편도 안 들어요. 그게 오늘은… 참 싫네요.'],null)}},
-    {label:fsHave(FS_BUY)?'민재를 산다 (통조림 4)':'통조림이 모자라다 (4)',primary:fsHave(FS_BUY),disabled:!fsHave(FS_BUY),run:()=>{fsPay(FS_BUY);f.freed=1;for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+6);done('buy',['(당신이 통조림을 내려놓고 밧줄을 끊는다. 민재가 주저앉아 운다.)','…사람을 사는 걸 보는 건 끔찍해요. 그래도 오늘은, 고마워요.','민재는 장터에서 지내게 할게요. 오미숙 씨한테 소식도 전하고요. 열쇠예요.'],{bandage:2})}}]});
+    {label:fsHave(FS_BUY)?'민재를 산다 (통조림 4)':'통조림이 모자라다 (4)',primary:fsHave(FS_BUY),disabled:!fsHave(FS_BUY),run:()=>{fsPay(FS_BUY);f.freed=1;for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+6);done('buy',['(당신이 통조림을 내려놓고 밧줄을 끊는다. 민재가 주저앉아 운다.)','…사람을 사는 걸 보는 건 끔찍해요. 그래도 오늘은, 고마워요.','민재는 우리 상인들이 논현 어머니한테 데려다줄게요. 열쇠예요.'],{bandage:2})}}]});
 }
 // 장터 거래(노은비·상인): 물물교환
 const FS_TRADE=[[{can:2},{battery:1}],[{scrap:3},{tape:1}],[{bandage:2},{anti:1}],[{water:2},{can:1}]];
@@ -3989,7 +4001,7 @@ function drawFsMarks(){if(!G||G.area)return;const now=performance.now();
   const m=fsMarket();if(m){ctx.save();ctx.fillStyle='rgba(230,195,76,.07)';ctx.beginPath();ctx.ellipse(m.x,m.y,FS_MKT_R,FS_MKT_R*.62,0,0,7);ctx.fill();ctx.setLineDash([10,8]);ctx.lineDashOffset=-now/80;ctx.strokeStyle='rgba(230,195,76,.75)';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
     for(const [ox,oy,c] of [[-2.4,1.9,'#7a5a3a'],[2.4,1.9,'#5a6a3a'],[0,2.9,'#6a4a5a']]){const x=m.x+ox*T,y=m.y+oy*T;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-20,y-4,40,10);ctx.fillStyle=c;ctx.fillRect(x-20,y-12,40,10);ctx.fillStyle='#e6c34c';ctx.fillRect(x-22,y-18,44,5)}
     if(!V3GROUND){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s='🌳 은행나무 장터 · 중립 구역';ctx.strokeText(s,m.x,m.y-FS_MKT_R*.62-8);ctx.fillStyle='#f2d870';ctx.fillText(s,m.x,m.y-FS_MKT_R*.62-8)}ctx.restore()}
-  const c=fsCheckpoint();if(c&&!fsS().freed){ctx.save();const y=c.y-1.4*T;for(let i=-3;i<=3;i++){const x=c.x+i*T*.9;ctx.fillStyle=fsPass()?'rgba(120,90,70,.5)':'#7a3a30';ctx.fillRect(x-14,y-6,28,12);ctx.fillStyle=fsPass()?'rgba(230,200,120,.4)':'#e8c25a';ctx.fillRect(x-14,y-2,28,3)}
+  const c=fsCheckpoint();if(c&&!fsS().freed&&!fsS().taeEnd){ctx.save();const y=c.y-1.4*T;for(let i=-3;i<=3;i++){const x=c.x+i*T*.9;ctx.fillStyle=fsPass()?'rgba(120,90,70,.5)':'#7a3a30';ctx.fillRect(x-14,y-6,28,12);ctx.fillStyle=fsPass()?'rgba(230,200,120,.4)':'#e8c25a';ctx.fillRect(x-14,y-2,28,3)}
     if(!V3GROUND){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s=fsPass()?'🚧 철거반 검문소 · 통과':'🚧 철거반 검문소';ctx.strokeText(s,c.x,y-14);ctx.fillStyle='#ff9a7a';ctx.fillText(s,c.x,y-14)}ctx.restore()}
   if(V3GROUND)return;
   for(const z of Z)if(z.fs&&!z.dead){ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText('🐕 '+z.qname,z.x,z.y-40);ctx.fillStyle='#ff9a7a';ctx.fillText('🐕 '+z.qname,z.x,z.y-40);ctx.restore()}
@@ -4000,20 +4012,22 @@ function fsStepGang(){const f=G.fs||{};if(f.heard&&!f.freed)return f.keyGot?'논
 function fsStepMkt(){const f=G.fs||{};return f.mkt?`신사 은행나무 장터 — 노은비에게 발전기 재료(${fsNeedTxt(FS_GEN)}) → 점검로 열쇠`:'신사 은행나무 장터 — 중립 구역의 대표 노은비 만나기'}
 // 결말 한 줄
 function fsEpilogue(){const f=G.fs||{};const a=[];
-  if(f.freed&&f.end!=='buy')a.push('논현 가구거리 창고의 철창은 열린 채로 녹슬어 갔다. 오미숙의 반찬가게에는 다시 장독 냄새가 났다.');
-  else if(f.end==='buy')a.push('민재는 은행나무 장터에서 짐을 날랐다. 어머니를 다시 만난 날, 그는 통조림 네 개 값을 갚겠다고 끝까지 우겼다.');
+  if(f.freed&&f.end!=='buy')a.push('논현 가구거리 창고의 철창은 열린 채로 녹슬어 갔다. 오미숙의 떡집에서는 다시 시루떡 김이 올랐다.');
+  else if(f.end==='buy')a.push('민재는 논현 떡집으로 돌아갔다. 어머니를 다시 만난 날, 그는 통조림 네 개 값을 갚겠다고 끝까지 우겼다.');
   else if(f.paid)a.push('철거반은 그 뒤로도 강남대로 북쪽을 지켰다. 통행세는 해마다 올랐다고 한다.');
   if(f.end==='expose')a.push('은행나무 장터의 규칙에 한 줄이 더해졌다. 「사람은 물건이 아니다.」');
   else if(f.end==='rule')a.push('은행나무 장터는 끝까지 누구 편도 들지 않았다. 그래서 끝까지 살아남았다.');
   else if(f.end==='ignore')a.push('장터 사람들은 그날 밤 묶여 끌려가던 청년의 이름을 오래 기억했다.');
+  if(f.taeEnd==='mercy')a.push('한남대교 점검로 철문 옆 콘크리트에는 지금도 긁힌 글씨가 남아 있다. 「여기서부턴 부수지 마라.」');
+  else if(f.taeEnd==='leave'||f.taeEnd==='seen')a.push('반장이 돌아오지 않자 철거반은 하나둘 흩어졌다. 강남대로 북쪽 검문소의 바리케이드는 비바람에 무너졌다.');
   return a.join('<br>')}
-function storyTick(){if(G.state==='field'&&!G.area&&G.surv){pevPlace();sqPlace();fsPlace()}if(G.state==='field'&&!G.area&&CHAPTERS[G.zone]&&!(G.chap&&G.chap[G.zone])&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))chapterCard(G.zone)}
+function storyTick(){if(G.state==='field'&&!G.area&&G.surv){pevPlace();sqPlace();fsPlace()}if(G.state==='field'&&!G.area&&G.zone==='bridge'&&G.chap&&G.chap.bridge&&!chapOn()&&!smsBig()&&G.fs&&G.fs.end&&!G.fs.taeEnd&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))fsBridge();if(G.state==='field'&&!G.area&&CHAPTERS[G.zone]&&!(G.chap&&G.chap[G.zone])&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))chapterCard(G.zone)}
 const STORY_SMS={
   3:['재난안전통신망','오늘도 실내에 머무르십시오. 해가 지면 문을 막으십시오. …남산.'],
   4:['재난안전통신망','남산 KBC 송신소 비상 전원 가동 중. 출력 부족. 필요: 부품·테이프·건전지·안테나 케이블. 가져올 수 있는 분 계십니까'],
   5:['재난안전통신망','비 오는 날엔 빗물을 받으세요. 혼자 있는 분, 대답은 못 해도 듣고 있어요.'],
-  6:['재난안전통신망','한남대교 중앙은 끊겼습니다. 오른쪽 점검로로. 북단 검문소에 군 보급 상자가 남아 있어요. 케이블도.'],
-  7:['재난안전통신망','일주일째 이 문자를 보내요. 누가 읽긴 하나요. …읽는다고 생각하고 계속 보낼게요.'],
+  6:['재난안전통신망','한남대교 중앙은 끊겼습니다. 오른쪽 점검로로. 점검로 철문 열쇠는 신사 은행나무 장터 대표가 갖고 있어요. 검문소에 군 보급 상자가 남아 있어요. 케이블도.'],
+  7:['재난안전통신망','한 달 가까이 이 문자를 보내요. 누가 읽긴 하나요. …읽는다고 생각하고 계속 보낼게요.'],
   8:['남산 송신소','오늘 아침엔 새 소리가 들렸어요. 서울에 아직 새가 있어요.'],
   9:['남산 송신소','송신기 옆에서 자요. 혹시 누가 오면 깨워 주세요. 농담이에요. 오면 좋겠다는 뜻이에요.'],
   10:['남산 송신소','오늘로 50일. 한강 이남 생존자 여러분, 아직 거기 있다면 남산으로 오세요. 부품만 있으면 헬기를 부를 수 있어요.']};
@@ -4041,7 +4055,7 @@ const NOTES={
     ['다리 난간의 리본','노란 리본 수십 개. 하나에 이름과 함께 "건너지 못한 사람들"이라고 적혀 있다.'],
     ['한강공원 매점 메모','"헬기는 남산 쪽으로만 온다더라. 신호가 있어야 온대."']],
   namsan:[['케이블카 매표소 쪽지','"송신소에 아직 한 사람 있어요. 밤마다 불이 켜져요."'],
-    ['팔각정 벤치의 편지','"엄마, 남산 아래 대피소에 있어요. 도윤이 오면 여기 있다고 전해 주세요." — 반찬가게 박씨'],
+    ['팔각정 벤치의 편지','"남산 아래 대피소에 있어요. 우리 도윤이 오면 엄마 여기 있다고 전해 주세요." — 영동시장 반찬가게 도윤 엄마'],
     ['송신소 문 앞 메모','"들어오세요. 문은 안 잠겼어요. — 서하늘"']]};
 const NOTE_IDS=Object.entries(NOTES).flatMap(([z,a])=>a.map((_,i)=>z+':'+i));
 function noteTry(){const z=G.zone,list=NOTES[z];if(!list)return;G.notes=G.notes||[];const i=list.findIndex((_,k)=>!G.notes.includes(z+':'+k));if(i<0||R()>.22)return;G.notes.push(z+':'+i);sfx('pick');sms('safe','📜 쪽지 · '+list[i][0],list[i][1]+' <small>(거점 「기록」 탭에 모임)</small>')}
@@ -4052,7 +4066,7 @@ function logTab(){const g=G.notes||[];let h=`<div class="mats">쪽지 ${g.filter
   return h+'</div>'}
 const PEV={
   doyun:{zone:'nonhyeon',where:b=>b.name==='영동시장',label:'반찬가게 · 도윤 어머니',note:'가게 문에 붙은 쪽지: "도윤아, 엄마는 남산 아래 대피소로 간다. 꼭 밥 챙겨 먹고 와." 도윤이 쪽지를 오래 들여다본다.',r:['kimchi','jang','rice'],talk:"\"엄마 글씨예요. 받침 틀리는 것까지 그대로예요. 남산… 남산까지 가면 엄마 만날 수 있을까요. 갈 수 있겠죠?\""},
-  malsun:{zone:'nonhyeon',where:b=>b.loot==='market'&&b.name!=='영동시장',label:'말순 할머니 가게 창고',note:'녹슨 열쇠로 연 창고에 씨앗 봉지와 장독이 그대로 있다. "사십 년을 여기서 버텼는데, 장독은 안 깨졌네."',r:['jang','veg','veg'],fx:()=>{G.fac.garden=(G.fac.garden||0)+1},talk:"\"씨앗 심었어. 봄까지 살아 있으면 그게 다 우리 거야. 할미는 그거 보려고 버틸 거야.\""},
+  malsun:{zone:'nonhyeon',where:b=>b.loot==='market'&&b.name!=='영동시장',label:'영동시장 뒷골목 · 말순 할머니 가게 창고',note:'녹슨 열쇠로 연 창고에 씨앗 봉지와 장독이 그대로 있다. "사십 년을 여기서 버텼는데, 장독은 안 깨졌네."',r:['jang','veg','veg'],fx:()=>{G.fac.garden=(G.fac.garden||0)+1},talk:"\"씨앗 심었어. 봄까지 살아 있으면 그게 다 우리 거야. 할미는 그거 보려고 버틸 거야.\""},
   jisu:{zone:'sinsa',where:b=>b.name==='신사 성형 타워',label:'회복실 진료 기록',note:'회복실 기록 마지막 줄: "의사 선생님이 약 가지러 나가셨다." 지수가 기록지를 접어 주머니에 넣는다. 환자들의 흔적은 없다.',r:['anti','anti','cleanband'],talk:"\"그날 돌아갔어야 했어요. 약 들고, 계단으로. …이번엔 끝까지 갈게요. 남산까지. 아무도 두고 안 가요.\""},
   yuna:{zone:'subway',where:null,at:[40,73],label:'역무실 무전기',note:'역무실 무전기를 켜자 잡음 사이로 목소리: "…남산 송신소, 서하늘 상병… 부품… 기다립니다…" 유나가 주파수를 수첩에 적는다.',r:['battery','parts'],talk:"\"제가 그랬죠, 자동 문자 아니라고. 사람이에요. 우릴 기다리는 사람이요. 서하늘 상병… 이름도 예쁘다.\""},
   gangseok:{zone:'bridge',where:b=>b.name==='검문소 막사',label:'검문소 근무 일지',note:'근무 일지에 강석의 이름이 있다. 폭파 전날 밤 "탈영" 도장. 그 아래 메모: "이남에 사람이 있다고 보고했다. 묵살."',r:['sandbag','fence'],fx:()=>{G.pevBarr=1},talk:"\"나는 도망친 게 아니라… 아니, 도망친 거 맞다. 보고는 했는데 아무도 안 들었어. 그래서 나도 그냥 떠났지. 이번엔 안 도망친다.\""}};
@@ -4242,8 +4256,8 @@ function trackedMain(){const mq=mainQuest(),i=G.trackMain;return i!=null&&mq[i]&
 function endingKind(){const c=crew().length,allP=SURV_ORDER.every(id=>G.pev&&G.pev[id]);return c>=5&&allP?'C':c>=3?'A':'B'}
 const ENDINGS={
   A:['함께 떠나는 새벽','프로펠러 소리가 남산을 덮었다. 서하늘 상병은 송신기 옆에 남겠다고 버텼지만, 동료들이 팔을 잡아끌었다. "명령 취소합니다. 지금 제가요." 누군가 그렇게 말했고, 모두 웃었다.<br>헬기가 한강 위로 떠올랐다. 아래로 강남대로가, 신사의 노란 길이, 끊어진 다리가 작아졌다.'],
-  B:['혼자 남은 송신소','헬기는 왔지만 자리가 하나뿐이었다. "당신이 가요. 여기까지 온 사람이잖아요." 서하늘이 말했다.<br>「나」는 고개를 저었다. 그리고 서하늘을 헬기에 태웠다.<br>다음 날 아침, 한강 이남의 휴대폰 몇 대가 울렸다.<br><b>[남산 송신소] 오늘도 송신소는 켜져 있습니다. 강남대로 따라 북쪽으로 오세요. 기다릴게요.</b><br>보낸 사람은 이제 「나」다.'],
-  C:['다섯 사람','헬기에 오르기 직전, 무전기가 울렸다. "남산 아래 대피소, 생존자 열두 명. 박씨 성 가진 아주머니 계십니다." 도윤이 무전기를 붙잡고 한참 아무 말도 하지 못했다.<br>그날 저녁, 한강 이남 모든 휴대폰에 마지막 재난문자가 도착했다.<br><b>[국방부] 한강 이남 생존자 구조 작전을 개시합니다. 남산 송신소 신호를 따라 이동하십시오.</b>']};
+  B:['혼자 남은 송신소','헬기는 왔지만 남은 자리는 하나뿐이었다. "당신이 가요. 여기까지 온 사람이잖아요." 서하늘이 말했다.<br>「나」는 고개를 저었다. 그리고 서하늘을 헬기에 태웠다.<br>다음 날 아침, 한강 이남의 휴대폰 몇 대가 울렸다.<br><b>[남산 송신소] 오늘도 송신소는 켜져 있습니다. 강남대로 따라 북쪽으로 오세요. 기다릴게요.</b><br>보낸 사람은 이제 「나」다.'],
+  C:['다섯 사람','헬기에 오르기 직전, 무전기가 울렸다. "남산 아래 대피소, 생존자 열두 명. 영동시장 반찬가게 하시던 분, 아드님 이름이 도윤이랍니다." 도윤이 무전기를 붙잡고 한참 아무 말도 하지 못했다.<br>그날 저녁, 한강 이남 모든 휴대폰에 마지막 재난문자가 도착했다.<br><b>[국방부] 한강 이남 생존자 구조 작전을 개시합니다. 남산 송신소 신호를 따라 이동하십시오.</b>']};
 
 /* ───────── 밤 습격 방어전 ─────────
    3일마다 오는 습격 밤, 침낭에서 「습격 막기」를 고르면 옥탑방 문(출구)에 바리케이드가 서고 좀비가 하나씩 몰려와 두드린다(45초).
