@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>서울, 잔류자</title>
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAADFBMVEUZIjbYp3ctOVUAAADSDfQMAAAALUlEQVR42mNgwATMjGFZ35gYGBgYmBgYGBgYmVYwXGNiYGBgYGZgFN2GkMAGALvsBBV1g1t6AAAAAElFTkSuQmCC">
 <style>
@@ -6876,6 +6876,10 @@ function loop(now){
     hudT-=dt;if(G&&hudT<=0){hudT=.1;hud()}
   }catch(e){console.error(e)}
 }
+// 휴대폰에서 화면이 밀려 위쪽 HUD(체력)가 가려지지 않게: 핀치 확대 막기, 문서가 스크롤되면 제자리로
+for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)},{passive:true});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(scrollX||scrollY)scrollTo(0,0)});
 labelCameraButton();
 titleScreen();
 load3D();
