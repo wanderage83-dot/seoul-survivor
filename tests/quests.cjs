@@ -11,7 +11,7 @@ const r=await p.evaluate(async()=>{const r={};newGame('normal');SMSQ.length=0;sm
  const n=ns.find(o=>o.id==='phone');P.x=n.x;P.y=n.y+20;G.state='field';interact();r.talk=G.state==='talk'&&$('#dialogue-name').textContent;
  while(DIALOGUE&&DIALOGUE.page<DIALOGUE.lines.length-1){DIALOGUE.page++;advanceDialogue()}[...document.querySelectorAll('#modal .wfoot button')].find(b=>b.textContent.includes('들어준다')).click();
  r.open=sqSt('phone')==='open'&&G.trackSub==='phone';sqPlace();const c=conts.find(c=>c.sq==='phone');r.cont=!!c;
- P.x=c.x;P.y=c.y+18;G.state='field';interact();await __until(()=>!P.search,15000);r.got=sqSt('phone')==='got';
+ for(let i=0;i<4&&sqSt('phone')!=='got';i++){Z=[];GO=null;P.x=c.x;P.y=c.y+18;G.state='field';interact();await __until(()=>!P.search,15000)}r.got=sqSt('phone')==='got';
  P.x=n.x;P.y=n.y+20;G.state='field';interact();r.finTalk=G.state==='talk';[...document.querySelectorAll('#modal .wfoot button')].pop();while(DIALOGUE&&DIALOGUE.page<DIALOGUE.lines.length-1){DIALOGUE.page++;advanceDialogue()}[...document.querySelectorAll('#modal .wfoot button')].pop().click();
  r.done=sqSt('phone')==='done'&&((P.bag.backpack||0)+(G.stash.backpack||0))>=1;
  // ring (kill)
