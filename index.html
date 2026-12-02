@@ -6087,7 +6087,7 @@ function drawFirstPerson(){
 function render3D(){
   const wet=!G.area&&!ZONES[G.zone].dark&&raining(),nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area?(G.t<NIGHT-20?.7:1):.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
   if(V3.cv.style.display==='none')V3.cv.style.display='block';
-  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();v3traps();v3decor();v3lamps(nk);
+  const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();v3traps();v3decor();v3lamps(nk);winShafts3D();
   cam.x=P.x;cam.y=P.y;
   const tx=P.x/T,tz=P.y/T,dist=v3PlayerCamera(tx,tz),first=V3.view==='first';
   // 빛·색감(시간 따라 움직이는 해, 달빛, 노을, 번개)
@@ -6263,7 +6263,7 @@ function render0(){
     if(ALLY){const q=toScreen(ALLY.x,ALLY.y-10);g=dctx.createRadialGradient(q.x,q.y,4,q.x,q.y,36*zoom);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,36*zoom,0,7);dctx.fill()}
     for(const f of thrown)if(f.st==='burn'){const q=toScreen(f.x,f.y);g=dctx.createRadialGradient(q.x,q.y,5,q.x,q.y,80*zoom);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,80*zoom,0,7);dctx.fill()}
     if(VLOOK!=='basic')noirNightCut();
-    if(!inNight)for(const sh of SHAFTS){dctx.fillStyle='rgba(0,0,0,.32)';dctx.beginPath();sh.forEach(([x,y],i)=>{const q=toScreen(x,y);i?dctx.lineTo(q.x,q.y):dctx.moveTo(q.x,q.y)});dctx.fill()}
+    for(const sh of SHAFTS){dctx.fillStyle=`rgba(0,0,0,${Math.min(.4,sh.a*1.6)})`;dctx.beginPath();sh.pts.forEach(([x,y],i)=>{const q=toScreen(x,y);i?dctx.lineTo(q.x,q.y):dctx.moveTo(q.x,q.y)});dctx.fill()}
     if(!G.area&&G.zone==='gangnam'){const q=toScreen(hx,hy);g=dctx.createRadialGradient(q.x,q.y,5,q.x,q.y,70*zoom);g.addColorStop(0,'rgba(0,0,0,.8)');g.addColorStop(1,'rgba(0,0,0,0)');dctx.fillStyle=g;dctx.beginPath();dctx.arc(q.x,q.y,70*zoom,0,7);dctx.fill()}
     ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dk,0,0);ctx.setTransform(RS,0,0,RS,0,0);
     if(VLOOK!=='basic')noirNightGlow(nk);
@@ -6287,16 +6287,44 @@ function render0(){
   drawFinalBar();
 }
 let SHAFTS=[];
+// 창문 빛: 바깥 시간에 맞춰 색·세기·기울기가 바뀐다(새벽 분홍, 낮 햇빛, 노을 주황·긴 그림자, 밤 옅은 달빛, 비 오면 흐림)
+function sunLight(){const t=G.t,N=NIGHT,mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);let c,a;
+  const DAWN=[255,186,160],DAY=[255,242,212],DUSK=[255,140,70],MOON=[140,170,255];
+  if(t<45){c=mix(DAWN,DAY,t/45);a=.1+.1*t/45}
+  else if(t<N-100){c=DAY;a=.2}
+  else if(t<N-20){const k=(t-(N-100))/80;c=mix(DAY,DUSK,k);a=.2+.04*k}
+  else if(t<N+25){const k=(t-(N-20))/45;c=mix(DUSK,MOON,k);a=.24-.2*k}
+  else{c=MOON;a=.045}
+  if(G.rain){c=mix(c,[170,180,195],.6);a*=.5}
+  const p=clamp(t/N,0,1),dx=t>N?24:-80+160*p,len=t>N?150:150+60*Math.abs(p-.5)*2+(t>N-100?60:0);
+  return {c:c.map(v=>v|0),a,dx,len,night:t>N+25}}
+// 창문 칸: 실내 위쪽 벽 6칸마다. 거점 옥탑방은 모두, 다른 건물은 「종종」(층·자리마다 고정된 약 2/3)
+function winSlots(tx0=0,tx1=MW-1){const y=IN_OY,o=[];if(!G.area)return o;const home=inHome(),b=G.area.b,f=G.area.f;
+  for(let x=Math.max(0,tx0);x<=Math.min(MW-1,tx1);x++){if(x%6!==1||tile[y*MW+x]!==6||tile[(y+1)*MW+x]!==5)continue;if(!home&&hashF(b.x*7+x,b.y*13+f*31)<.34)continue;o.push(x)}return o}
 function drawShafts(tx0,tx1){
-  const y=IN_OY,Y=y*T;
-  for(let x=Math.max(0,tx0);x<=Math.min(MW-1,tx1);x++){
-    if(x%6!==1||tile[y*MW+x]!==6||tile[(y+1)*MW+x]!==5)continue;const X=x*T;
-    ctx.fillStyle='#2a3550';ctx.fillRect(X+5,Y+T-15,22,11);ctx.fillStyle='#8fb0d8';ctx.fillRect(X+7,Y+T-13,8,7);ctx.fillRect(X+17,Y+T-13,8,7);
-    const pts=[[X+7,Y+T],[X+25,Y+T],[X+25+80,Y+T+190],[X+7+80,Y+T+190]];SHAFTS.push(pts);
-    const g=ctx.createLinearGradient(X,Y+T,X+80,Y+T+190);g.addColorStop(0,'rgba(170,200,255,.16)');g.addColorStop(1,'rgba(170,200,255,0)');
-    ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.fill();ctx.globalCompositeOperation='source-over';
+  const y=IN_OY,Y=y*T,L=sunLight(),[r,g,bl]=L.c;
+  for(const x of winSlots(tx0,tx1)){const X=x*T;
+    ctx.fillStyle='#2a3550';ctx.fillRect(X+5,Y+T-15,22,11);
+    ctx.fillStyle=L.night?'#26355a':`rgb(${(r*.6+60)|0},${(g*.6+70)|0},${(bl*.6+90)|0})`;ctx.fillRect(X+7,Y+T-13,8,7);ctx.fillRect(X+17,Y+T-13,8,7);
+    const dx=L.dx,ln=L.len,pts=[[X+7,Y+T],[X+25,Y+T],[X+25+dx,Y+T+ln],[X+7+dx,Y+T+ln]];SHAFTS.push({pts,a:L.a});
+    const gr=ctx.createLinearGradient(X,Y+T,X+dx,Y+T+ln);gr.addColorStop(0,`rgba(${r},${g},${bl},${L.a})`);gr.addColorStop(1,`rgba(${r},${g},${bl},0)`);
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle=gr;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.fill();
+    // 바닥에 떨어진 빛 웅덩이
+    ctx.fillStyle=`rgba(${r},${g},${bl},${L.a*.45})`;ctx.beginPath();ctx.ellipse(X+16+dx*.8,Y+T+ln*.8,16,9,0,0,7);ctx.fill();
+    ctx.globalCompositeOperation='source-over';
   }
 }
+// 3D 창문 빛: 창에서 바닥으로 비스듬한 빛기둥 + 바닥 빛 웅덩이(시간 색)
+function winShafts3D(){const T3=V3.T;if(!V3.wsh){const g=new T3.ConeGeometry(1,1,4,1,true);g.rotateY(Math.PI/4);g.translate(0,-.5,0);const m=new T3.InstancedMesh(g,beamMat(),24);m.count=0;m.renderOrder=4;m.frustumCulled=false;V3.scene.add(m);
+    const pg=new T3.PlaneGeometry(1,1);pg.rotateX(-Math.PI/2);const pm=new T3.InstancedMesh(pg,new T3.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.55,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T3.CanvasTexture(c)})(),color:0xffffff,transparent:true,opacity:1,depthWrite:false,blending:T3.AdditiveBlending,toneMapped:false}),24);pm.count=0;pm.renderOrder=2;pm.frustumCulled=false;V3.scene.add(pm);V3.wsh={m,pm,key:''}}
+  const W=V3.wsh;if(!G.area){W.m.count=0;W.pm.count=0;return}
+  const L=sunLight(),xs=winSlots(),key=goKey()+'|'+xs.join(',')+'|'+L.dx.toFixed(0)+'|'+L.len.toFixed(0);
+  if(W.key!==key){W.key=key;const M=new T3.Matrix4(),q=new T3.Quaternion(),up=new T3.Vector3(0,-1,0),v=new T3.Vector3(),pos=new T3.Vector3(),sc=new T3.Vector3();let n=0;
+    for(const x of xs.slice(0,24)){const wx=x+.5,wz=IN_OY+1.02,wy=1.25,fx=wx+L.dx/T,fz=wz+L.len/T;v.set(fx-wx,-wy,fz-wz);const len=v.length();v.normalize();q.setFromUnitVectors(up,v);pos.set(wx,wy,wz);sc.set(.42,len,.42);M.compose(pos,q,sc);W.m.setMatrixAt(n,M);
+      M.makeScale(1.5,1,1.1);M.setPosition(fx,.03,fz);W.pm.setMatrixAt(n,M);n++}
+    W.m.count=n;W.pm.count=n;W.m.instanceMatrix.needsUpdate=true;W.pm.instanceMatrix.needsUpdate=true}
+  W.m.material.uniforms.col.value.setRGB(L.c[0]/255,L.c[1]/255,L.c[2]/255);W.m.material.uniforms.k.value=L.a*4.5;
+  W.pm.material.color.setRGB(L.c[0]/255*L.a*3,L.c[1]/255*L.a*3,L.c[2]/255*L.a*3)}
 function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===13)drawCritter(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
 /* ───────── 화면 분위기: 무채색 + 네온 (?look=noir, &rain=1) ─────────
    1차로 땅·건물·차·나무를 그린 뒤 화면 전체 채도를 빼고, 2차로 간판·피·아이템 반짝임·사람/좀비만 원래 색으로 다시 그린다.
