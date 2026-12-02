@@ -427,7 +427,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const b=links.find(k=>k.id==='nG');P.x=(b.x+.5)*T;P.y=(b.y+.5)*T;interact(true);for(let i=0;i<120&&G.zone!=='gangnam';i++)update(1/30);r.back=G.zone==='gangnam';return r});
     ok(Object.values(road).every(Boolean),`${vp.w}: 강남대로로 논현 오가기 ${JSON.stringify(road)}`);
     ok(await p.evaluate(async()=>{newGame();Z=[];const r={};G.t=30;G.xp=0;hud();r.mq=$('#goal').textContent.includes('메인 퀘스트 1/')&&$('#goal').textContent.includes('작업대');
-      P.bleed=1;hud();r.bleed=$('#goal .now.u')&&$('#goal .now').textContent.includes('출혈');P.bleed=0;G.t=NIGHT-10;hud();r.dusk=$('#goal .now').textContent.includes('해가 진다');G.t=30;hud();r.calm=!$('#goal .now');
+      P.bleed=1;hud();r.bleed=$('#goal .now.u')&&$('#goal .now').textContent.includes('출혈');P.bleed=0;P.hp=100;P.food=P.water=100;P.inf=0;RAID=null;G.t=NIGHT-10;hud();r.dusk=$('#goal .now').textContent.includes('해가 진다');G.t=30;hud();r.calm=!$('#goal .now');
       let mqSeen=false;const o0=toast;toast=(m,...a)=>{if(String(m).includes('메인 퀘스트 완료'))mqSeen=true;return o0(m,...a)};taskTick();G.furn={workbench:1};taskTick();r.toast=await __until(()=>mqSeen,1500);toast=o0;hud();r.next=$('#goal').textContent.includes('메인 퀘스트 2/');return Object.values(r).every(Boolean)}),`${vp.w}: 지금 할 일·메인 퀘스트`);
     const spec=await p.evaluate(async()=>{const r={};newGame();Z=[];r.big=buildings.filter(b=>b.big).length===2&&buildings.some(b=>b.big&&b.name==='교부타워')&&buildings.every(b=>!b.big||b.floors===5);
       const b=buildings.find(b=>b.big);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;enterNow();r.wide=G.area.interior.iw>=27;
