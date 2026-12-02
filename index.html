@@ -991,6 +991,64 @@ const INTERIOR_VARIANTS={
     ['#4d5776',['carpet','#576487','#383c5e','#8f94b0'],[['cinemaSeats',1],['boothSeat',2]]]
   ]
 };
+// 업종별로 추가한 세 가지 마감과 소품 조합.
+const INTERIOR_NEW_VARIANTS={
+  mart:[
+    ['#65736d',['terrazzo','#8e9c8f','#546961','#c2b99e'],[['marketBasket',1],['scaleCounter',1]]],
+    ['#766a7e',['brick','#827985','#554f62','#b29bab'],[['wireShelf',2],['vendingMachine',1]]],
+    ['#887760',['largeTile','#a39173','#665c50','#c2ad8b'],[['produceStand',1],['shopCrates',2]]]
+  ],
+  hardware:[
+    ['#676b72',['concrete','#727a80','#4b555e','#9ba4a4'],[['toolChest',1],['wireShelf',2]]],
+    ['#8a6a57',['brick','#986e59','#5f4e47','#c89971'],[['stepLadder',1],['rollingCart',2]]],
+    ['#737e6b',['largeTile','#8b957a','#505e57','#adba99'],[['partsDrawers',1],['toolChest',2]]]
+  ],
+  books:[
+    ['#7c6d72',['herringbone','#956f63','#624748','#ba9484'],[['magazineRack',1],['deskRadio',3]]],
+    ['#687765',['largeTile','#7c8878','#566658','#a9ae96'],[['bookStack',1],['readingLamp',3]]],
+    ['#796854',['rug','#92716a','#584a55','#a78c70'],[['readingLamp',3],['magazineRack',2]]]
+  ],
+  showroom:[
+    ['#816d82',['terrazzo','#aba0a8','#706175','#d2c0b4'],[['fittingCurtain',3],['vanity',1]]],
+    ['#6c7e81',['largeTile','#8fa3a5','#535f71','#b6b7b8'],[['fittingCurtain',3],['clothesRail',1]]],
+    ['#847463',['herringbone','#9d8468','#67564e','#c2a389'],[['vanity',1],['coatStand',3]]]
+  ],
+  food:[
+    ['#836f63',['brick','#9d7762','#654943','#c5957e'],[['waterDispenser',1],['dishRack',2]]],
+    ['#767e71',['terrazzo','#9b9d83','#636d64','#c2b199'],[['riceCooker',2],['boothSeat',1]]],
+    ['#806977',['largeTile','#9c8388','#665567','#c1a6a3'],[['dishRack',2],['teaService',3]]]
+  ],
+  bar:[
+    ['#694d53',['brick','#795666','#503c4b','#aa727a'],[['bottleShelf',2],['deskRadio',3]]],
+    ['#535d6d',['terrazzo','#70798a','#474b60','#9c8c98'],[['barStool',1],['bottleCase',2]]],
+    ['#695550',['herringbone','#866650','#514047','#ad866c'],[['barStool',1],['bottleShelf',2]]]
+  ],
+  clinic:[
+    ['#6e8682',['largeTile','#a3b3a4','#657e79','#c1cdbe'],[['triageStand',1],['examLamp',2]]],
+    ['#78859a',['terrazzo','#9ba7b6','#64748d','#c6c6c9'],[['oxygenTank',2],['triageStand',1]]],
+    ['#867971',['concrete','#a79c91','#746c73','#c9b5a1'],[['triageStand',1],['medicineCabinet',2]]]
+  ],
+  office:[
+    ['#647488',['largeTile','#8495a4','#56657c','#adb7c1'],[['cubicleDesk',1],['officePrinter',2]]],
+    ['#707b68',['rug','#72826d','#495c57','#a0a284'],[['conferenceTable',3],['whiteboard',3]]],
+    ['#796b78',['herringbone','#95817a','#5e5363','#b3a19c'],[['conferenceTable',3],['cubicleDesk',1]]]
+  ],
+  villa:[
+    ['#866f64',['herringbone','#ab8367','#6e584f','#c8a181'],[['shoeCabinet',1],['standingFan',3]]],
+    ['#727585',['rug','#897789','#594e69','#b69d9b'],[['lowDiningTable',1],['vanity',3]]],
+    ['#808379',['largeTile','#a39f88','#676b61','#c0b39b'],[['shoeCabinet',1],['lowDiningTable',3]]]
+  ],
+  cinema:[
+    ['#744d56',['rug','#794a5d','#4c344c','#ad7785'],[['ticketKiosk',2],['cinemaSeats',1]]],
+    ['#5b647f',['terrazzo','#717b96','#4e526c','#a79ca8'],[['popcornStand',2],['cinemaSeats',1]]],
+    ['#755c68',['herringbone','#846976','#533e57','#aa8995'],[['popcornStand',2],['ticketKiosk',2]]]
+  ]
+};
+const DINING_FURNISHINGS={
+  cafe:[['espressoCounter',2],['pastryCase',1],['cafeTable',1]],
+  meat:[['grillTable',1],['grillTable',1],['stockpotRange',2]],
+  fast:[['boothSeat',1],['trayStation',1],['stockpotRange',2]]
+};
 const INTERIOR_EXTRA_PROPS={
   mart:[['shopCrates',2]],hardware:[['rollingCart',2]],books:[['bookStack',1]],showroom:[['clothesRail',1]],
   food:[['teaService',1]],bar:[['teaService',3]],clinic:[['examCart',2]],office:[['fileCabinet',3]],
@@ -1008,16 +1066,20 @@ const INTERIOR_SMALL_PROPS={
   villa:[['standingFan',1],['vanity',3],['riceCooker',2],['dishRack',2]],
   cinema:[['magazineRack',2],['wetFloor',2],['standingFan',3],['bottleCase',2]]
 };
+const FREESTANDING_INTERIOR_PROPS=new Set(['cafeTable','readingTable','cinemaSeats','papers','shopCrates','bookStack','grillTable','conferenceTable','lowDiningTable','barStool']);
 const PROP_FRONT=[[0,1],[-1,0],[0,-1],[1,0]];
 function genFloor(b,f){
   const r=mulberry32(((b.x*73856093)^(b.y*19349663)^(f*83492791))>>>0);
   const iw=b.big?clamp(b.w*3+5,27,33):clamp(b.w*2+5,11,19),oy=IN_OY,ox=IN_OX,cy=oy+5;
-  const type=INTERIOR_TYPE[floorLoot(b,f)]||'mart',base=INTERIOR_THEMES[type];
-  const areaSeed=hash(b.x+(G.seed%1021),b.y*7),styleIndex=(Math.floor(areaSeed*3)+f-1)%3;
-  const variant=INTERIOR_VARIANTS[type][styleIndex-1];
+  const loot=floorLoot(b,f),type=INTERIOR_TYPE[loot]||'mart',base=INTERIOR_THEMES[type];
+  const areaSeed=hash(b.x+(G.seed%1021),b.y*7),styleIndex=(Math.floor(areaSeed*6)+f-1)%6;
+  const variant=styleIndex<3?INTERIOR_VARIANTS[type][styleIndex-1]:INTERIOR_NEW_VARIANTS[type][styleIndex-3];
   const wall=variant?variant[0]:base.wall,floor=variant?[base.floor[0],variant[1],...base.floor.slice(2)]:base.floor;
   const props=[...base.props,...(variant?variant[2]:INTERIOR_EXTRA_PROPS[type])];
-  const theme={wall,floor,props:[...props,...INTERIOR_SMALL_PROPS[type].slice(0,Math.round(props.length/2))]};
+  // 배치 공간이 좁아도 업종을 드러내는 가구가 먼저 들어간다.
+  const signature=DINING_FURNISHINGS[loot];
+  const roomProps=signature?props.filter(([id])=>!['cafeTable','stove'].includes(id)):props;
+  const theme={wall,floor,props:[...(signature||[]),...roomProps,...INTERIOR_SMALL_PROPS[type].slice(0,Math.round(props.length/2))]};
   const alternate=(Math.floor(areaSeed*2)+f-1)%2===1;
   const plan=(alternate?INTERIOR_ALTERNATES:INTERIOR_LAYOUTS)[base.plan];
   const flip=hash(b.x+f,b.y)>.5,mirror=hash(b.x*3,b.y+f)>.5,regions=new Uint8Array(MW*MH),spots=[];
@@ -1058,14 +1120,14 @@ function floorProps(L,containers,npcs=[]){
       if(occupied.has(y*MW+x)||Math.abs(x-L.entry.x)+Math.abs(y-L.entry.y)<3||Math.abs(x-L.up.x)+Math.abs(y-L.up.y)<2)continue;
       const wall=wallAt(x,y-1),side=wallAt(x-1,y)||wallAt(x+1,y),south=wallAt(x,y+1);
       if(id==='wallClock'&&!wall&&!side&&!south)continue;
-      const freestanding=['cafeTable','readingTable','cinemaSeats','papers','shopCrates','bookStack'].includes(id);
+      const freestanding=FREESTANDING_INTERIOR_PROPS.has(id);
       const aligned=row&&y+.5===row.y?2+1/(1+Math.abs(x+.5-row.x)):0;
       const rank=(s.region===region?5:0)+(freestanding?(!wall&&!side?2:0):wall?3:side?2:south?1:0)+aligned+hash(x+L.propSeed+props.length*11,y*3);
       if(rank>score){best=s;score=rank}
     }
     if(best){
       const {x,y}=best;
-      const keepFront=['cinemaSeats','cinemaScreen','cafeTable','readingTable','boothSeat','sofa','bed','stove','workbench'].includes(id);
+      const keepFront=['cinemaSeats','cinemaScreen','cafeTable','readingTable','boothSeat','sofa','bed','stove','workbench','grillTable','conferenceTable','lowDiningTable'].includes(id);
       const r=keepFront||wallAt(x,y-1)?0:wallAt(x+1,y)?1:wallAt(x,y+1)?2:wallAt(x-1,y)?3:0;
       const shift=id==='wallClock'?-.24:0,[dx,dy]=PROP_FRONT[r];
       occupied.add(y*MW+x);props.push({id,x:x+.5+dx*shift,y:y+.5+dy*shift,r});
@@ -1173,13 +1235,37 @@ function interiorFloorTile(material,x,y,h){
   }else if(kind==='grid'){
     g.fillStyle=seam;g.fillRect(0,0,T,1);g.fillRect(0,16,T,1);g.fillRect(0,0,1,T);g.fillRect(16,0,1,T);
     g.fillStyle=light;g.globalAlpha=.36;g.fillRect(1,1,15,1);g.fillRect(17,17,15,1);g.globalAlpha=1;
+  }else if(kind==='largeTile'){
+    g.fillStyle=seam;g.fillRect(0,0,T,1);g.fillRect(0,0,1,T);
+    g.fillStyle=light;g.fillRect(1,1,T-1,1);
+  }else if(kind==='brick'){
+    g.fillStyle=seam;
+    for(let y=0;y<T;y+=8){
+      const offset=(y%16===0)?0:8;
+      g.fillRect(0,y,T,1);
+      for(let x=offset;x<T;x+=16)g.fillRect(x,y,1,8);
+    }
+  }else if(kind==='herringbone'){
+    for(let y=0;y<T;y++)for(let x=0;x<T;x++){
+      const u=(x+y)%16,w=(x-y+32)%16;
+      if((u<8?w:u)%8===0){g.fillStyle=seam;g.fillRect(x,y,1,1)}
+      else if((u<8?w:u)%8===1){g.fillStyle=light;g.globalAlpha=.24;g.fillRect(x,y,1,1);g.globalAlpha=1}
+    }
+  }else if(kind==='rug'){
+    g.fillStyle=seam;g.fillRect(0,0,T,1);g.fillRect(0,0,1,T);
+    for(let k=0;k<T;k+=4){
+      g.fillStyle=light;g.globalAlpha=.25;g.fillRect(k,2,1,T-2);g.globalAlpha=1;
+    }
+  }else if(kind==='concrete'){
+    g.fillStyle=seam;g.globalAlpha=.23;g.fillRect(v*7,12,10,7);g.fillRect(0,25-v*3,9,3);g.globalAlpha=1;
   }else if(kind==='carpet'){
     g.fillStyle=seam;g.globalAlpha=.58;
     for(let k=1;k<T;k+=4)g.fillRect(0,k,T,1);
     g.globalAlpha=1;
   }
-  for(let k=0;k<(kind==='speckle'?26:8);k++){
-    g.fillStyle=k%3===0?light:seam;g.globalAlpha=k%4===0?.42:.24;
+  const flecks=kind==='terrazzo'?41:kind==='speckle'?26:8;
+  for(let k=0;k<flecks;k++){
+    g.fillStyle=k%3===0?light:seam;g.globalAlpha=kind==='terrazzo'?.65:k%4===0?.42:.24;
     g.fillRect(1+(hash(k*3+v,8+variant)*29|0),1+(hash(k*9+v,77)*29|0),1+k%3,1);
   }
   sprites[i]=c;return c;
@@ -5735,6 +5821,27 @@ const VOXP={
 };
 // 실내 소품은 공통 부품을 사용해 픽셀 그림과 3D 입체를 같은 모양으로 그린다.
 const INTERIOR_PROPS={
+  espressoCounter:[[-.46,0,-.23,.92,.53,.46,'#76594f'],[-.48,.53,-.25,.96,.055,.50,'#b9987c'],[-.33,.585,-.18,.49,.29,.25,'#aab1ac'],[-.30,.62,.07,.43,.065,.055,'#444b59'],[-.23,.70,.124,.14,.026,.10,'#c4b9a2'],[.02,.70,.124,.12,.026,.10,'#c4b9a2'],[.23,.59,-.10,.09,.10,.09,'#cfbfaa']],
+  pastryCase:[[-.43,0,-.23,.86,.40,.46,'#80655b'],[-.44,.40,-.22,.88,.045,.44,'#b9ac9f'],[-.40,.445,-.20,.80,.30,.042,'#727e87'],[-.43,.44,-.21,.056,.33,.42,'#8ea1a3'],[.37,.44,-.21,.056,.33,.42,'#8ea1a3'],[-.43,.74,-.21,.86,.035,.41,'#aab9b4'],[-.30,.445,-.04,.18,.083,.15,'#bb8c64'],[.05,.445,-.03,.22,.095,.16,'#d6ae80']],
+  grillTable:[[-.36,0,-.17,.09,.44,.34,'#6c5352'],[.27,0,-.17,.09,.44,.34,'#6c5352'],[-.43,.42,-.28,.86,.065,.56,'#986f62'],[-.17,.486,-.16,.34,.026,.31,'#aeb4a8'],[-.13,.512,-.12,.26,.016,.23,'#444950'],[-.12,.53,-.065,.24,.015,.022,'#83898e'],[-.12,.53,.025,.24,.015,.022,'#83898e'],[.23,.487,.07,.12,.025,.12,'#ccd0bb']],
+  stockpotRange:[[-.43,0,-.22,.86,.48,.44,'#758084'],[-.44,.48,-.23,.88,.055,.46,'#aaaead'],[-.35,.29,.225,.70,.073,.03,'#4b5261'],[-.25,.535,-.15,.32,.25,.31,'#9aa9ab'],[-.27,.76,-.17,.36,.035,.35,'#c1c5ba'],[-.17,.795,-.04,.15,.04,.09,'#6d7479'],[.16,.536,-.12,.20,.039,.22,'#4b4f5a']],
+  trayStation:[[-.42,0,-.19,.84,.48,.38,'#60756f'],[-.45,.48,-.22,.90,.06,.44,'#b3b59e'],[-.34,.54,-.14,.28,.071,.26,'#a67b69'],[-.33,.611,-.13,.27,.03,.24,'#c69278'],[.09,.54,-.15,.22,.24,.20,'#a9aba5'],[.124,.67,.052,.14,.024,.07,'#535a61']],
+  waterDispenser:[[-.20,0,-.18,.40,.62,.36,'#a6a9a1'],[-.15,.33,.18,.30,.18,.017,'#697e89'],[-.08,.49,.204,.05,.031,.033,'#8b737e'],[.03,.49,.204,.05,.031,.033,'#7192a7'],[-.16,.62,-.15,.32,.31,.30,'#7495a3'],[-.11,.68,.155,.058,.17,.015,'#a3bfc0']],
+  cubicleDesk:[[-.43,0,-.22,.08,.43,.44,'#626575'],[.34,0,-.22,.08,.43,.44,'#626575'],[-.45,.43,-.24,.90,.065,.48,'#a09481'],[-.45,.495,-.25,.90,.46,.06,'#647d87'],[-.45,.495,-.23,.065,.38,.37,'#71818f'],[-.18,.495,-.14,.38,.25,.08,'#434d60'],[-.15,.535,-.055,.31,.17,.017,'#7d969b'],[-.23,.50,.04,.39,.018,.11,'#bbb3a6']],
+  conferenceTable:[[-.30,0,-.13,.59,.41,.26,'#655957'],[-.48,.41,-.24,.96,.075,.48,'#967362'],[-.06,.486,-.12,.21,.022,.19,'#c6bda8'],[-.44,0,.29,.22,.26,.17,'#536873'],[.21,0,.29,.22,.26,.17,'#536873'],[-.44,.26,.41,.22,.15,.05,'#768b90'],[.21,.26,.41,.22,.15,.05,'#768b90']],
+  whiteboard:[[-.40,0,-.12,.045,.84,.15,'#667783'],[.35,0,-.12,.045,.84,.15,'#667783'],[-.44,.36,-.13,.88,.64,.085,'#86939a'],[-.40,.41,-.042,.80,.54,.023,'#bdc6b7'],[-.29,.61,-.015,.24,.016,.012,'#84839b'],[.09,.77,-.015,.18,.016,.012,'#79918c'],[-.41,.38,-.039,.82,.033,.08,'#a6aba4']],
+  vendingMachine:[[-.34,0,-.23,.68,1.13,.46,'#62768a'],[-.28,.34,.234,.45,.65,.021,'#424e62'],[-.25,.43,.259,.36,.05,.012,'#8fa8aa'],[-.25,.63,.259,.36,.05,.012,'#a29a85'],[-.25,.82,.259,.36,.05,.012,'#96a2aa'],[.23,.54,.235,.065,.24,.022,'#a1aba9'],[-.22,.13,.235,.42,.11,.02,'#38455a']],
+  produceStand:[[-.43,0,-.23,.86,.31,.46,'#725d4d'],[-.44,.31,-.25,.88,.085,.50,'#8e785e'],[-.40,.39,-.20,.24,.10,.34,'#8c9170'],[-.11,.39,-.20,.23,.10,.32,'#a57861'],[.17,.39,-.20,.23,.10,.34,'#b29965'],[-.44,.39,.19,.88,.065,.06,'#ad9470']],
+  partsDrawers:[[-.39,0,-.21,.78,.78,.42,'#697885'],...Array.from({length:9},(_,i)=>[-.36+i%3*.24,.06+Math.floor(i/3)*.23,.213,.21,.19,.026,i%2?'#869598':'#9da5a1'])],
+  readingLamp:[[-.16,0,-.15,.32,.045,.30,'#6f625e'],[-.023,.044,-.019,.046,.83,.043,'#8c8e80'],[-.12,.80,-.11,.24,.19,.22,'#b1a081'],[-.14,.78,-.13,.28,.028,.26,'#d1ba93']],
+  fittingCurtain:[[-.46,0,-.20,.055,1.05,.40,'#706878'],[.40,0,-.20,.055,1.05,.40,'#706878'],[-.46,1.02,.14,.92,.052,.08,'#a7a29c'],...Array.from({length:7},(_,i)=>[-.39+i*.112,.14,.132+(i%2)*.017,.114,.87,.049,i%2?'#977486':'#785d77'])],
+  bottleShelf:[[-.44,0,-.22,.88,.91,.12,'#645058'],[-.44,.31,-.21,.88,.05,.39,'#9c7969'],[-.44,.65,-.21,.88,.05,.39,'#9c7969'],...Array.from({length:8},(_,i)=>[-.37+i%4*.20,.36+Math.floor(i/4)*.34,-.03,.105,.16+(i%3)*.044,.11,['#8b7b62','#7c8e7e','#9c6d72'][i%3]])],
+  barStool:[[-.15,0,-.14,.30,.04,.28,'#564d57'],[-.033,.04,-.031,.066,.42,.062,'#88838b'],[-.16,.23,-.11,.32,.035,.22,'#716772'],[-.18,.46,-.17,.36,.078,.34,'#a17072']],
+  triageStand:[[-.24,0,-.15,.48,.065,.30,'#627684'],[-.03,.06,-.024,.06,.61,.049,'#91a2a3'],[-.27,.63,-.05,.54,.26,.09,'#92afa7'],[-.23,.66,.044,.46,.19,.014,'#b7c6b6'],[-.072,.748,.061,.144,.028,.014,'#a2717d'],[-.018,.69,.062,.035,.14,.014,'#a2717d']],
+  shoeCabinet:[[-.43,0,-.19,.86,.40,.38,'#765e54'],[-.44,.40,-.20,.88,.043,.40,'#a78971'],[-.37,.17,.194,.74,.17,.018,'#4b434c'],[-.29,.18,.215,.18,.06,.095,'#8e8493'],[.08,.18,.215,.22,.055,.09,'#706e81']],
+  lowDiningTable:[[-.33,0,-.17,.055,.24,.32,'#69534e'],[.27,0,-.17,.055,.24,.32,'#69534e'],[-.41,.23,-.25,.82,.071,.50,'#9e7a60'],[-.23,.304,-.10,.17,.034,.15,'#bcb5a2'],[.08,.305,.01,.15,.058,.14,'#858c83'],[-.38,0,.29,.26,.048,.17,'#977986']],
+  ticketKiosk:[[-.23,0,-.15,.46,.76,.30,'#7c7286'],[-.25,.73,-.16,.50,.28,.32,'#8e7689'],[-.20,.77,.163,.40,.19,.025,'#4c6477'],[-.16,.90,.19,.30,.024,.013,'#89a2a8'],[-.14,.50,.153,.28,.034,.023,'#524959']],
+  popcornStand:[[-.38,0,-.22,.76,.40,.44,'#895e67'],[-.39,.40,-.23,.78,.077,.46,'#b09172'],[-.35,.48,-.18,.70,.32,.045,'#819091'],[-.35,.478,-.18,.056,.34,.36,'#aaa99c'],[.294,.478,-.18,.056,.34,.36,'#aaa99c'],[-.37,.818,-.20,.74,.069,.40,'#a07573'],[-.23,.48,-.08,.43,.115,.22,'#c0a777']],
   ...VOXF,...VOXP,
   marketBasket:[[-.28,0,-.18,.56,.09,.36,'#537c6d'],[-.28,.08,.15,.56,.18,.035,'#679588'],[-.28,.08,-.18,.035,.18,.36,'#608879'],[.245,.08,-.18,.035,.18,.36,'#608879'],[-.26,.22,-.19,.53,.035,.04,'#87aca0'],[-.16,.13,.186,.32,.035,.015,'#3e5f59']],
   scaleCounter:[[-.28,0,-.2,.56,.55,.4,'#777e81'],[-.31,.54,-.24,.62,.07,.48,'#a2a0a1'],[-.22,.61,-.14,.44,.09,.31,'#565e68'],[-.17,.70,-.13,.34,.03,.26,'#b4bec1'],[-.135,.64,.17,.27,.035,.02,'#829c87']],
