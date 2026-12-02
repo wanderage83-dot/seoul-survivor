@@ -10,6 +10,7 @@
 - 세로 휴대폰(390×844)·가로 휴대폰(844×390)·PC(1280×720)에서 확인한다. 수정 후 `node tests/smoke.cjs <정적서버URL>`이 통과해야 한다. 함께 `tests/scenes.cjs`(대화 초상·좀비 쓰러짐)·`tests/hud.cjs`(퀵메뉴·액션 배치)·`tests/crafting.cjs`(제작·원거리)도 돌린다. smoke의 시간 대기는 고정 시간 대신 페이지의 `__until(조건, ms)`로 실제 완료(전리품 창·전환 끝·층 도착)를 기다린다. 느린 기기 재현은 `SLOW=6 node tests/smoke.cjs …`(CDP CPU 6배 감속).
 - 그림: 요청은 `notes/2026-11-26_ChatGPT_한번에_프롬프트.md`. 원본(AI 그림)은 `art/raw/`(배포 제외), `python3 tools/build-art.py`가 있는 것만 도트로 바꿔 `art/`에 둔다(`tools/pixelize.py`: 마젠타 배경 제거·가장 큰 덩어리만·그림별 24색). 새 그림을 넣으면 index.html의 `ART_READY`에 이름을 더한다(목록에 없는 파일은 요청하지 않아 404가 없다).
 - md 메모는 `notes/YYYY-MM-DD_내용.md`에 둔다. `.vercelignore`가 notes·tests·md를 배포에서 뺀다.
+- **자동 진행(사용자 지시 2026-12-02):** 작업을 마치고 검사가 통과하면 따로 묻지 않고 main에 커밋·푸시한 뒤 Vercel에 배포까지 한다. 검사가 실패하면 배포하지 않고 알린다.
 - 공개 주소: https://seoul-survivor-ashen.vercel.app (seoul-survivor.vercel.app은 이미 다른 사람이 써서 Vercel이 붙인 주소) (Vercel 프로젝트 seoul-survivor, 팀 bridgej). 새 버전은 main에 올린 뒤 create_deployment(gitSource ref main, target production)로 다시 배포한다.
 
 ## 코드 지도 (index.html 안 `/* ─── */` 구획)
