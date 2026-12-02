@@ -390,6 +390,9 @@ body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset
 .pbtns.pbulk{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pbtns.pbulk .btn{margin:0;min-height:38px;font-size:13px;white-space:nowrap}
 @media (max-height:500px){.packtop:has(.pbulk){flex-wrap:wrap}.pbtns.pbulk{grid-template-columns:repeat(4,auto);flex:1 1 100%}.pbtns.pbulk .btn{min-height:30px;font-size:12px;padding:0 8px}}
+.mapbtns{display:flex;gap:6px;flex:0 0 auto}.mapbtns .btn{margin:0;padding:6px 12px;white-space:nowrap}
+.maptip{margin:2px 8px 0;font-size:11.5px;color:#a9a294;text-align:center}
+#mapc{cursor:pointer}
 </style>
 </head>
 <body>
@@ -3839,10 +3842,26 @@ function duskOut(){
    CHAPTERS: 구역에 처음 들어가면 장 카드(G.chap). STORY_SMS: 날짜별 아침 문자. NOTES: 구역별 쪽지(뒤지기에서 22%, 차례대로, G.notes), 거점 「기록」 탭.
    PEV: 동료 개인 사건(그 동료를 구출한 뒤 해당 구역에 가면 💬 물건이 생김 → 쪽지·보상·밤 대화). HANEUL: 남산 송신소 앞 서하늘. 엔딩 A·B·C(+무기 선택). */
 const CHAPTERS={gangnam:['제1장','남겨진 사람들','강남역 · 감염 40일째'],subway:['제2장','멈춘 열차','강남역 지하상가 · 선로'],nonhyeon:['제3장','시장 사람들','논현 · 영동시장과 가구거리'],sinsa:['제4장','노란 길','신사 · 가로수길'],bridge:['제5장','끊어진 다리','한남대교'],namsan:['제6장','신호','남산']};
+/* ─── 알림 한 번에 하나: 재난문자(펼친 띠) → 장 제목 카드 → 퀘스트 알림 → 튜토리얼·혼잣말 순서로 기다린다 ─── */
+const smsBig=()=>{const e=$('#sms');return !!e&&e.classList.contains('on')&&(e.classList.contains('expanded')||!document.body.classList.contains('touch'))};
+const chapOn=()=>{const e=$('#chapcard');return !!e&&e.classList.contains('on')};
+const noticeBusy=()=>smsBig()||chapOn()||(typeof qfT!=='undefined'&&!!qfT);
+// 지도에서 누른 곳·거점으로 걸어가기(눌러서 가기와 같은 길찾기)
+function goToWorld(x,y,label){if(!G||G.state!=='field'||G.area)return false;
+  let tx=x/T|0,ty=y/T|0;if(!walk(tx,ty)){let bd=1e9,bx=tx,by=ty;for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)if(walk(tx+i,ty+j)){const d=hyp(i,j);if(d<bd){bd=d;bx=tx+i;by=ty+j}}if(bd===1e9)return false;tx=bx;ty=by}
+  const t={kind:'go',x:(tx+.5)*T,y:(ty+.5)*T};t.D=bfs(t.x,t.y);if(!(t.D[(P.y/T|0)*MW+(P.x/T|0)]>=0)){toast('거기까지 가는 길이 없다','','nogo');return false}
+  if(P.search){P.search=null}t.run=false;t.key=goKey();t.re=.3;t.st=0;t.lx=P.x;t.ly=P.y;t.born=performance.now();t.far=1;GO=t;if(label)toast(label,'gold','goto');return true}
+function homeTarget(){if(G.zone==='gangnam')return {x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,lab:'🏠 거점(옥탑방)으로 걸어간다'};
+  const cp=typeof campHere==='function'&&campHere();if(cp)return {x:cp.x,y:cp.y,lab:'⛺ 임시 거점으로 걸어간다'};
+  const back=ZONES[G.zone]&&ZONES[G.zone].back;const bl=links.filter(l=>l.to===back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];
+  return bl?{x:(bl.x+.5)*T,y:(bl.y+.5)*T,lab:'↩ 거점 쪽(돌아가는 길)으로 걸어간다'}:null}
+function mapGoHome(){const h=G&&!G.area&&homeTarget();closeMap();if(!G)return;if(G.area){toast('건물 안에서는 먼저 밖으로 나가야 한다','','goto');return}if(h)goToWorld(h.x,h.y,h.lab)}
 function chapterCard(id){
-  const c=CHAPTERS[id];if(!c)return;(G.chap=G.chap||{})[id]=1;
+  const c=CHAPTERS[id];if(!c)return;(G.chap=G.chap||{})[id]=1;chapShow(c)}
+let CHAPCUR=null;
+function chapShow(c,tries=0){CHAPCUR=c;if(tries<40&&(smsBig()||(typeof qfT!=='undefined'&&qfT)||G&&G.state!=='field')){setTimeout(()=>chapShow(c,tries+1),500);return}
   let el=$('#chapcard');if(!el){el=document.createElement('div');el.id='chapcard';document.body.appendChild(el)}
-  el.innerHTML=`<small>${c[0]}</small><b>${c[1]}</b><span>${c[2]}</span>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),3200);
+  el.innerHTML=`<small>${c[0]}</small><b>${c[1]}</b><span>${c[2]}</span>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove('on');CHAPCUR=null},3200);
 }
 /* ───────── 메인 이야기: 논현 「철거반」(악역) · 신사 「은행나무 장터」(중립) ─────────
    G.fs={met 곽태수 만남, paid 통행세 냄, heard 오미숙 부탁, keyGot 창고 열쇠, freed 갇힌 사람 풀어 줌, mkt 노은비 만남, key 점검로 열쇠, end 장터 결말 'rule'|'expose'|'buy'|'ignore'}
@@ -5279,12 +5298,15 @@ function scheduleSms(){
     $('#sms').classList.remove('on');smsT=setTimeout(smsNext,400);
   },5200);
 }
+// 재난문자가 가장 먼저: 떠 있던 장 카드·퀘스트 알림은 잠시 비켜났다가 문자가 접힌 뒤 다시 뜬다
+function smsPreempt(){if(chapOn()){const el=$('#chapcard');el.classList.remove('on');clearTimeout(el._t);if(CHAPCUR)setTimeout(()=>chapShow(CHAPCUR),300)}
+  if(typeof qfT!=='undefined'&&qfT){clearTimeout(qfT);$('#qflash').classList.remove('on');if(QFCUR)QF.unshift(QFCUR);QFCUR=null;qfT=setTimeout(qfNext,400)}}
 function smsNext(expanded=false){
   if(SMSQ.length)sfx('sms');
   const el=$('#sms'),m=SMSQ.shift();clearTimeout(smsT);
   if(!m){el.classList.remove('on','expanded');smsT=null;return}
   el.className=m.kind==='safe'?'safe':'';el.classList.toggle('expanded',expanded);el.innerHTML=`<div class="sh">${m.kind==='safe'?'⚠ 안전안내문자':'🚨 긴급재난문자'}<small>${G?`${G.day}일차 ${clockText()}`:''}</small></div><div class="sb">[${m.from}] ${m.text}</div><button type="button" class="sms-read">문자 · <span></span></button><div class="sms-actions"><button type="button" class="sms-close">접기</button><button type="button" class="sms-next">넘기기</button></div>`;
-  el.querySelector('.sms-read span').textContent=m.from;
+  el.querySelector('.sms-read span').textContent=m.from;if(el.classList.contains('expanded')||!document.body.classList.contains('touch'))smsPreempt();
   if(expanded)el.classList.add('on');else requestAnimationFrame(()=>el.classList.add('on'));// 펼친 채 넘기면 깜빡임 없이 바로
   if(m.kind!=='safe'&&navigator.vibrate)try{navigator.vibrate([180,90,180])}catch(e){}
   if(expanded)smsT=null;else scheduleSms();
@@ -5402,15 +5424,15 @@ function nowTask(){
 }
 let MQI=-1,TQI=-1;
 // 새 퀘스트가 생기면 화면 가운데 위에 크게 잠깐 띄웠다가 사라진다(차례로, 필드에 있을 때만)
-const QF=[];let qfT=null;
+const QF=[];let qfT=null,QFCUR=null;
 function questFlash(tag,title,sub,col){if(!G)return;if(QF.some(q=>q.title===title))return;QF.push({tag,title,sub,col});if(!qfT)qfNext()}
 function qfNext(){const el=$('#qflash');if(!el)return;
   if(!G||G.state==='over'){QF.length=0;el.classList.remove('on');qfT=null;return}
-  if(G.state!=='field'){qfT=setTimeout(qfNext,400);return}
-  const q=QF.shift();if(!q){el.classList.remove('on');qfT=null;return}
+  if(G.state!=='field'||smsBig()||chapOn()||TIPCUR||(tipsOn()&&TIPQ.length)){qfT=setTimeout(qfNext,400);return}
+  const q=QF.shift();QFCUR=q||null;if(!q){el.classList.remove('on');qfT=null;return}
   el.style.setProperty('--qc',q.col||'#e6b94c');el.innerHTML=`<small>${q.tag}</small><b>${q.title}</b>${q.sub?`<span>${q.sub}</span>`:''}`;
   el.classList.remove('on');void el.offsetWidth;el.classList.add('on');sfx('pick');
-  qfT=setTimeout(()=>{el.classList.remove('on');qfT=setTimeout(qfNext,500)},3000)}
+  qfT=setTimeout(()=>{el.classList.remove('on');QFCUR=null;qfT=setTimeout(qfNext,500)},3000)}
 function mqTick(){
   const q=mainQuest(),i=q.findIndex(x=>!x.d);
   if(MQI>=0&&i>MQI){const done=q[MQI],nx=q[i];toast(`🏁 메인 퀘스트 완료 — ${done.t.split(' — ')[0]}${nx?` · 다음: ${nx.t.split(' — ')[0]}`:''}`,'gold','mq');sfx('done')}
@@ -7417,9 +7439,10 @@ function openMap(){
   const seen=new Set([...Object.keys(ZC),...Object.keys(G.zoneSave||{}),G.zone]);
   const line=`<div class="ln">${ZORD.map(id=>`<div class="st ${id===G.zone?'cur':seen.has(id)?'v':''}"><i></i>${seen.has(id)?ZONES[id].n.replace('강남역 지하상가·선로','지하·선로').replace('강남역 일대','강남역'):'???'}${id==='gangnam'?' ★':''}</div>`).join('')}</div>`;
   const m=$('#modal');
-  m.innerHTML=`<div class="win" style="width:auto"><div class="whead"><div><h2>${ZONES[G.zone].n}</h2><small>${G.zone==='gangnam'?'● 나 · 🎯 목표 · ★ 거점 · ? 생존자 신호 · ⚠ 소굴':'● 나 · 🎯 목표 · ▲▼ 다른 구역으로 · ⚠ 소굴'}</small></div><button class="btn" style="flex:0 0 auto;padding:6px 12px" onclick="closeMap()">닫기</button></div>${line}<div style="padding:8px;display:flex;justify-content:center"><canvas id="mapc" width="${MW*s*DPR|0}" height="${MH*s*DPR|0}" style="width:${MW*s|0}px;height:${MH*s|0}px;position:static;display:block;border-radius:6px"></canvas></div></div>`;
+  m.innerHTML=`<div class="win" style="width:auto"><div class="whead"><div><h2>${ZONES[G.zone].n}</h2><small>${G.zone==='gangnam'?'● 나 · 🎯 목표 · ★ 거점 · ? 생존자 신호 · ⚠ 소굴':'● 나 · 🎯 목표 · ▲▼ 다른 구역으로 · ⚠ 소굴'}</small></div><div class="mapbtns">${G.area?'':`<button class="btn pri" onclick="mapGoHome()">${G.zone==='gangnam'?'🏠 거점으로 가기':'↩ 거점 쪽으로'}</button>`}<button class="btn" onclick="closeMap()">닫기</button></div></div>${line}${G.area?'':'<p class="maptip">지도를 누르면 그곳으로 걸어간다</p>'}<div style="padding:8px;display:flex;justify-content:center"><canvas id="mapc" width="${MW*s*DPR|0}" height="${MH*s*DPR|0}" style="width:${MW*s|0}px;height:${MH*s|0}px;position:static;display:block;border-radius:6px"></canvas></div></div>`;
   m.classList.add('on');
   const c=$('#mapc').getContext('2d');c.scale(DPR*s,DPR*s);
+  if(!G.area)$('#mapc').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),tx=(e.clientX-r.left)/r.width*MW,ty=(e.clientY-r.top)/r.height*MH;closeMap();goToWorld(tx*T,ty*T,'🗺 그곳으로 걸어간다')};
   const COL=['#3a3d42','#57544d','#3e4934','#4a4640','#6a3532','#5b5852','#24211e','#08080a','#5b5852','#5b5852','#5b5852','#1f3a4d','#3b3631','#6d6a64','#08080a','#8a8680','#7a6a4a'];
   const TL=G.area?STREET.tile:tile,BL=G.area?STREET.buildings:buildings,LL=G.area?[]:links,TR=G.area?STREET.trees:trees;
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){c.fillStyle=COL[TL[y*MW+x]];c.fillRect(x,y,1.05,1.05)}
@@ -7803,8 +7826,11 @@ function tipTick(){
   if(!TIPCUR)for(const d of TIP_DEF){const k=d[0];if(TIPS.seen[k]||TIPQ.includes(k))continue;let ok=false;try{ok=d[4]()}catch(e){}if(ok)TIPQ.push(k)}
   if(TIPCUR||!TIPQ.length)return;
   const st=G.state,ok=st==='field'?!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'):['base','inv','loot','map'].includes(st);
-  const busy=$('#sms')&&$('#sms').classList.contains('on')||typeof qfT!=='undefined'&&qfT;
-  if(ok&&!busy)tipShow(TIPQ.shift())
+  const busy=st==='field'&&(smsBig()||chapOn()||$('#qflash')&&$('#qflash').classList.contains('on'));
+  if(!ok||busy)return;
+  // 지금 상황에 맞는 안내부터(창이 열려 있으면 그 창 안내), 없으면 field에서만 쌓인 순서대로
+  let i=TIPQ.findIndex(k=>{const d=TIP_DEF.find(x=>x[0]===k);try{return d&&d[4]()}catch(e){return false}});if(i<0){if(st!=='field')return;i=0}
+  tipShow(TIPQ.splice(i,1)[0])
 }
 function tipShow(k){
   const d=TIP_DEF.find(x=>x[0]===k);if(!d)return;
@@ -7878,7 +7904,7 @@ function monoPlace(){if(!MONO.el||!P)return;if(eyeView()){MONO.el.style.left=inn
 function monoTick(dt){if(!MONO.on||!G||!P)return;const now=performance.now()/1000;
   if(G.state!=='field'){if(MONO.until)monoHide();return}
   if(MONO.until){if(now>MONO.until)monoHide();else monoPlace()}
-  if(now-MONO.acc<.5)return;MONO.acc=now;if(typeof qfT!=='undefined'&&qfT)return;
+  if(now-MONO.acc<.5)return;MONO.acc=now;if(noticeBusy())return;
   const near=Z.filter(z=>!z.dead&&z.hp>0&&z.state==='chase'&&hyp(z.x-P.x,z.y-P.y)<320).length,out=!G.area||!inHome();
   const c=[[P.bleed>0,'bleed'],[P.hp<35,'hurt'],[near>=4,'danger'],[P.inf>=50,'fever'],[P.water<25,'thirst'],[P.food<25,'hunger'],[P.tired,'tired'],
     [G.area&&!inHome()&&!lightActive()&&!(P.eq&&P.eq.light&&P.bat>0),'dark'],[P.lightOn&&P.bat>0&&P.bat<15,'battery'],

@@ -6,7 +6,7 @@ for(const [w,h,view] of [[390,844,'2d'],[844,390,'tp'],[1280,720,'fp']]){const e
   await p.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(__dirname+'/three.min.js'),contentType:'application/javascript'}));
   await p.addInitScript(()=>{localStorage.setItem('seoul-survivor-help','1');window.__noAnim=1;window.__until=(f,ms=8000)=>new Promise(r=>{const t0=performance.now();const k=()=>{let v=false;try{v=f()}catch(e){}if(v)return r(true);if(performance.now()-t0>ms)return r(false);setTimeout(k,30)};k()})});
   await p.goto(URL+'/');await p.waitForFunction(()=>typeof newGame==='function');
-  const r=await p.evaluate(async view=>{const r={};newGame('normal');SMSQ.length=0;smsNext();Z=[];setInterval(()=>{Z=[];P.hp=100;P.inf=0;QF.length=0;if(qfT){clearTimeout(qfT);qfT=null}},100);G.state='field';setViewMode(view);await __until(()=>view==='d2'||!v3on()===false,6000);
+  const r=await p.evaluate(async view=>{const r={};newGame('normal');SMSQ.length=0;smsNext();Z=[];setInterval(()=>{Z=[];P.hp=100;P.inf=0;QF.length=0;if(qfT){clearTimeout(qfT);qfT=null}SMSQ.length=0;$('#sms').classList.remove('on','expanded');const cc=$('#chapcard');if(cc)cc.classList.remove('on')},100);G.state='field';setViewMode(view);await __until(()=>view==='d2'||!v3on()===false,6000);
     const inView=()=>{if(!$('#mono'))return false;const e=$('#mono').getBoundingClientRect();return e.width>0&&e.left>=-1&&e.right<=innerWidth+1&&e.top>=-1&&e.bottom<=innerHeight+1};
     P.water=10;r.thirst=await __until(()=>$('#mono.on')&&$('#mono').textContent.match(/목|물/),10000);r.inView=inView();P.water=100;
     r.gone=await __until(()=>!$('#mono.on'),5000);
