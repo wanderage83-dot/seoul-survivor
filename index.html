@@ -577,7 +577,7 @@ const RECIPES=[
   {c:'food',n:'개고기 수육',need:{dogmeat:2,jang:1},out:{suyuk:1},fire:1,key:'dogmeat',dogd:1,d:'배고픔 +50 · 체력 +15 · 동료 반응이 갈린다'},
   {c:'food',n:'보신탕',need:{dogmeat:2,jang:1,water:2,veg:1},out:{bosin:1},fire:1,key:'dogmeat',dogd:1,d:'배고픔 +60 · 체력 +25 · 동료 반응이 갈린다'},
   {c:'food',n:'쑥떡',need:{ssuk:2,rice:1},out:{ssukddeok:1},fire:1,key:'ssuk',d:'배고픔 +22 · 말순 할머니가 있으면 2개'},
-  {c:'med',n:'붕대',need:{cloth:2},out:{bandage:1},d:'체력 +30'},
+  {c:'med',n:'붕대',need:{cloth:1},out:{bandage:1},hand:1,d:'체력 +30 · 천 1장으로 길에서도 만든다'},
   {c:'med',n:'쑥 연고',need:{ssuk:2,cloth:1},out:{ssukoint:1},hand:1,key:'ssuk',d:'체력 +15 · 감염 −5'},
   {c:'tool',n:'낚싯대',need:{wood:1,string:1,parts:1},out:{rod:1},key:'string',d:'한강 물가에서 붕어를 낚는다'},
   {c:'def',n:'판자 막이',need:{wood:1,zip:1},out:{plankbar:1},hand:1,key:'zip',d:'앞 칸을 25초 막는다 · 쫓길 때 길목에'},
@@ -3781,6 +3781,28 @@ function enterBtnTick(){
   if(!el._on){el.classList.add('on');el._on=1;el._t0=performance.now()}
 }
 function doorList(){const o=[];if(isStreet()&&!G.area){if(G.zone==='gangnam')o.push({x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T,name:'★ 거점',home:1});for(const b of buildings)if(b.floors)o.push({x:(b.door.x+.5)*T,y:(b.door.y+.5)*T,name:b.name,b})}return o}
+/* ─── 거점 표시: 바닥의 금빛 고리(2D·3D 바닥) + 하늘로 솟는 빛기둥과 「우리 거점」 팻말(화면 위 겹침) ─── */
+function homeMarkPos(){if(!G||G.area||G.zone!=='gangnam'||!isStreet()||typeof HOME_TILE==='undefined')return null;return {x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.5)*T}}
+function drawHomeGround(){const h=homeMarkPos();if(!h)return;const t=performance.now()/1000,p=(Math.sin(t*2.2)+1)/2,nk=G.t>=NIGHT-30?1:.75;
+  ctx.save();const g=ctx.createRadialGradient(h.x,h.y,4,h.x,h.y,70);g.addColorStop(0,`rgba(255,214,110,${.42*nk})`);g.addColorStop(1,'rgba(255,214,110,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(h.x,h.y,70,42,0,0,7);ctx.fill();
+  ctx.strokeStyle=`rgba(255,222,130,${.85*nk})`;ctx.lineWidth=3.5;ctx.beginPath();ctx.ellipse(h.x,h.y,34+p*6,(34+p*6)*.6,0,0,7);ctx.stroke();
+  ctx.setLineDash([12,9]);ctx.lineDashOffset=-t*30;ctx.strokeStyle=`rgba(255,200,90,${.7*nk})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(h.x,h.y,54,32,0,0,7);ctx.stroke();ctx.setLineDash([]);
+  for(let k=0;k<2;k++){const r=(30+((t*40+k*30)%60));ctx.strokeStyle=`rgba(255,230,150,${Math.max(0,.7-r/90)*nk})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(h.x,h.y,r,r*.6,0,0,7);ctx.stroke()}
+  ctx.restore()}
+function homeBeacon(){const h=homeMarkPos();if(!h)return;const d=hyp(h.x-P.x,h.y-P.y),t=performance.now()/1000,p=(Math.sin(t*2.2)+1)/2,night=G.t>=NIGHT-30;
+  let b,top,lab;if(v3on()){b=v3proj(h.x,h.y,0);top=v3proj(h.x,h.y,9);lab=v3proj(h.x,h.y,3.4);if(!b||b.behind||top.behind)return}else{b=toScreen(h.x,h.y);top={x:b.x,y:b.y-260*zoom};lab={x:b.x,y:b.y-96*zoom}}
+  if(b.x<-200||b.x>W+200||b.y<-200||b.y>H+400)return;
+  const w=Math.max(10,Math.min(34,(v3on()?18:26*zoom))),a=(night?.5:.3)*(d<120?.5:1);
+  ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(b.x,b.y,top.x,top.y);g.addColorStop(0,`rgba(255,215,110,${a+.1*p})`);g.addColorStop(.6,`rgba(255,200,90,${a*.45})`);g.addColorStop(1,'rgba(255,200,90,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(b.x-w/2,b.y);ctx.lineTo(top.x-w*.2,top.y);ctx.lineTo(top.x+w*.2,top.y);ctx.lineTo(b.x+w/2,b.y);ctx.closePath();ctx.fill();ctx.globalCompositeOperation='source-over';
+  const s='🏠 우리 거점',s2='청운 오피스텔 옥탑방',bob=Math.sin(t*2)*3;ctx.font='900 14px sans-serif';const tw=Math.max(ctx.measureText(s).width,(ctx.font='bold 10px sans-serif',ctx.measureText(s2).width))+20,x=lab.x,y=lab.y-14+bob;
+  ctx.globalAlpha=d<90?.55:1;ctx.fillStyle='rgba(42,28,6,.9)';ctx.strokeStyle='#ffd76a';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-tw/2,y-17,tw,36,9):ctx.rect(x-tw/2,y-17,tw,36);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-6,y+19);ctx.lineTo(x+6,y+19);ctx.lineTo(x,y+27);ctx.closePath();ctx.fillStyle='#ffd76a';ctx.fill();
+  ctx.textAlign='center';ctx.font='900 14px sans-serif';ctx.fillStyle='#ffe08a';ctx.fillText(s,x,y+1);ctx.font='bold 10px sans-serif';ctx.fillStyle='#f3dcae';ctx.fillText(s2,x,y+14);ctx.restore()}
+// 옥탑방 3D 창: 바깥 시간에 맞춰 유리 색(새벽 분홍·낮·노을·밤 남색·비 잿빛)
+function roomWindowTick(){const m=V3.mats&&V3.mats.get('room-window');if(!m||!inHome())return;const L=sunLight();let r,g,b;
+  if(L.night){r=.16;g=.2;b=.38}else if(L.rain){r=.55;g=.58;b=.64}else{const [cr,cg,cb]=L.c;const k=.55+L.a*2.2;r=Math.min(1,cr/255*k);g=Math.min(1,cg/255*k);b=Math.min(1,cb/255*k)}
+  m.color.setRGB(r,g,b)}
 function drawDoors(){
   if(G.area)return;const now=performance.now()/1000,et=enterTarget();
   for(const d of doorList()){
@@ -6768,7 +6790,7 @@ function drawFirstPerson(){
   ctx.fillStyle='rgba(8,12,20,.75)';ctx.fillRect(cx-7,cy-1,14,3);ctx.fillRect(cx-1,cy-7,3,14);
   ctx.fillStyle='rgba(231,222,196,.9)';ctx.fillRect(cx-5,cy,11,1);ctx.fillRect(cx,cy-5,1,11);
 }
-function render3D(){
+function render3D(){try{roomWindowTick()}catch(e){}
   const wet=!G.area&&!ZONES[G.zone].dark&&raining(),nightK=clamp((G.t-NIGHT+25)/30,0,1),inDark=!!(G.area||ZONES[G.zone].dark),nk=inDark?Math.max(G.area&&G.area.home?(hasF('lamp')?.15:.45):G.area?(G.t<NIGHT-20?.7:1):.88,G.area&&G.area.home&&hasF('lamp')?.15:nightK):nightK;
   if(V3.cv.style.display==='none')V3.cv.style.display='block';
   const key=goKey()+'|'+G.seed+'|'+buildings.length+'|'+cars.length+(inHome()?'|'+furnList().join(',')+'|'+roomProps().map(p=>p.id).join(','):'');if(V3.key!==key){V3.key=key;build3D()}v3props();v3traps();v3decor();v3lamps(nk);winShafts3D();
@@ -6804,7 +6826,7 @@ function render3D(){
   for(const d of decals){if(d.k){if(ART[d.k]&&!DECO[d.k])drawProp(d.k,d.x,d.y);continue}ctx.fillStyle='rgba(90,10,8,.6)';ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.6,d.a,0,7);ctx.fill()}
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle='rgba(230,185,76,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.5*(1-k)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r*Math.min(1,k*1.6),0,7);ctx.stroke()}
-  V3GROUND=true;drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawSos();drawSqMarks();drawFsMarks();drawTraps();drawNests();drawGo();
+  V3GROUND=true;drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawHomeGround();drawPev();drawSos();drawSqMarks();drawFsMarks();drawTraps();drawNests();drawGo();
   drawHomeFurn();V3GROUND=false;
   for(const f of thrown)drawFire(f);
   for(const well of V3.stairWells)gx.clearRect((well.x-well.w/2)*T,(well.z-well.d/2)*T,well.w*T,well.d*T);
@@ -6837,8 +6859,8 @@ function render3D(){
   if(P.hurt>0||P.hp<30){const a=P.hurt>0?P.hurt*1.2:.15+.1*Math.sin(performance.now()/300);const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,'rgba(150,0,0,0)');gr.addColorStop(1,`rgba(150,0,0,${a})`);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
   sosLabels3D();
   {const g2=goalTarget();if(g2)edgeArrow(g2.x,g2.y,'🎯 '+g2.lab.replace(/^[▼📡] /,''),'#ff9a6a',18)}
-  dropArrow();pevArrow();sosArrow();sqArrow();
-  if(!G.area){let gx2=hx,gy2=hy,gl='거점';const cp2=campHere();if(cp2){gx2=cp2.x;gy2=cp2.y;gl='⛺ 거점'}else if(G.zone!=='gangnam'){const bl=links.filter(l=>l.to===ZONES[G.zone].back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];if(bl){gx2=(bl.x+.5)*T;gy2=(bl.y+.5)*T;gl='돌아가는 길'}}edgeArrow(gx2,gy2,gl,'rgba(230,185,76,.95)',0)}
+  homeBeacon();dropArrow();pevArrow();sosArrow();sqArrow();
+  if(!G.area){let gx2=hx,gy2=hy,gl='🏠 거점';const cp2=campHere();if(cp2){gx2=cp2.x;gy2=cp2.y;gl='⛺ 거점'}else if(G.zone!=='gangnam'){const bl=links.filter(l=>l.to===ZONES[G.zone].back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];if(bl){gx2=(bl.x+.5)*T;gy2=(bl.y+.5)*T;gl='돌아가는 길'}}edgeArrow(gx2,gy2,gl,'rgba(230,185,76,.95)',0)}
   drawFinalBar();
   if(first&&G.state==='field')drawFirstPerson();
 }
@@ -6888,7 +6910,7 @@ function render0(){
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle=`rgba(230,185,76,${.35+.35*pulse})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   // 소리 원
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.45*(1-k)})`;ctx.lineWidth=2/zoom+1;ctx.beginPath();ctx.ellipse(n.x,n.y,n.r*Math.min(1,k*1.6),n.r*Math.min(1,k*1.6)*.7,0,0,7);ctx.stroke()}
-  drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawSos();drawSqMarks();drawFsMarks();drawTraps();if(VLOOK==='basic')drawNests();drawGo();
+  drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawHomeGround();drawPev();drawSos();drawSqMarks();drawFsMarks();drawTraps();if(VLOOK==='basic')drawNests();drawGo();
   // 뒤질 것
   for(const c of conts){if(c.car||c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1)continue;drawCont(c)}
   drawHomeFurn();
@@ -6966,11 +6988,11 @@ function render0(){
   drawRain();
   if(P.hurt>0||P.hp<30){const a=P.hurt>0?P.hurt*1.2:.15+.1*Math.sin(performance.now()/300);const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'rgba(150,0,0,0)');g.addColorStop(1,`rgba(150,0,0,${a})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   // 거점 방향
-  let gx=hx,gy=hy,gl='거점';const cp1=campHere();
+  let gx=hx,gy=hy,gl='🏠 거점';const cp1=campHere();
   if(cp1){gx=cp1.x;gy=cp1.y;gl='⛺ 거점'}else if(G.zone!=='gangnam'){const bl=links.filter(l=>l.to===ZONES[G.zone].back).sort((a,b)=>hyp((a.x+.5)*T-P.x,(a.y+.5)*T-P.y)-hyp((b.x+.5)*T-P.x,(b.y+.5)*T-P.y))[0];if(bl){gx=(bl.x+.5)*T;gy=(bl.y+.5)*T;gl='돌아가는 길'}}
   const hs=toScreen(gx,gy);
   {const g=goalTarget();if(g)edgeArrow(g.x,g.y,'🎯 '+g.lab.replace(/^[▼📡] /,''),'#ff9a6a',18)}
-  dropArrow();pevArrow();sosArrow();sqArrow();
+  homeBeacon();dropArrow();pevArrow();sosArrow();sqArrow();
   if(!G.area&&(hs.x<10||hs.y<10||hs.x>W-10||hs.y>H-10)){
     const cx=W/2,cy=H/2,a=Math.atan2(hs.y-cy,hs.x-cx),m=40;
     const k=Math.min((W/2-m)/Math.abs(Math.cos(a)||1e-6),(H/2-m-60)/Math.abs(Math.sin(a)||1e-6));
