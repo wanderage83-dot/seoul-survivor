@@ -56,6 +56,7 @@ async function checkCrafting(page) {
     result.locked = !G.stash.bow && G.stash.blank === 4;
 
     leaveBase();
+    G.fs = {paid: 1, key: 1};
     travel(links.find(l => l.to === 'nonhyeon'));
     result.shortcut = craftStage() === 2 && !G.seenSub;
     Z = [];

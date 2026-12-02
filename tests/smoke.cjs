@@ -404,8 +404,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       go('subway');r.sub=G.zone==='subway'&&links.length===9;r.sReach=reach();
       const back=links.find(l=>l.id==='s11');P.x=(back.x+.5)*T;P.y=(back.y+.5)*T;interact();const g11=links.find(l=>l.id==='g11');r.back=G.zone==='gangnam'&&hyp(P.x-(g11.x+.5)*T,P.y-(g11.y+.5)*T)<2;
       go('subway');Z=[];go('nonhyeon');r.non=G.zone==='nonhyeon'&&buildings.length>40&&buildings.some(b=>b.loot==='furn')&&buildings.some(b=>b.name==='영동시장');r.nReach0=reach();
+      G.fs={};go('sinsa');r.gate=G.zone==='nonhyeon'&&G.state==='talk'&&$('#dialogue-name').textContent==='곽태수';closeDialogue();G.state='field';G.fs={paid:1,key:1};
       go('sinsa');r.sin=G.zone==='sinsa'&&trees.filter(t=>t.gk).length>20&&buildings.some(b=>b.loot==='clinic');r.siReach=reach();
-      {const gs=goalSteps();r.steps=gs.length===6&&gs[0].d&&gs[1].d}
+      {const gs=goalSteps();r.steps=gs.length===8&&gs[0].d&&gs[1].d&&gs[2].d}
       go('bridge');r.bridge=G.zone==='bridge';r.bReach=reach();
       go('namsan');r.nam=G.zone==='namsan';r.nReach=reach();
       saveGame();r.savedZone=readSave().G.zone==='namsan';

@@ -1637,6 +1637,7 @@ function spawnZone(id){
 function nearLink(){if(G.area)return null;let b=null,bd=34;for(const l of links){const d=hyp(P.x-(l.x+.5)*T,P.y-(l.y+.5)*T);if(d<bd){bd=d;b=l}}return b}
 function travel(l){
   if(l.to==='final'){finalAsk(l);return}
+  if(fsBlock(l))return;
   if(G.final){G.final=null;toast('송신이 끊겼다','red')}
   const oldCraftStage=craftStage();
   P.search=null;trapsLeave();stashZone();
@@ -1710,7 +1711,7 @@ function winFinal(){
   }
   G.won=1;G.state='over';clearSave();$('#modal').classList.remove('on');
   const c=crew().map(id=>SURV[id].n),k=G.robChoice===2?'B':endingKind(),E=ENDINGS[k];G.ending=k;
-  showScreen(`<div class="win big"><small style="color:var(--dim)">구조 신호 · 엔딩 ${k}</small><h1>${E[0]}</h1><p>잡음 너머로 목소리가 돌아왔다. “…남산 송신소, 신호 확인. 해 뜨면 헬기 간다.”</p><p class="note">${G.robChoice===2?'「나」는 무기를 내려놓지 않았다. 헬기는 서하늘과 동료들만 태우고 떠났다.<br>':''}${E[1]}</p><p style="font-size:12px;color:var(--dim)">${G.day}일째 새벽${c.length?` · 함께한 사람: ${c.join(', ')}`:''}</p>${endStats('win')}<button class="btn pri" onclick="diffPick()">처음부터 다시</button><button class="btn" onclick="titleScreen()">처음 화면으로</button></div>`);
+  showScreen(`<div class="win big"><small style="color:var(--dim)">구조 신호 · 엔딩 ${k}</small><h1>${E[0]}</h1><p>잡음 너머로 목소리가 돌아왔다. “…남산 송신소, 신호 확인. 해 뜨면 헬기 간다.”</p><p class="note">${G.robChoice===2?'「나」는 무기를 내려놓지 않았다. 헬기는 서하늘과 동료들만 태우고 떠났다.<br>':''}${E[1]}</p>${fsEpilogue()?`<p class="note">${fsEpilogue()}</p>`:''}<p style="font-size:12px;color:var(--dim)">${G.day}일째 새벽${c.length?` · 함께한 사람: ${c.join(', ')}`:''}</p>${endStats('win')}<button class="btn pri" onclick="diffPick()">처음부터 다시</button><button class="btn" onclick="titleScreen()">처음 화면으로</button></div>`);
 }
 function drawLinks(){
   for(const l of links){const X=(l.x+.5)*T,Y=(l.y+.5)*T;if(!onScreen(X,Y))continue;
@@ -2867,7 +2868,7 @@ function pickTarget(w){
   if(G.area){if(inHome())for(const c of HOMECREW)A(c.x,c.y-6,34,()=>nearCrewHome()===c,'대화');if(inHome())for(const id of furnList()){const r=furnRect(id);A(r.x+r.w/2,r.y+r.h/2,Math.max(r.w,r.h)/2+14,()=>nearFurn()===id,FURN[id].n)}
     for(const n of NPCS)A(n.x,n.y,30,()=>nearNpc()===n,'말 걸기');
     const tx=w.x/T|0,ty=w.y/T|0,t=tile[ty*MW+tx];if(t>=8&&t<=10)A((tx+.5)*T,(ty+.5)*T,40,()=>inTile()===t,t===10?'나가기':'계단')}
-  else{for(const o of sqNpcs())A(o.x,o.y,30,()=>nearSqNpc()===o,'말 걸기');if(WANDER&&WANDER.zone===G.zone)A(WANDER.x,WANDER.y,30,()=>!!nearWander(),'말 걸기');if(G.zone==='gangnam')0;
+  else{for(const o of sqNpcs())A(o.x,o.y,30,()=>nearSqNpc()===o,'말 걸기');for(const o of fsNpcs())A(o.x,o.y,30,()=>nearFsNpc()===o,'말 걸기');if(WANDER&&WANDER.zone===G.zone)A(WANDER.x,WANDER.y,30,()=>!!nearWander(),'말 걸기');if(G.zone==='gangnam')0;
     for(const l of links)A((l.x+.5)*T,(l.y+.5)*T,34,()=>nearLink()===l,'이동');
 }
   return b||{kind:'go',x:w.x,y:w.y};
@@ -3766,7 +3767,143 @@ function chapterCard(id){
   let el=$('#chapcard');if(!el){el=document.createElement('div');el.id='chapcard';document.body.appendChild(el)}
   el.innerHTML=`<small>${c[0]}</small><b>${c[1]}</b><span>${c[2]}</span>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),3200);
 }
-function storyTick(){if(G.state==='field'&&!G.area&&G.surv){pevPlace();sqPlace()}if(G.state==='field'&&!G.area&&CHAPTERS[G.zone]&&!(G.chap&&G.chap[G.zone])&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))chapterCard(G.zone)}
+/* ───────── 메인 이야기: 논현 「철거반」(악역) · 신사 「은행나무 장터」(중립) ─────────
+   G.fs={met 곽태수 만남, paid 통행세 냄, heard 오미숙 부탁, keyGot 창고 열쇠, freed 갇힌 사람 풀어 줌, mkt 노은비 만남, key 점검로 열쇠, end 장터 결말 'rule'|'expose'|'buy'|'ignore'}
+   논현 북쪽(신사로) 길은 통행세를 내거나 갇힌 사람을 풀어 줘야 열리고, 신사 북쪽(한남대교) 길은 장터 발전기를 고쳐 줘야 열린다. 이미 지나간 저장(seenSin·seenBri)은 막지 않는다. */
+const fsS=()=>G.fs||(G.fs={});
+const fsPass=()=>{const f=fsS();return !!(f.paid||f.freed||G.seenSin)};
+const fsKey=()=>!!(fsS().key||G.seenBri);
+const FS_TOLL={can:3,water:2},FS_GEN={battery:2,scrap:3},FS_BUY={can:4};
+const FS_MKT_R=5*T;
+const fsHave=need=>Object.entries(need).every(([k,v])=>(P.bag[k]||0)>=v);
+const fsPay=need=>{for(const [k,v] of Object.entries(need))take(P.bag,k,v);relayout()};
+const fsNeedTxt=need=>Object.entries(need).map(([k,v])=>`${ITEMS[k].n} ${P.bag[k]||0}/${v}`).join(' · ');
+let FSPOS={};
+function fsTile(cx,cy){for(let r=0;r<10;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){if(Math.max(Math.abs(i),Math.abs(j))!==r)continue;const tx=cx+i,ty=cy+j;if(walk(tx,ty))return {x:(tx+.5)*T,y:(ty+.5)*T}}return null}
+function fsSpot(id,pred){const key=G.seed+'|'+G.zone+'|'+id;if(FSPOS[key])return FSPOS[key];
+  let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619);const r=mulberry32(h>>>0);
+  let bs=buildings.filter(b=>b.door&&!b.home&&!b.big&&(!pred||pred(b)));if(!bs.length)bs=buildings.filter(b=>b.door&&!b.home);
+  const used=Object.entries(FSPOS).filter(([k])=>k.startsWith(G.seed+'|'+G.zone+'|')).map(([,v])=>v);let p=null;
+  for(let k=0;k<60&&!p;k++){const b=bs[r()*bs.length|0];if(!b)break;const tx=b.door.x,ty=b.door.y+1;if(!walk(tx,ty))continue;const q={x:(tx+.5)*T,y:(ty+.5)*T};if(used.some(u=>hyp(u.x-q.x,u.y-q.y)<5*T))continue;p=q}
+  return FSPOS[key]=p}
+// 장터 자리(신사): 길 가운데 트인 곳
+function fsMarket(){if(G.zone!=='sinsa'||G.area)return null;const key=G.seed+'|sinsa|market';if(FSPOS[key])return FSPOS[key];
+  const l=links.find(k=>k.to==='bridge');if(!l)return null;return FSPOS[key]=fsTile(l.x,Math.round(MH*.45))}
+const fsInMarket=(x,y)=>{const m=fsMarket();return !!m&&hyp(x-m.x,y-m.y)<FS_MKT_R};
+function fsCheckpoint(){if(G.zone!=='nonhyeon'||G.area)return null;const l=links.find(k=>k.to==='sinsa');return l?fsTile(l.x,l.y+4):null}
+// 이 구역 이야기 인물
+const FS_NPC={
+  tae:{n:'곽태수',role:'철거반 반장',col:'#c94a3a'},
+  gang:{n:'철거반원',role:'철거반',col:'#8a3d33'},
+  misuk:{n:'오미숙',role:'영동시장 반찬가게',col:'#8fb0c8'},
+  eunbi:{n:'노은비',role:'은행나무 장터 대표',col:'#e6c34c'},
+  trader:{n:'장터 상인',role:'은행나무 장터',col:'#c9b26a'},
+  minjae:{n:'민재',role:'풀려난 사람',col:'#9ad0e8'},
+};
+let FSN={key:'',list:[]};
+function fsNpcs(){if(!G||G.area||!G.seed)return [];const f=fsS();
+  const key=[G.seed,G.zone,G.day,buildings.length,f.paid,f.freed,f.heard,f.mkt,f.key,f.end].join('|');
+  if(FSN.key!==key){const L=[],add=(id,p,dx=0,dy=0)=>{if(p)L.push({id,fs:1,x:p.x+dx,y:p.y+dy,r:10,fx:0,fy:1,ph:0,n:FS_NPC[id].n,col:FS_NPC[id].col,art:'npc_'+id,badge:''})};
+    if(G.zone==='nonhyeon'){const c=fsCheckpoint();
+      if(c&&!f.freed){add('tae',c);add('gang',c,-1.6*T,.3*T);add('gang',c,1.6*T,.3*T)}
+      if(!f.freed)add('misuk',fsSpot('misuk',b=>b.name==='영동시장'||b.loot==='market'));
+      else add('misuk',fsSpot('misuk',b=>b.name==='영동시장'||b.loot==='market'),T,0),add('minjae',fsSpot('misuk',b=>b.name==='영동시장'||b.loot==='market'),-T,0)}
+    if(G.zone==='sinsa'){const m=fsMarket();if(m){add('eunbi',m);add('trader',m,-2.4*T,1.2*T);add('trader',m,2.4*T,1.2*T);if(!f.end&&(f.paid||f.freed))add('tae',m,0,-2.6*T)}}
+    FSN={key,list:L}}
+  for(const o of FSN.list)o.badge=fsBadge(o.id);return FSN.list}
+function fsBadge(id){const f=fsS();
+  if(id==='tae')return G.zone==='nonhyeon'?(!f.met||!fsPass()?'!':''):'';
+  if(id==='misuk')return !f.heard&&!f.freed?'!':f.heard&&!f.freed?'…':'';
+  if(id==='eunbi')return !f.mkt?'!':!f.key?(fsHave(FS_GEN)?'✓':'…'):'';
+  return ''}
+const nearFsNpc=()=>fsNpcs().find(o=>hyp(o.x-P.x,o.y-P.y)<44);
+// 창고 열쇠(사냥개가 지킴)·철창을 논현에 둔다
+function fsPlace(){if(!G||G.area||G.zone!=='nonhyeon')return;const f=fsS();
+  if(f.heard&&!f.keyGot&&!conts.some(c=>c.fs==='key')){const s=fsSpot('key',b=>b.loot==='furn');if(s){conts.push({x:s.x,y:s.y,type:'pev',fs:'key',label:'철거반 창고 열쇠',loot:[],empty:false,reach:40});
+    if(!Z.some(z=>z.fs)&&!f.dogs)for(let i=0;i<3;i++){spawnZ(s.x+(i-1)*1.8*T,s.y+2.4*T,'dog');const z=Z[Z.length-1];z.fs=1;z.qname='철거반 사냥개';z.hp*=2;z.max=z.hp;z.state='idle'}}}
+  if(f.heard&&!f.freed&&!conts.some(c=>c.fs==='cage')){const s=fsSpot('cage',b=>b.loot==='furn');if(s)conts.push({x:s.x,y:s.y,type:'pev',fs:'cage',label:'철거반 창고 철창',loot:[],empty:false,reach:40})}}
+function fsFound(c){const f=fsS();
+  if(c.fs==='key'){f.keyGot=1;c.empty=true;sfx('pick');questFlash('🔑 철거반 창고 열쇠','가구거리 창고 철창을 열 수 있다','갇힌 사람들이 있는 창고로','#ff8a6a');saveGame();return}
+  if(c.fs==='cage'){if(!f.keyGot){toast('🔒 철창이 굵은 자물쇠로 잠겨 있다 — 사냥개가 지키는 골목의 창고 열쇠가 필요하다','red');return}
+    f.freed=1;c.empty=true;giveP('anti',1);giveP('can',2);for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+8);cntAdd('freed');sfx('done');
+    openDialogue({id:'npc_minjae',name:'민재',role:'철거반 창고에 갇혀 있던 사람',lines:['…누구세요? 철거반 아니죠? 숨소리부터 달라.','엄마가 보냈다고요? 엄마 살아 있어요? …다행이다. 진짜 다행이다.','여기 처음엔 여섯이었어요. 밤마다 하나씩 끌려 나가 거리에 묶였어요. 감염자를 다른 데로 끌고 가는 미끼라고.','곽태수는 북쪽 신사 장터로 갔을 거예요. 거긴 아무도 싸우지 못하는 곳이라서… 그런 놈이 숨기 딱 좋은 데죠.'],detail:'받은 것 · 항생제, 통조림 2개 · 이제 강남대로 북쪽(신사)으로 갈 수 있다',actions:[{label:'함께 나간다',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','철거반 창고의 사람들을 풀어 줬다','강남대로 북쪽 검문소가 비었다 · 신사로','#ffd36a')}}]});saveGame()}}
+function fsKilled(z){fsS().dogs=(fsS().dogs||0)+1}
+// 대화
+function fsTalk(id){const f=fsS(),role=FS_NPC[id].role,n=FS_NPC[id].n,pid='npc_'+id;
+  const say=(lines,actions,detail='')=>openDialogue({id:pid,name:n,role,lines,detail,actions:actions||[{label:'닫기',primary:true,run:closeDialogue}]});
+  if(id==='gang')return say([['반장님한테 말해.','…뭘 봐. 창고 쪽은 쳐다보지 말랬지.','통행세 낼 거 아니면 꺼져.'][(P.x/T|0)%3]]);
+  if(id==='trader')return fsTrade();
+  if(id==='minjae')return say(['엄마 가게 장독은 아직 안 깨졌대요. 언젠가 같이 국 끓여 먹어요.']);
+  if(id==='misuk'){
+    if(f.freed)return say(['우리 민재를… 정말 고마워요. 이 은혜를 어떻게 갚아요.','신사 장터에 가거든 노은비 대표를 찾아요. 철거반 얘기는 그 사람도 알아야 해요.']);
+    if(f.heard)return say([f.keyGot?'열쇠를 찾았어요? 창고는 가구거리 쪽이에요. 빨리요, 오늘 밤이 민재 차례예요.':'창고 열쇠는 놈들이 개를 풀어 지키는 가구거리 골목에 있어요. 개가 셋이에요. 조심해요.']);
+    return say(['…저기요, 저 사람들 편 아니죠? 철거반 말이에요.','재개발 철거 용역들이었어요. 세상이 이렇게 되자 강남대로를 막고 왕 노릇을 해요.','우리 아들 민재를 끌고 갔어요. 가구거리 창고에 사람들을 가둬 두고, 밤마다 하나씩 거리에 묶어 감염자를 다른 데로 끌어가는 미끼로 써요.','창고 열쇠는 놈들이 사냥개를 풀어 지키는 골목에 있어요. 제발… 하루만 늦어도 민재 차례예요.'],[{label:'지금은 어렵다',run:closeDialogue},{label:'민재를 구하겠다',primary:true,run:()=>{f.heard=1;FSN.key='';closeDialogue();questFlash('🏁 메인 퀘스트','갇힌 사람들 풀어 주기','사냥개가 지키는 창고 열쇠 → 가구거리 창고 철창','#ffd36a');saveGame()}}],'부탁 · 사냥개가 지키는 창고 열쇠 찾기 → 가구거리 창고 철창 열기')}
+  if(id==='tae'&&G.zone==='nonhyeon'){
+    if(f.paid)return say(['지나가. 철거반은 약속은 지켜. 값을 낸 놈한텐.','…창고 쪽에서 무슨 소리가 나도 신경 꺼. 그게 이 동네에서 오래 사는 법이야.']);
+    const first=!f.met;f.met=1;FSN.key='';
+    return say(first?['멈춰. 여기서부턴 철거반 구역이다.','강남대로 북쪽은 우리가 뚫었고, 우리가 지킨다. 정부도 군대도 버린 길이야. 그럼 주인이 누구겠어?','지나가려면 값을 내. 통조림 셋, 생수 둘. 싸지? 목숨값치고는.','…창고 쪽은 쳐다보지 마. 거긴 우리 「미끼」들 자리니까.']:['값은 정했지. 통조림 셋, 생수 둘.','없으면 돌아가. 아니면 미끼 자리에 하나 더 묶어 주든가.'],
+      [{label:'돌아선다',run:()=>{closeDialogue();saveGame()}},{label:fsHave(FS_TOLL)?'통행세를 낸다':'통행세가 모자라다',primary:fsHave(FS_TOLL),disabled:!fsHave(FS_TOLL),run:()=>{fsPay(FS_TOLL);f.paid=1;FSN.key='';for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-4);closeDialogue();sfx('pick');questFlash('🏁 메인 퀘스트','철거반에 통행세를 냈다','강남대로 북쪽 → 신사로 갈 수 있다 · 동료들 기분 −4','#ffd36a');saveGame()}}],`통행세 · ${fsNeedTxt(FS_TOLL)} (가방)`)}
+  if(id==='tae')return say(f.freed?['또 보네. 내 물건들 훔쳐 간 도둑.','여긴 장터야. 손 못 대지? 나도 너도. 은비 누님 규칙이 그래.','장터 밖에서 보자고. 오래 걸리진 않을 거야.']:['값을 낸 손님이네. 장사 잘 되지?','여기 장터에 물건 좀 팔러 왔어. 사람도 물건이거든.']);
+  if(id==='eunbi'){
+    if(f.end)return say(['장터는 오늘도 열려 있어요. 살아서 오는 사람이면 누구든.',f.end==='expose'||f.end==='buy'?'민재가 짐을 나르는 걸 도와요. 그 애 웃는 걸 처음 봤어요.':'…그 일은 잊지 않을게요. 그래도 약속은 지켰어요.'],[{label:'거래하기',run:()=>fsTrade()},{label:'닫기',primary:true,run:closeDialogue}]);
+    if(!f.mkt){f.mkt=1;FSN.key='';saveGame();return say(['어서 와요. 은행나무 장터예요.','규칙은 하나예요. 이 은행나무 그늘 안에선 누구도 무기를 들지 않는다. 산 사람이든, 죽은 사람이든.','감염자는 우리가 장대로 밀어내요. 그리고 여긴 누구 편도 들지 않아요. 그래서 다들 살아서 여기 와요. 철거반도요.','한남대교 점검로 철문 열쇠는 내가 갖고 있어요. 대신 부탁 하나만. 장터 발전기가 멈췄어요. 건전지 둘, 고철 셋이면 다시 돌아가요.'],[{label:'거래하기',run:()=>fsTrade()},{label:'발전기를 고쳐 주겠다',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','은행나무 장터 발전기 고치기',`${fsNeedTxt(FS_GEN)} → 점검로 열쇠`,'#ffd36a')}}],`부탁 · ${fsNeedTxt(FS_GEN)}`)}
+    const can=fsHave(FS_GEN);
+    return say(['발전기 재료는 구했어요? 건전지 둘, 고철 셋.'],[{label:'거래하기',run:()=>fsTrade()},{label:can?'재료를 건넨다':'아직 없다',primary:can,disabled:!can,run:()=>{fsPay(FS_GEN);closeDialogue();setTimeout(fsScene,60)}}],`필요 · ${fsNeedTxt(FS_GEN)}`)}
+}
+// 발전기에 불이 들어온 날, 장터에 곽태수가 나타난다 — 앞선 선택에 따라 갈래
+function fsScene(){const f=fsS(),_0=0,done=(end,lines,give)=>{f.end=end;f.key=1;FSN.key='';for(const [k,v] of Object.entries(give||{}))giveP(k,v);closeDialogue();
+    openDialogue({id:'npc_eunbi',name:'노은비',role:'은행나무 장터 대표',lines,detail:'받은 것 · 한남대교 점검로 열쇠'+(give?', '+Object.entries(give).map(([k,v])=>ITEMS[k].n+(v>1?' '+v+'개':'')).join(', '):''),actions:[{label:'열쇠를 받는다',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','한남대교 점검로 열쇠','신사 북쪽 끝 → 한남대교','#ffd36a')}}]});sfx('done');cntAdd('mkt');saveGame()};
+  if(!f.paid&&!f.freed)return done('rule',['불이 들어왔어요! 장터가 다시 숨을 쉬네요.','약속한 열쇠예요. 한남대교 점검로, 오른쪽 난간을 따라가요.'],{battery:1});
+  if(f.freed)openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 장터의 손님',lines:['(발전기가 털털거리며 돌고, 장터 전등에 하나둘 불이 들어온다.)','불 들어왔네. 축하해. …그 불빛 아래 도둑 얼굴도 잘 보이고.','은비 누님, 이 사람이 내 창고를 털었어. 장터 규칙대로 하자고. 여긴 누구 편도 안 든다며?','(장터 사람들이 숨을 죽인다. 노은비가 당신을 본다. 「장터 안에선 무기를 들 수 없어요. 대신 말은 할 수 있죠.」)'],actions:[
+    {label:'장터 규칙을 지킨다',run:()=>{for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-3);done('rule',['…규칙을 지켜 줘서 고마워요. 장터가 오늘도 살아남은 건 당신 덕이에요.','곽태수는 웃으면서 나갔어요. 「장터 밖에서 보자」라고. 조심해요.','열쇠예요. 그리고 이건 발전기 값.'],{battery:2,bandage:2})}},
+    {label:'사람들 앞에서 그가 한 짓을 밝힌다',primary:true,run:()=>{for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+5);done('expose',['(당신이 창고와 미끼 이야기를 한다. 장터 구석에서 누군가 민재의 이름을 부른다. 웅성거림이 커진다.)','…규칙은 싸우지 않는 거예요. 사람을 파는 놈을 재워 주는 게 아니라.','곽태수, 장터에서 나가요. 다시는 이 그늘에 들어오지 마요.','(곽태수가 침을 뱉고 사라진다.) 열쇠예요. 그리고 장터 사람들이 모은 거예요.'],{anti:2,can:2})}}]});
+  else openDialogue({id:'npc_tae',name:'곽태수',role:'철거반 반장 · 장터의 손님',lines:['(발전기가 털털거리며 돌고, 장터 전등에 하나둘 불이 들어온다. 그 불빛 아래로 곽태수가 밧줄에 묶인 청년을 끌고 들어온다.)','오, 통행세 낸 손님. 마침 잘 만났네. 장사 좀 하러 왔어.','이 녀석 이름이 민재야. 짐꾼으로 쓸 만해. 은비 누님은 안 산대. 너 살래? 통조림 넷.','(민재가 고개를 든다. 「…영동시장 반찬가게, 우리 엄마 아세요?」)'],actions:[
+    {label:'모른 척한다',run:()=>{for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-10);done('ignore',['…열쇠는 드릴게요. 약속은 약속이니까.','곽태수는 민재를 끌고 남쪽으로 돌아갔어요. 장터는 누구 편도 안 들어요. 그게 오늘은… 참 싫네요.'],null)}},
+    {label:fsHave(FS_BUY)?'민재를 산다 (통조림 4)':'통조림이 모자라다 (4)',primary:fsHave(FS_BUY),disabled:!fsHave(FS_BUY),run:()=>{fsPay(FS_BUY);f.freed=1;for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+6);done('buy',['(당신이 통조림을 내려놓고 밧줄을 끊는다. 민재가 주저앉아 운다.)','…사람을 사는 걸 보는 건 끔찍해요. 그래도 오늘은, 고마워요.','민재는 장터에서 지내게 할게요. 오미숙 씨한테 소식도 전하고요. 열쇠예요.'],{bandage:2})}}]});
+}
+// 장터 거래(노은비·상인): 물물교환
+const FS_TRADE=[[{can:2},{battery:1}],[{scrap:3},{tape:1}],[{bandage:2},{anti:1}],[{water:2},{can:1}]];
+function fsTrade(){const ok=t=>fsHave(t[0]),txt=o=>Object.entries(o).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join('·');
+  openDialogue({id:'npc_trader',name:'장터 상인',role:'은행나무 장터 · 물물교환',lines:['필요한 거 있어요? 여긴 돈 대신 물건이에요. 가방에 있는 걸로 바꿔 가요.'],detail:FS_TRADE.map(t=>`${txt(t[0])} → ${txt(t[1])}`).join('<br>'),actions:[...FS_TRADE.map(t=>({label:`${txt(t[0])} → ${txt(t[1])}`,disabled:!ok(t),run:()=>{fsPay(t[0]);for(const [k,v] of Object.entries(t[1]))giveP(k,v);sfx('pick');cntAdd('trade');toast(`거래했다 — ${txt(t[1])}`,'green');fsTrade()}})),{label:'닫기',primary:true,run:closeDialogue}]})}
+// 길 막기: 논현→신사(철거반), 신사→한남대교(점검로 철문)
+function fsBlock(l){if(!G)return false;
+  if(G.zone==='nonhyeon'&&l.to==='sinsa'&&!fsPass()){const t=fsNpcs().find(o=>o.id==='tae');if(t&&hyp(t.x-P.x,t.y-P.y)<8*T){fsTalk('tae');return true}toast('🚧 철거반이 강남대로 북쪽을 막고 있다 — 검문소의 곽태수에게 통행세를 내거나, 갇힌 사람들을 풀어 주자','red','fsblock');return true}
+  if(G.zone==='sinsa'&&l.to==='bridge'&&!fsKey()){toast('🔒 한남대교 점검로 철문이 잠겨 있다 — 은행나무 장터의 노은비가 열쇠를 갖고 있다','red','fsblock');return true}
+  return false}
+// 매 프레임: 장터 안 감염자 밀어내기
+function fsTick(dt){if(!G||G.area||G.zone!=='sinsa')return;const m=fsMarket();if(!m)return;
+  for(const z of Z){if(z.dead||z.hp<=0)continue;const dx=z.x-m.x,dy=z.y-m.y,d=hyp(dx,dy);if(d<FS_MKT_R+8){const k=(FS_MKT_R+10)/(d||1);const nx=m.x+dx*k,ny=m.y+dy*k;if(!hitsSolid(nx,ny,z.r||10)){z.x=nx;z.y=ny}if(z.state==='chase'&&fsInMarket(P.x,P.y))z.state='idle'}}}
+// 지금 가리킬 곳(화면 화살표·🎯)
+function fsTarget(){if(!G||G.area)return null;const f=fsS(),np=id=>{const o=fsNpcs().find(o=>o.id===id);return o?{x:o.x,y:o.y,lab:o.n}:null};
+  if(G.zone==='nonhyeon'&&!fsPass()){
+    if(f.heard){const c=conts.find(c=>c.fs===(f.keyGot?'cage':'key')&&!c.empty);if(c)return {x:c.x,y:c.y,lab:c.label}}
+    if(!f.met)return np('tae');if(!f.heard)return np('misuk');return np('tae')}
+  if(G.zone==='sinsa'&&!fsKey())return np('eunbi');
+  return null}
+// 바닥 표시: 장터(중립 구역)·검문소
+function drawFsMarks(){if(!G||G.area)return;const now=performance.now();
+  const m=fsMarket();if(m){ctx.save();ctx.fillStyle='rgba(230,195,76,.07)';ctx.beginPath();ctx.ellipse(m.x,m.y,FS_MKT_R,FS_MKT_R*.62,0,0,7);ctx.fill();ctx.setLineDash([10,8]);ctx.lineDashOffset=-now/80;ctx.strokeStyle='rgba(230,195,76,.75)';ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
+    for(const [ox,oy,c] of [[-2.4,1.9,'#7a5a3a'],[2.4,1.9,'#5a6a3a'],[0,2.9,'#6a4a5a']]){const x=m.x+ox*T,y=m.y+oy*T;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-20,y-4,40,10);ctx.fillStyle=c;ctx.fillRect(x-20,y-12,40,10);ctx.fillStyle='#e6c34c';ctx.fillRect(x-22,y-18,44,5)}
+    if(!V3GROUND){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s='🌳 은행나무 장터 · 중립 구역';ctx.strokeText(s,m.x,m.y-FS_MKT_R*.62-8);ctx.fillStyle='#f2d870';ctx.fillText(s,m.x,m.y-FS_MKT_R*.62-8)}ctx.restore()}
+  const c=fsCheckpoint();if(c&&!fsS().freed){ctx.save();const y=c.y-1.4*T;for(let i=-3;i<=3;i++){const x=c.x+i*T*.9;ctx.fillStyle=fsPass()?'rgba(120,90,70,.5)':'#7a3a30';ctx.fillRect(x-14,y-6,28,12);ctx.fillStyle=fsPass()?'rgba(230,200,120,.4)':'#e8c25a';ctx.fillRect(x-14,y-2,28,3)}
+    if(!V3GROUND){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s=fsPass()?'🚧 철거반 검문소 · 통과':'🚧 철거반 검문소';ctx.strokeText(s,c.x,y-14);ctx.fillStyle='#ff9a7a';ctx.fillText(s,c.x,y-14)}ctx.restore()}
+  if(V3GROUND)return;
+  for(const z of Z)if(z.fs&&!z.dead){ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText('🐕 '+z.qname,z.x,z.y-40);ctx.fillStyle='#ff9a7a';ctx.fillText('🐕 '+z.qname,z.x,z.y-40);ctx.restore()}
+  for(const c of conts)if(c.fs&&!c.empty){ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s=(c.fs==='key'?'🔑 ':'⛓ ')+c.label;ctx.strokeText(s,c.x,c.y-30);ctx.fillStyle='#ffd36a';ctx.fillText(s,c.x,c.y-30);ctx.restore()}}
+function fsArrow(){const t=fsTarget();if(t)edgeArrow(t.x,t.y,'🏁 '+t.lab,'#ffd36a')}
+function fsStepGang(){const f=G.fs||{};if(f.heard&&!f.freed)return f.keyGot?'논현 철거반 — 가구거리 창고 철창을 열어 갇힌 사람들 풀어 주기':'논현 철거반 — 사냥개가 지키는 창고 열쇠 찾기 (또는 곽태수에게 통행세)';
+  return f.met?`논현 철거반 검문소 — 통행세(${fsNeedTxt(FS_TOLL)}) 내기, 또는 영동시장 오미숙의 부탁 듣기`:'논현 철거반 검문소 — 강남대로 북쪽을 막은 곽태수 만나기'}
+function fsStepMkt(){const f=G.fs||{};return f.mkt?`신사 은행나무 장터 — 노은비에게 발전기 재료(${fsNeedTxt(FS_GEN)}) → 점검로 열쇠`:'신사 은행나무 장터 — 중립 구역의 대표 노은비 만나기'}
+// 결말 한 줄
+function fsEpilogue(){const f=G.fs||{};const a=[];
+  if(f.freed&&f.end!=='buy')a.push('논현 가구거리 창고의 철창은 열린 채로 녹슬어 갔다. 오미숙의 반찬가게에는 다시 장독 냄새가 났다.');
+  else if(f.end==='buy')a.push('민재는 은행나무 장터에서 짐을 날랐다. 어머니를 다시 만난 날, 그는 통조림 네 개 값을 갚겠다고 끝까지 우겼다.');
+  else if(f.paid)a.push('철거반은 그 뒤로도 강남대로 북쪽을 지켰다. 통행세는 해마다 올랐다고 한다.');
+  if(f.end==='expose')a.push('은행나무 장터의 규칙에 한 줄이 더해졌다. 「사람은 물건이 아니다.」');
+  else if(f.end==='rule')a.push('은행나무 장터는 끝까지 누구 편도 들지 않았다. 그래서 끝까지 살아남았다.');
+  else if(f.end==='ignore')a.push('장터 사람들은 그날 밤 묶여 끌려가던 청년의 이름을 오래 기억했다.');
+  return a.join('<br>')}
+function storyTick(){if(G.state==='field'&&!G.area&&G.surv){pevPlace();sqPlace();fsPlace()}if(G.state==='field'&&!G.area&&CHAPTERS[G.zone]&&!(G.chap&&G.chap[G.zone])&&!$('#screen').classList.contains('on')&&!$('#modal').classList.contains('on'))chapterCard(G.zone)}
 const STORY_SMS={
   3:['재난안전통신망','오늘도 실내에 머무르십시오. 해가 지면 문을 막으십시오. …남산.'],
   4:['재난안전통신망','남산 KBC 송신소 비상 전원 가동 중. 출력 부족. 필요: 부품·테이프·건전지·안테나 케이블. 가져올 수 있는 분 계십니까'],
@@ -4071,6 +4208,7 @@ function addTo(s,id,n=1){s[id]=(s[id]||0)+n}
 function take(s,id,n=1){s[id]-=n;if(s[id]<=0)delete s[id]}
 function attack(){
   if(P.atkCd>0||P.search)return;
+  if(!G.area&&fsInMarket(P.x,P.y)){toast('🌳 장터 안에서는 누구도 무기를 들지 않는다','gold','mkt');return}
   const first=eyeView();if(first)alignCameraFacing();
   const id=P.weapon.id,w=WEAP[id];
   if(w.ammo&&!P.bag[w.ammo]){toast(`${ITEMS[w.ammo].n}이(가) 없다. 가방에 챙기자`,'red','noammo');return}
@@ -4186,7 +4324,7 @@ function bossBar(){const el=$('#bossbar');if(!el)return;const z=G&&G.state!=='ov
   const h=`<b>⚠ ${ZT[z.type].n}${z.rage?' · 분노':''}</b><i style="width:${Math.max(0,z.hp/z.max*100)}%"></i>`;if(el._h!==h){el.innerHTML=h;el._h=h}if(!el._on){el.style.display='block';el._on=1}}
 
 function killZ(z,skill='melee'){
-  if(z.dead)return;z.dead=1;if(z.sq)sqKilled(z);
+  if(z.dead)return;z.dead=1;if(z.sq)sqKilled(z);if(z.fs)fsKilled(z);
   if(z.type==='bomber'&&!z.blown)bomberBlast(z,.6);
   if(z.type==='brute'){bossDown(z);return}
   skGain(skill,2);
@@ -4204,7 +4342,7 @@ function interact(noDoor){
   if(P.search)return;
   const tr=nearTrap();if(tr){checkTrap(tr);return}
   if(G.area){if(inHome()){if(nearDoor()){if(!G.stash.wood){toast('나무판이 없다 — 창고에 나무판이 있어야 고친다','red');return}P.search={repair:1,t:0,dur:1};return}if(RAID&&inTile()===10){toast('습격 중에는 나갈 수 없다','red');return}const cm=nearCrewHome();if(cm){roomCrewTalk(cm.id);return}const f=nearFurn();if(f){useFurn(f);return}}const n=nearNpc();if(n){talkTo(n);return}const t=inTile();if(t){const {b,f}=G.area;doTrans({label:t===10?'거리':`${b.name} ${t===8?f+1:f-1}층`,out:t===10,quick:t!==10,fn:()=>useStairs(t)});return}}
-  else{{const q=nearSqNpc();if(q){sqTalk(q.id);return}}if(nearWander()){wanderTalk();return}if(nearCamp()&&!nearCont()){campOpen();return}{const et=enterTarget();if(noDoor&&et&&!et.claim&&!et.camp&&!et.link&&!nearCont()){toast('🚪 「들어가기」 단추를 누르면 들어간다','gold','enter');return}}if(!noDoor&&nearHome()&&!nearCont()){doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});return}const l=nearLink();if(l){if(l.to==='final')travel(l);else doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return}const db=noDoor||nearCont()?null:doorBuilding();if(db){doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)});return}}
+  else{{const f=nearFsNpc();if(f){fsTalk(f.id);return}}{const q=nearSqNpc();if(q){sqTalk(q.id);return}}if(nearWander()){wanderTalk();return}if(nearCamp()&&!nearCont()){campOpen();return}{const et=enterTarget();if(noDoor&&et&&!et.claim&&!et.camp&&!et.link&&!nearCont()){toast('🚪 「들어가기」 단추를 누르면 들어간다','gold','enter');return}}if(!noDoor&&nearHome()&&!nearCont()){doTrans({walk:{x:(HOME_TILE.x+.5)*T,y:HOME_TILE.y*T+2},label:'청운 오피스텔 · 옥탑방 거점',fn:()=>enterHome()});return}const l=nearLink();if(l){if(l.to==='final')travel(l);else doTrans({label:ZONES[l.to].n,fn:()=>travel(l)});return}const db=noDoor||nearCont()?null:doorBuilding();if(db){doTrans({walk:{x:(db.door.x+.5)*T,y:db.door.y*T+2},label:`${db.name} 1층`,fn:()=>enterFloor(db,1,false)});return}}
   const c=nearCont();
   if(!c&&nearWater()){if(!P.bag.rod){toast('낚싯대가 있으면 붕어를 낚을 수 있다');return}P.search={fish:1,t:0,dur:6};noise(P.x,P.y,25,0);return}
   if(!c)return;
@@ -4218,7 +4356,7 @@ function finishSearch(){
   if(sr.fish){if(R()<.65){if(canCarry('fish')){addTo(P.bag,'fish');seenMark();toast('붕어를 낚았다!','green')}else toast('가방이 꽉 찼다','red')}else toast('입질이 없다… 다시 던져 보자');return}
   if(sr.door){if(canCarry('cardoor')){addTo(P.bag,'cardoor');sr.door.car.doorless=1;seenMark();toast('차 문짝을 뜯었다 (바리케이드 재료)','green')}else toast('문짝(2×3칸)이 가방에 안 들어간다','red');noise(P.x,P.y,140,1);return}
   const c=sr.c;skGain('search',1);(G.cnt=G.cnt||{}).search=(G.cnt.search||0)+1;
-  if(c.sq){sqFound(c);return}
+  if(c.sq){sqFound(c);return}if(c.fs){fsFound(c);return}
   if(c.pev&&!(G.pev||{})[c.pev]){LOOTC=c;pevFound(c);return}
   if(!c.loot)c.loot=rollLoot(c.type,c.tx!==undefined?FLOOR_LOOT:1);
   if(c.car&&c.car.alarm&&!c.car.fired){c.car.fired=true;alarm(c.car)}
@@ -4231,7 +4369,7 @@ const RARE=new Set(['fence','sandbag','cable','axe','vest','helmet','backpack','
 function rollLoot(k,mult=1){mult*=DF().loot;const o=[];for(const [i,p] of LOOT[k].t)if(R()<p*(RARE.has(i)?1:mult))o.push(i);return o}
 const THROWS=['fire','molotov','bomb'];
 const throwKind=()=>P.throwSel&&P.bag[P.throwSel]?P.throwSel:THROWS.find(k=>P.bag[k])||P.throwSel||'fire';
-function throwFire(){
+function throwFire(){if(G&&!G.area&&fsInMarket(P.x,P.y)){toast('🌳 장터 안에서는 누구도 무기를 들지 않는다','gold','mkt');return}
   if(eyeView())alignCameraFacing();
   const kind=throwKind();
   if(!P.bag[kind]){toast(`${ITEMS[kind].n}이(가) 없다`,'','nofire');return}
@@ -4308,7 +4446,7 @@ function update(dt){
   // 좀비
   for(const z of Z)updateZ(z,dt,night);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
+  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
@@ -4931,7 +5069,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},bossDone:G.bossDone||{}},
+      G:{day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},bossDone:G.bossDone||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -5062,7 +5200,9 @@ function goalSteps(){
   const all=(k)=>(P.bag[k]||0)+(G.stash[k]||0),need=finalNeed(),have=Object.entries(need).map(([k,v])=>[k,Math.min(all(k),v),v]),pa=all('parts'),ta=all('tape');
   return [
     {t:'강남대로를 따라 북쪽 끝 → 신논현역 지나 논현으로 (▼ 지하철 출구 → 지하 선로로도 간다)',d:!!G.seenNon},
+    {t:fsStepGang(),d:fsPass()},
     {t:'강남대로 북쪽 → 신사 가로수길',d:!!G.seenSin},
+    {t:fsStepMkt(),d:fsKey()},
     {t:'신사 북쪽 끝 → 한남대교 건너기',d:!!G.seenBri},
     {t:'한남대교 북단 → 남산 정상 송신소 찾기',d:!!G.seenNam},
     {t:`송신기 재료 — ${have.map(([k,h,v])=>`${ITEMS[k].n.replace('안테나 ','')} ${h}/${v}`).join(' · ')}${all('cable')?'':' (케이블은 한남대교 군 보급 상자)'}`,d:have.every(([k,h,v])=>h>=v)},
@@ -5081,7 +5221,7 @@ function goalToday(){
 const ZORD=['gangnam','subway','nonhyeon','sinsa','bridge','namsan'];
 const NEXTZ={gangnam:'nonhyeon',subway:'nonhyeon',nonhyeon:'sinsa',sinsa:'bridge',bridge:'namsan',namsan:'final'};
 function goalTarget(){
-  if(!G||G.area)return null;const to=NEXTZ[G.zone];
+  if(!G||G.area)return null;{const f=fsTarget();if(f)return f}const to=NEXTZ[G.zone];
   const l=links.find(k=>k.to===to)||(G.zone==='gangnam'?links.find(k=>k.to==='subway'):null);if(!l)return null;
   return {x:(l.x+.5)*T,y:(l.y+.5)*T,lab:l.to==='final'?'📡 송신소':l.to==='subway'?'▼ 지하 입구':l.to==='nonhyeon'?'논현 쪽':l.to==='sinsa'?'신사 쪽':l.to==='bridge'?'한남대교 쪽':l.to==='namsan'?'남산 쪽':'목표'};
 }
@@ -5204,6 +5344,7 @@ function hud(){compassTick();
     else if(nearFurn()){const f=FURN[nearFurn()];p=`[E/✋] ${f.ic} ${f.n} · ${f.d}`}
     else if(nearNpc()){const n=nearNpc();p=`[E/✋] ${SURV[n.id].n}에게 말 걸기`}
     else if(nearWander())p=`[E/✋] ${WANDER.n}에게 말 걸기`;
+    else if(!G.area&&nearFsNpc())p=`[E/✋] ${nearFsNpc().n}에게 말 걸기`;
     else if(!G.area&&nearSqNpc())p=`[E/✋] ${nearSqNpc().n}에게 말 걸기`;
     else if(inTile()){const t=inTile();p=t===10?'[E/✋] 거리로 나가기':t===8?`[E/✋] ${G.area.f+1}층으로 올라가기`:`[E/✋] ${G.area.f-1}층으로 내려가기`}
     else if(!nearCont()&&nearWater())p=P.bag.rod?'[E/✋] 낚시하기 (6초)':'물가 · 낚싯대가 있으면 붕어를 낚을 수 있다';
@@ -6522,14 +6663,14 @@ function render3D(){
   for(const d of decals){if(d.k){if(ART[d.k]&&!DECO[d.k])drawProp(d.k,d.x,d.y);continue}ctx.fillStyle='rgba(90,10,8,.6)';ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.6,d.a,0,7);ctx.fill()}
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle='rgba(230,185,76,.8)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.5*(1-k)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,n.r*Math.min(1,k*1.6),0,7);ctx.stroke()}
-  V3GROUND=true;drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawSos();drawSqMarks();drawTraps();drawNests();drawGo();
+  V3GROUND=true;drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawSos();drawSqMarks();drawFsMarks();drawTraps();drawNests();drawGo();
   drawHomeFurn();V3GROUND=false;
   for(const f of thrown)drawFire(f);
   for(const well of V3.stairWells)gx.clearRect((well.x-well.w/2)*T,(well.z-well.d/2)*T,well.w*T,well.d*T);
   ctx=mctx;V3.gtex.needsUpdate=true;}
   v3Bodies();v3Cutaway(tx,tz);
   // 세운 그림
-  const ents=first?[]:[[4,P]];if(ALLY)ents.push([7,ALLY]);for(const n of NPCS)ents.push([8,n]);if(wanderHere())ents.push([12,WANDER]);{const h=haneul();if(h)ents.push([12,h])}for(const o of sqNpcs())ents.push([12,o]);for(const c of HOMECREW)ents.push([7,c]);for(const z of Z)if(Math.abs(z.x/T-tx)<20&&Math.abs(z.y/T-tz)<16)ents.push([3,z]);
+  const ents=first?[]:[[4,P]];if(ALLY)ents.push([7,ALLY]);for(const n of NPCS)ents.push([8,n]);if(wanderHere())ents.push([12,WANDER]);{const h=haneul();if(h)ents.push([12,h])}for(const o of sqNpcs())ents.push([12,o]);for(const o of fsNpcs())ents.push([12,o]);for(const c of HOMECREW)ents.push([7,c]);for(const z of Z)if(Math.abs(z.x/T-tx)<20&&Math.abs(z.y/T-tz)<16)ents.push([3,z]);
   if(!G.area)for(const c of CR)if(critterActive(c)&&Math.abs(c.x/T-tx)<17&&Math.abs(c.y/T-tz)<14)ents.push([13,c]);
   {const tn=performance.now();const cdt=Math.min(.1,(tn-(V3.cT||tn))/1000);V3.cT=tn;V3.cEnts=ents;v3characters(P.fadeA!=null&&P.fadeA<.2?ents.filter(e=>e[1]!==P):ents,cdt,nk)}
   moodProps(tx,tz,nk,inDark);
@@ -6604,7 +6745,7 @@ function render0(){
   if(!G.area&&G.zone==='gangnam'){ctx.strokeStyle=`rgba(230,185,76,${.35+.35*pulse})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(hx,hy,30,18,0,0,7);ctx.stroke()}
   // 소리 원
   for(const n of noises){const k=n.t/.8;ctx.strokeStyle=`rgba(${n.col},${.45*(1-k)})`;ctx.lineWidth=2/zoom+1;ctx.beginPath();ctx.ellipse(n.x,n.y,n.r*Math.min(1,k*1.6),n.r*Math.min(1,k*1.6)*.7,0,0,7);ctx.stroke()}
-  drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawSos();drawSqMarks();drawTraps();if(VLOOK==='basic')drawNests();drawGo();
+  drawFinal();drawGoalMark();drawDrop();drawCamp();drawDoors();drawPev();drawSos();drawSqMarks();drawFsMarks();drawTraps();if(VLOOK==='basic')drawNests();drawGo();
   // 뒤질 것
   for(const c of conts){if(c.car||c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1)continue;drawCont(c)}
   drawHomeFurn();
@@ -6619,7 +6760,7 @@ function render0(){
   for(const d of decals)if(d.k&&ART[d.k]&&d.x>vx0&&d.x<vx1&&d.y>vy0&&d.y<vy1)objs.push([d.y,9,d]);
   objs.push([P.y,4,P]);
   if(ALLY)objs.push([ALLY.y,7,ALLY]);
-  for(const n of NPCS)objs.push([n.y,8,n]);if(wanderHere())objs.push([WANDER.y,12,WANDER]);{const h=haneul();if(h)objs.push([h.y,12,h])}for(const o of sqNpcs())objs.push([o.y,12,o]);
+  for(const n of NPCS)objs.push([n.y,8,n]);if(wanderHere())objs.push([WANDER.y,12,WANDER]);{const h=haneul();if(h)objs.push([h.y,12,h])}for(const o of sqNpcs())objs.push([o.y,12,o]);for(const o of fsNpcs())objs.push([o.y,12,o]);
   for(const c of HOMECREW)objs.push([c.y,7,c]);
   if(inHome())for(const h of homeObjs())objs.push([h.y,11,h]);
   if(G.area?.interior)for(const d of G.area.interior.props)objs.push([d.y*T,14,d]);
@@ -7293,6 +7434,8 @@ const TIP_DEF=[
  ['skill','⭐','레벨이 올랐다',['<b>K</b> 또는 가방의 <b>⭐ 스킬</b>에서 점수를 써서 싸움·체력·뒤지기·요리 같은 능력을 올립니다.'],()=>G.state==='field'&&skPts()>0],
  ['survivor','🙋','숨은 생존자',['누군가 숨어 있습니다. <b>다가가 눌러 말을 거세요</b>.<br>원하는 물건을 주면 <b>동료</b>가 되어 옥탑방에 합류하고, 저마다 능력으로 돕습니다.'],()=>G.state==='field'&&NPCS.some(n=>nearP(n.x,n.y,260))],
  ['sqnpc','📜','부탁하는 사람',['머리 위 <b>!</b> 표시는 부탁이 있는 사람입니다. 말을 걸면 <b>서브 퀘스트</b>가 시작됩니다.<br><b>T</b>(📜 퀘스트)에서 메인·서브를 하나씩 골라 추적합니다. <b>좋은 장비는 부탁을 들어줘야</b> 얻습니다.'],()=>G.state==='field'&&sqNpcs().some(o=>o.badge==='!'&&nearP(o.x,o.y,280))],
+ ['gang','🚧','철거반 검문소',['논현 북쪽 길은 무장한 <b>철거반</b>이 막고 있습니다. 반장 <b>곽태수</b>에게 통행세를 내면 지나갈 수 있습니다.','하지만 그들은 사람을 가둬 <b>미끼</b>로 씁니다. 영동시장 쪽 사람의 부탁을 들으면 다른 길이 열립니다. 고른 길은 신사에서 다시 돌아옵니다.'],()=>G.state==='field'&&G.zone==='nonhyeon'&&fsNpcs().some(o=>o.id==='tae'&&nearP(o.x,o.y,340))],
+ ['market','🌳','중립 구역',['<b>은행나무 장터</b> 안에서는 누구도 싸우지 않습니다. 감염자가 들어오지 못하고, 당신도 <b>무기를 쓸 수 없습니다</b>.','상인과 <b>물물교환</b>을 하고, 대표 <b>노은비</b>의 부탁을 들어주면 한남대교로 가는 열쇠를 얻습니다.'],()=>G.state==='field'&&fsInMarket(P.x,P.y)],
  ['map','🗺️','지도',['🎯는 <b>다음 목표</b>, 빨간 원은 <b>감염자 소굴</b>입니다. 소굴 근처에서 뛰면 무리가 깨어납니다.'],()=>G.state==='map'],
  ['zone','🚇','새 구역',['다른 구역에 왔습니다. 강남보다 <b>위험</b>하지만 물건도 많습니다.<br>돌아가는 길은 들어온 곳에 있고, 멀리 왔다면 <b>임시 거점</b>을 잡아 묵을 수 있습니다(한 자리에 잠시 멈춰 서기).'],()=>G.state==='field'&&G.zone!=='gangnam'&&!G.area],
  ['raid','🚪','습격 막기',['감염자가 문을 부수러 옵니다. <b>문 앞에서 나무판으로 수리</b>하고, 들어온 감염자는 쓰러뜨리세요. 버티면 습격 손실이 없습니다.'],()=>G.state==='field'&&!!RAID],
