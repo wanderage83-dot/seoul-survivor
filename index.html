@@ -5009,7 +5009,8 @@ function settingsScreen(back){
   <button class="btn pri" onclick="${back==='pause'?'pause()':back==='game'?'resume()':'titleScreen()'}">${back==='game'?'게임으로 돌아가기':'돌아가기'}</button><p class="credit">서울, 잔류자 · 제작 브릿지제이 · 권순재</p></div>`);
 }
 function resume(){G.state='field';closeScreen();last=performance.now()}
-function openBase(){
+let PKEEP={mode:null,ids:new Set()};
+function openBase(){PKEEP.mode=null;
   G.state='base';P.search=null;ALLY=null;
   setTimeout(reqCheck,0);
   saveGame();renderBase();
@@ -5078,7 +5079,8 @@ function renderBase0(){
     const mode=G.packMode||'all';
     const stock=[...new Set([...Object.keys(P.bag),...Object.keys(G.stash)])].filter(k=>(P.bag[k]||G.stash[k])&&ITEMS[k]);
     const kind=k=>{const it=ITEMS[k];return it.wpn||it.ammo||it.thr?'arms':it.mat||it.trap||k==='toolroll'?'materials':'supplies'};
-    const ids=(mode==='bag'?stock.filter(k=>P.bag[k]):mode==='all'?stock:stock.filter(k=>kind(k)===mode)).sort((x,y)=>(P.bag[y]?1:0)-(P.bag[x]?1:0)||'supplies,arms,materials'.indexOf(kind(x))-'supplies,arms,materials'.indexOf(kind(y))||ITEMS[x].n.localeCompare(ITEMS[y].n));
+    if(PKEEP.mode!==mode){PKEEP.mode=mode;PKEEP.ids=new Set()}if(mode==='bag')for(const k of Object.keys(P.bag))PKEEP.ids.add(k);
+    const ids=(mode==='bag'?stock.filter(k=>P.bag[k]||PKEEP.ids.has(k)):mode==='all'?stock:stock.filter(k=>kind(k)===mode)).sort((x,y)=>'supplies,arms,materials'.indexOf(kind(x))-'supplies,arms,materials'.indexOf(kind(y))||ITEMS[x].n.localeCompare(ITEMS[y].n));
     const nBag=Object.keys(P.bag).length;
     const pick=[['all','전체'],['bag',`🎒 가방 ${nBag}`],['supplies','먹을 것·약'],['arms','무기·탄약'],['materials','재료']].map(([k,n])=>`<button class="${mode===k?'on':''}" onclick="G.packMode='${k}';renderBase()">${n}</button>`).join('');
     const list=ids.map(id=>{const sN=G.stash[id]||0,bN=P.bag[id]||0,can=sN&&canCarry(id),big=ITEMS[id].ammo?STK[id]:5;

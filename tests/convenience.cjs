@@ -22,6 +22,13 @@ for(const [w,h] of [[390,844],[844,390],[901,1000],[1280,720]]){const errs=[];co
     bt('재료만').click();r.mats=!P.bag.wood&&!P.bag.cloth&&P.bag.water===1&&G.stash.wood===2&&G.stash.cloth===1;
     bt('외출 준비').click();r.outing=P.bag.water===2&&P.bag.can===2&&P.bag.bandage===2&&P.bag.anti===1&&G.stash.water===4&&G.stash.can===1;
     bt('외출 준비').click();r.again=P.bag.water===2&&P.bag.can===2;
+    // 창고로 보내도 줄 순서가 그대로(다른 물건으로 바뀌지 않음), 가방 보기에서도 방금 비운 줄이 남음
+    {P.bag={water:1,can:1,wood:1};relayout();G.stash={water:2,can:2,wood:2,bandage:1};G.packMode='all';renderBase();
+     const names=()=>[...document.querySelectorAll('#modal .prow .pn b')].map(x=>x.textContent).join(',');const o0=names();
+     const row=[...document.querySelectorAll('#modal .prow')].find(x=>x.textContent.includes('통조림'));row.querySelector('.pb button').click();
+     r.keepOrder=names()===o0&&!P.bag.can;
+     G.packMode='bag';renderBase();const b0=names();[...document.querySelectorAll('#modal .prow')].find(x=>x.textContent.includes('생수')).querySelector('.pb button').click();
+     r.keepBag=names()===b0&&!P.bag.water;P.bag={water:2,can:1};relayout();G.packMode='all';renderBase()}
     // 창고 줄은 한 줄로 낮게(휴대폰에서도), 가방 창에서 거점이면 창고로 넣기
     r.rowH=[...document.querySelectorAll('#modal .prow')].every(x=>x.getBoundingClientRect().height<=(innerWidth<=520?48:60));
     $('#modal').classList.remove('on');G.state='field';const sw=G.stash.water||0,bw=P.bag.water||0;openInv();INVSEL={id:'water'};renderInv();
