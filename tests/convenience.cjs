@@ -22,6 +22,11 @@ for(const [w,h] of [[390,844],[844,390],[901,1000],[1280,720]]){const errs=[];co
     bt('재료만').click();r.mats=!P.bag.wood&&!P.bag.cloth&&P.bag.water===1&&G.stash.wood===2&&G.stash.cloth===1;
     bt('외출 준비').click();r.outing=P.bag.water===2&&P.bag.can===2&&P.bag.bandage===2&&P.bag.anti===1&&G.stash.water===4&&G.stash.can===1;
     bt('외출 준비').click();r.again=P.bag.water===2&&P.bag.can===2;
+    // 창고 줄은 한 줄로 낮게(휴대폰에서도), 가방 창에서 거점이면 창고로 넣기
+    r.rowH=[...document.querySelectorAll('#modal .prow')].every(x=>x.getBoundingClientRect().height<=(innerWidth<=520?48:60));
+    $('#modal').classList.remove('on');G.state='field';const sw=G.stash.water||0,bw=P.bag.water||0;openInv();INVSEL={id:'water'};renderInv();
+    const sb=[...document.querySelectorAll('#modal button')].find(x=>x.textContent.includes('창고로 1개'));r.invStash=!!sb;if(sb)sb.click();r.invStash=r.invStash&&G.stash.water===sw+1&&(P.bag.water||0)===bw-1;
+    $('#modal').classList.remove('on');G.state='field';
     // 스킬 창이 창 안에 들어간다(두 열이 잘리지 않음)
     $('#modal').classList.remove('on');G.state='field';G.skp={stamina:1,search:1,medic:1};openSkills('field');{const win=$('#modal .win').getBoundingClientRect(),bd=$('#modal .wbody');r.skillFit=bd.scrollWidth<=bd.clientWidth+1&&[...document.querySelectorAll('#modal .tview,#modal .tinfo')].every(e=>{const q=e.getBoundingClientRect();return q.right<=win.right+1&&q.left>=win.left-1})&&win.right<=innerWidth+1}$('#modal').dataset.sk='';talkEnd();
     settingsScreen('game');r.setting=[...document.querySelectorAll('#screen .setrow')].some(x=>x.textContent.includes('자동 공격'));closeScreen();
