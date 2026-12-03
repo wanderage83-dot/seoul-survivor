@@ -458,6 +458,11 @@ body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset
  .treewin .ti-h{flex-wrap:wrap}.treewin .ti-h button{width:100%}
  .treewin .wfoot{display:none}.treewin .whead{padding:6px 12px}
 }
+.demotag{display:inline-block;vertical-align:middle;font-size:.36em;padding:2px 8px;margin-left:6px;border-radius:6px;background:#c9472f;color:#fff;letter-spacing:.05em}
+.demoend .dlist{margin:6px 0;padding-left:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:13px}
+.demoend .rbtns{display:flex;gap:8px;margin-top:8px}.demoend .rbtns .btn{flex:1}
+@media (max-width:420px){.demoend .dlist{grid-template-columns:1fr}}
+.runover .rbtns{display:flex;gap:8px;margin-top:6px}.runover .rbtns .btn{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -1765,6 +1770,7 @@ function spawnZone(id){
 function nearLink(){if(G.area)return null;let b=null,bd=34;for(const l of links){const d=hyp(P.x-(l.x+.5)*T,P.y-(l.y+.5)*T);if(d<bd){bd=d;b=l}}return b}
 function travel(l){
   if(isRun()&&l.to!=='gangnam'){toast('⏱ 생존 기록은 강남에서만 — 오래 버티는 게 목표다','gold','runzone');return}
+  if(DEMO&&l.to!=='gangnam'){demoEnd();return}
   if(l.to==='final'){finalAsk(l);return}
   if(fsBlock(l))return;
   if(G.final){G.final=null;toast('송신이 끊겼다','red')}
@@ -3978,12 +3984,12 @@ function runStart(){const m=runMeta();SAVE_KEY=SAVE_RUN;clearSave();newGame('nor
 function runContinue(){SAVE_KEY=SAVE_RUN;closeScreen();loadGame()}
 function runOver(k){const sc=runScore(),gain=runMemOf(sc),m=runMeta(),c=G.cnt||{};G.state='over';clearSave();$('#modal').classList.remove('on');achCheck();
   const better=!m.best||sc>m.best.score;m.mem+=gain;m.runs++;if(better)m.best={score:sc,day:G.day,kills:G.kills};runMetaSet(m);
-  const cause=k==='inf'?'감염':P.cause?(CAUSE[P.cause]||(ZT[P.cause]?ZT[P.cause].n+'에게 물림':P.cause)):'알 수 없음',row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
+  const cause=k==='demo'?'체험판 끝':k==='inf'?'감염':P.cause?(CAUSE[P.cause]||(ZT[P.cause]?ZT[P.cause].n+'에게 물림':P.cause)):'알 수 없음',row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
   const next=RUN_UNL.filter(u=>!m.unl.includes(u.id)).sort((a,b)=>a.c-b.c)[0];
-  showScreen(`<div class="win big"><small style="color:var(--dim)">⏱ 생존 기록 #${m.runs}</small><h1>${G.day}일째, 강남에서</h1><p>${k==='inf'?'열이 오르고 시야가 흐려졌다.':'아스팔트 위에 쓰러졌다.'} 하지만 기억은 남는다.</p>
+  showScreen(`<div class="win big runover"><small style="color:var(--dim)">⏱ 생존 기록 #${m.runs}</small><h1>${k==='demo'?`${DEMO_DAYS}일을 버텼다`:`${G.day}일째, 강남에서`}</h1><p>${k==='demo'?`체험판 생존 기록은 ${DEMO_DAYS}일까지 — 정식판에선 끝까지 버틴다.`:k==='inf'?'열이 오르고 시야가 흐려졌다.':'아스팔트 위에 쓰러졌다.'} ${k==='demo'?'':'하지만 기억은 남는다.'}</p>
    <div class="stats">${row('점수',sc+(better?' 🏆':''))}${row('버틴 날',`${G.day-1}일 + ${Math.floor(Math.min(1,G.t/DAY)*100)}%`)}${row('처치',G.kills)}${row('동료',crew().length+'명')}${row('습격 방어',c.raid||0)}${row('사인',cause)}</div>
    <p class="best">🧠 기억 +${gain} → ${m.mem}${better?' · 새 최고 기록!':` · 최고 ${m.best.score}점`}</p>${next?`<p class="rmeta">다음 해금: ${next.ic} ${next.n} (기억 ${next.c})${m.mem>=next.c?' — 지금 열 수 있다!':''}</p>`:''}
-   <button class="btn pri" onclick="runSetup()">⏱ 다시 도전</button><button class="btn" onclick="titleScreen()">메인 메뉴로</button></div>`)}
+   <div class="rbtns"><button class="btn pri" onclick="runSetup()">⏱ 다시 도전</button><button class="btn" onclick="titleScreen()">메인 메뉴로</button></div></div>`)}
 function diffPick(){
   showScreen(`<div class="win big"><h2>난이도</h2><p class="sub">한번 고르면 이번 게임 내내 그대로다.</p>
    ${['normal','easy','hard'].map(k=>`<button class="btn ${k==='normal'?'pri':''} diff" onclick="prologue(()=>newGame('${k}'))"><b>${DIFFS[k].n}</b><small>${DIFFS[k].d}</small></button>`).join('')}
@@ -5485,9 +5491,19 @@ addEventListener('pagehide',()=>saveGame());
 /* ───────── 화면 전환 ───────── */
 function showScreen(h){const s=$('#screen');s.innerHTML=h;s.classList.add('on')}
 function closeScreen(){$('#screen').classList.remove('on')}
+/* 체험판: tools/build-demo.mjs가 공개용 빌드에서 DEMO를 true로 바꾼다. 개발판은 주소 ?demo=1로 미리 본다.
+   이야기는 강남까지(다른 구역으로 나가면 demoEnd), 생존 기록은 3일까지(4일 아침 runOver('demo')). */
+const DEMO=false||/[?&]demo=1/.test(location.search),DEMO_DAYS=3;
+function demoEnd(){if(!G)return;G.state='over';$('#modal').classList.remove('on');saveGame();cntAdd&&cntAdd('demoEnd');
+  const row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
+  showScreen(`<div class="win big demoend"><small style="color:var(--dim)">체험판</small><h1>강남을 벗어났다</h1><p>체험판은 여기까지입니다. 정식판에서 이야기가 이어집니다.</p>
+   <div class="stats">${row('버틴 날',G.day+'일')}${row('처치',G.kills)}${row('동료',crew().length+'명')}${row('레벨',plLv())}</div>
+   <ul class="dlist"><li>🏮 논현 영동시장 · 철거반의 검문소</li><li>🌳 신사 가로수길 · 은행나무 장터</li><li>🌉 한남대교 · 끊어진 다리의 진실</li><li>📡 남산 송신소 · 엔딩 세 가지</li></ul>
+   <div class="rbtns"><button class="btn" onclick="demoStay()">강남에서 계속 버티기</button><button class="btn pri" onclick="titleScreen()">처음 화면</button></div></div>`)}
+function demoStay(){$('#screen').classList.remove('on');G.state='field'}
 function titleScreen(){
   SAVE_KEY=SAVE_STORY;const sv=readSave();G=null;document.body.classList.remove('ingame');$('#modal').classList.remove('on');
-  showScreen(`<div class="win big street-title tclean"><h1>서울, 잔류자</h1><p class="tsub">감염 40일째, 봉쇄된 강남역. 남산 송신소에서 구조 신호를 보내라.</p>
+  showScreen(`<div class="win big street-title tclean"><h1>서울, 잔류자${DEMO?' <span class="demotag">체험판</span>':''}</h1><p class="tsub">감염 40일째, 봉쇄된 강남역. 남산 송신소에서 구조 신호를 보내라.</p>
   <div class="tmenu">${!sv&&runSave()?`<button class="btn pri" onclick="runContinue()">▶ 기록 이어하기 <small>⏱ ${runSave().G.day}일차</small></button>`:`<button class="btn${sv?' pri':''}" ${sv?'':'disabled'} onclick="loadGame()">▶ 이어하기${sv?` <small>${sv.G.day}일차 ${svTime(sv)}</small>`:' <small>저장 없음</small>'}</button>`}
   <button class="btn${sv?'':' pri'}" onclick="modePick()">✚ 새로 시작</button>
   <button class="btn" onclick="settingsScreen('title')">⚙ 설정</button>
@@ -5562,6 +5578,7 @@ function morningSnap(){if(isRun())return;try{if(saveGame())localStorage.setItem(
 function readMorning(){try{const d=JSON.parse(localStorage.getItem(MORN_KEY));return d&&G&&d.G&&d.G.seed===G.seed?d:null}catch(e){return null}}
 function backToMorning(){const d=readMorning();if(!d){titleScreen();return}try{localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch(e){}closeScreen();loadGame();toast(`${G.day}일차 아침으로 돌아왔다`,'gold')}
 function morningSms(){
+  if(DEMO&&isRun()&&G.day>DEMO_DAYS){runOver('demo');return}
   morningSnap();
   sms('safe','행정안전부',`${G.day}일차. 강남 일대 감염자 약 <b>${Z.length}명</b> 활동 추정. 외출을 자제하십시오.`);
   if(G.rain)sms('safe','기상청','서울 종일 비. 빗소리에 발소리가 묻히고, 빗물을 받아 마실 수 있습니다.');
