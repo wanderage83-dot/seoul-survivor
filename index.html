@@ -1606,11 +1606,15 @@ function allyUpdate(dt){
     a.fx=(tgt.x-a.x)/(bd||1);a.fy=(tgt.y-a.y)/(bd||1);
   }else{
     const dp=hyp(P.x-a.x,P.y-a.y);
-    if(dp>52){const f=flowD?fieldDir(a,flowD,P.x,P.y):null;if(f&&dp>90){vx=f[0];vy=f[1]}else{vx=P.x-a.x;vy=P.y-a.y}spd=d.spd*(dp>150?1.35:1)}
+    if(dp>64)a.fol=1;else if(dp<40)a.fol=0;
+    if(a.fol){const f=flowD?fieldDir(a,flowD,P.x,P.y):null;if(f&&dp>90){vx=f[0];vy=f[1]}else{vx=P.x-a.x;vy=P.y-a.y}spd=d.spd*(dp>150?1.35:1)}
   }
-  const l=hyp(vx,vy);
+  const l=hyp(vx,vy),ox=a.x,oy=a.y;
   if(l>.01){const mx=vx/l*spd*dt,my=vy/l*spd*dt;if(!move(a,mx,my)){for(const ang of [.8,-.8,1.6,-1.6]){const c=Math.cos(ang),s=Math.sin(ang);if(move(a,mx*c-my*s,mx*s+my*c))break}}
-    if(!tgt){a.fx=vx/l;a.fy=vy/l}a.ph+=dt*spd*.12;a.moving=true}else a.moving=false;
+  }
+  {const mx=a.x-ox,my=a.y-oy,mv=hyp(mx,my);a.walkT=(a.walkT||0)-dt;
+    if(mv>.25){a.ph+=mv*.12;a.walkT=.12;if(!tgt){const k=Math.min(1,dt*14);a.mfx=(a.mfx||0)+(mx/mv-(a.mfx||0))*k;a.mfy=(a.mfy||0)+(my/mv-(a.mfy||0))*k;const q=hyp(a.mfx,a.mfy);if(q>.35){a.fx=a.mfx/q;a.fy=a.mfy/q}}}
+    a.moving=a.walkT>0}
   a.swing=(a.swing||0)-dt;
 }
 function drawPerson(o,col,name,hp,max,sheetName=o.id&&'ally_'+o.id){
