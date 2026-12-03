@@ -257,4 +257,5 @@ node tests/smoke.cjs http://127.0.0.1:8795
 - 원본 `index.html`은 **개발판**이다. 모든 구역과 기능이 열려 있고, 지금 주소(https://seoul-survivor-ashen.vercel.app)에서 돌아간다.
 - **체험판**은 원본을 건드리지 않고 `node tools/build-demo.mjs`로 `dist/`에 따로 만든다. 체험판은 제목 옆에 「체험판」 표시가 붙고, 이야기는 **강남까지**(다른 구역으로 나가면 「강남을 벗어났다」 끝 화면 — 정식판에 이어지는 내용 소개·「강남에서 계속 버티기」), **생존 기록은 3일까지**(4일 아침에 점수·기억 정산)다.
 - 체험판 공개 주소: https://seoul-survivor-demo.vercel.app
+- **Steam 데스크톱판**은 `desktop/`(Electron)이 같은 게임을 감싼다. `cd desktop && npm install && npm start`(정식판)·`npm run dist`(Windows 폴더판). three.js까지 앱 안에 넣어 인터넷 없이 돈다. 가게 그림은 `node tools/store-assets.cjs <서버URL>`로 `store/`에 만든다. 자세한 일정·체크리스트는 `notes/2026-12-03_Steam_출시준비.md`.
 - 개발판에서 체험판을 미리 보려면 주소 뒤에 `?demo=1`을 붙인다.

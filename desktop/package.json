@@ -1,0 +1,28 @@
+{
+  "name": "seoul-survivor-desktop",
+  "productName": "서울, 잔류자",
+  "version": "0.1.0",
+  "description": "서울, 잔류자 데스크톱판 (Steam용)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "app": "node ../tools/build-demo.mjs desktop/app --full --local3d",
+    "demo": "node ../tools/build-demo.mjs desktop/app --local3d",
+    "start": "npm run app && electron .",
+    "dist": "npm run app && electron-builder --win --dir",
+    "dist:demo": "npm run demo && electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "kr.bridgej.seoulsurvivor",
+    "productName": "SeoulSurvivor",
+    "files": ["main.js", "app/**/*"],
+    "directories": { "output": "release" },
+    "win": { "target": "dir" },
+    "mac": { "target": "dir" },
+    "linux": { "target": "dir" }
+  }
+}

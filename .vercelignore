@@ -3,3 +3,5 @@ tests
 *.md
 .gitignore
 art/raw
+store
+desktop
