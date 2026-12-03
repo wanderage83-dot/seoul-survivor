@@ -237,7 +237,7 @@ body.touch #bars b{font-size:10px}
 body.touch #bars .bar{height:4px}
 body.touch #goal{padding:0 5px 2px;background:#152139d9}
 body.touch #goal-toggle{min-height:30px;font-size:11px}
-body.touch #goal:not(.open) #goal-status>:not(.now.u){display:none}
+body.touch #goal:not(.open) #goal-status>:not(.now.u):not(.qm):not(.qs){display:none}
 body.touch #goal:not(.open) .now.u{margin:0;padding:0 0 3px;line-height:1.2;font-size:10px;border:none}
 body.touch #goal.open{max-height:none;overflow:visible}
 body.touch #goal.open #goal-status{pointer-events:auto;max-height:min(26dvh,200px);overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding-bottom:4px}
@@ -469,6 +469,17 @@ body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset
 #raidhud .rh-bar{position:relative;height:16px;margin:6px 0 4px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden}#raidhud .rh-bar i{position:absolute;left:0;top:0;bottom:0;transition:width .15s}#raidhud .rh-bar em{position:absolute;inset:0;text-align:center;font-style:normal;font-size:11px;line-height:16px;color:#fff;text-shadow:0 1px 2px #000}
 #raidhud .rh-tip{font-size:12.5px;line-height:1.35;color:#fff3d6}
 #raidhud .rh-btns{margin-top:6px;display:flex}#raidhud .rh-btns button{flex:1;padding:9px 8px;font-size:14px;font-weight:700;border-radius:8px;border:1px solid #e8b04a;background:#6b4a16;color:#fff;cursor:pointer}#raidhud .rh-btns button:disabled{opacity:.45}#raidhud .rh-btns small{font-weight:400;opacity:.8;margin-left:4px}
+#goal .qm,#goal .qs{display:flex;flex-direction:column;gap:1px;margin-top:3px;min-width:0}
+#goal .qs{border-top:1px dashed #aebad340;padding-top:3px}
+#goal .qm em,#goal .qs em{font-style:normal;font-size:10px;letter-spacing:.3px;color:#ffb27a}
+#goal .qs em{color:#d9a6ff}
+#goal .qm b{color:#fff}#goal .qs b{color:#f0e4ff}
+#goal .qm .how,#goal .qs .how{color:#b8c2d3;font-size:10.5px}
+#goal:not(.open) .how,#goal:not(.open) .qbtn{display:none}
+#goal:not(.open) .qm b,#goal:not(.open) .qs b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch #goal:not(.open) .qm,body.touch #goal:not(.open) .qs{margin-top:0;font-size:10.5px;line-height:1.3}
+body.touch #goal:not(.open) .qm em,body.touch #goal:not(.open) .qs em{display:none}
+body.touch #goal:not(.open) .qm b:before{content:'🏁 '}body.touch #goal:not(.open) .qs b:before{content:'📜 '}
 </style>
 </head>
 <body>
@@ -3446,7 +3457,7 @@ const TASKS=[
   {t:'가게·상자 하나 뒤지기 (상자 앞에서 ✋)',ok:()=>(G.cnt&&G.cnt.search)>=1,r:{wood:2}},
   {t:'쥐나 비둘기를 잡아 식칼로 손질하기 (가방 → 🔨 만들기)',ok:()=>(G.cnt&&G.cnt.butcher)>=1,r:{scrap:2}},
   {t:'★ 거점(청운 오피스텔 옥탑방)으로 돌아가기',ok:()=>inHome(),r:{can:1}},
-  {t:'작업대 짓기 (창고 상자 → 🔨 건설)',ok:()=>hasF('workbench'),r:{tape:1,nail:2}},
+  {t:'붕대 하나 만들기 (천 2장 · 가방 → 🔨 만들기)',ok:()=>(G.cnt&&G.cnt.band)>=1,r:{tape:1,nail:2}},
   {t:'침낭에서 자고 2일차 아침 맞기',ok:()=>G.day>=2,r:{bandage:1}}
 ];
 function taskTick(){storyTick();mqTick();
@@ -3865,13 +3876,6 @@ function reqCheck(){
 function reqDayEnd(log){
   if(reqCheck())log.push('📻 의뢰를 끝냈다');
   else if(G.req&&G.day>G.req.until){const q=reqOf();G.req=null;if(q&&q.by)G.mood[q.by]=Math.max(0,moodOf(q.by)-6);log.push(`<span class="no">📻 의뢰(${q?ITEMS[q.item].n:''})를 끝내지 못했다</span>`)}
-}
-function evHud(){
-  const h=[],q=reqOf();
-  if(q)h.push(`📻 ${ITEMS[q.item].n} ${Math.min(q.n,G.stash[q.item]||0)}/${q.n} 창고에 (${G.req.until-G.day+1}일)`);
-  if(G.drop&&G.drop.st!=='done'&&G.drop.day===G.day)h.push(`📦 ${G.drop.st==='wait'?'12시 보급':'보급 떨어짐'}`);
-  if(WANDER&&WANDER.zone===G.zone&&!G.area)h.push('🧍 떠돌이');
-  return h.length?`<div class="tk">${h.join(' · ')}</div>`:'';
 }
 
 const WANDERERS=[
@@ -4446,17 +4450,17 @@ function sqPlace(){if(!G||G.area||G.state==='over'||isRun())return;
   for(const id of SQ_ORDER){const q=SQ[id];if(q.zone!==G.zone||sqSt(id)!=='open')continue;
     if(q.kind==='find'&&!conts.some(c=>c.sq===id)){const s=sqSpot(id,'item');if(s)conts.push({x:s.x,y:s.y,type:'pev',sq:id,label:q.item,loot:[],empty:false,reach:40})}
     if(q.kind==='kill'&&!Z.some(z=>z.sq===id)){const s=sqSpot(id,'z');if(s){spawnZ(s.x,s.y,q.z.type);const z=Z[Z.length-1];z.sq=id;z.qname=q.z.name;z.hp*=3;z.max=z.hp;z.state='idle'}}}}
-function sqFound(c){const id=c.sq;c.empty=true;(G.sq[id]||(G.sq[id]={})).st='got';sfx('done');questFlash('📜 서브 퀘스트',`「${SQ[id].item}」을(를) 찾았다`,`${SQ[id].npc.n}에게 가져다주자`,'#d9a6ff')}
-function sqKilled(z){const id=z.sq;if(sqSt(id)!=='open')return;G.sq[id].st='got';sfx('done');questFlash('📜 서브 퀘스트',`「${SQ[id].z.name}」을(를) 쉬게 했다`,`${SQ[id].npc.n}에게 알리자`,'#d9a6ff')}
+function sqFound(c){const id=c.sq;c.empty=true;(G.sq[id]||(G.sq[id]={})).st='got';sfx('done');questFlash('📜 보조 퀘스트',`「${SQ[id].item}」을(를) 찾았다`,`${SQ[id].npc.n}에게 가져다주자`,'#d9a6ff')}
+function sqKilled(z){const id=z.sq;if(sqSt(id)!=='open')return;G.sq[id].st='got';sfx('done');questFlash('📜 보조 퀘스트',`「${SQ[id].z.name}」을(를) 쉬게 했다`,`${SQ[id].npc.n}에게 알리자`,'#d9a6ff')}
 function sqHas(id){const n=SQ[id].need;return Object.entries(n).every(([k,v])=>(P.bag[k]||0)>=v)}
 function sqTalk(id){const q=SQ[id],s=sqSt(id),role=`${q.npc.role} · ${ZONES[q.zone].n.split(' · ')[0]}`;G.sq=G.sq||{};
-  if(s==='new')openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:q.intro,detail:`부탁 · ${sqNext(id).replace(/^.*?· /,'')}`,actions:[{label:'지금은 어렵다',run:closeDialogue},{label:'부탁을 들어준다',primary:true,run:()=>{G.sq[id]={st:'open'};G.trackSub=id;closeDialogue();questFlash('📜 새 서브 퀘스트',q.t,sqNext(id),'#d9a6ff');sqPlace();saveGame()}}]});
+  if(s==='new')openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:q.intro,detail:`부탁 · ${sqNext(id).replace(/^.*?· /,'')}`,actions:[{label:'지금은 어렵다',run:closeDialogue},{label:'부탁을 들어준다',primary:true,run:()=>{G.sq[id]={st:'open'};G.trackSub=id;closeDialogue();questFlash('📜 새 보조 퀘스트',q.t,sqNext(id),'#d9a6ff');sqPlace();saveGame()}}]});
   else if(s==='open'){const can=q.kind==='give'&&sqHas(id);openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:[q.wait],detail:can?'가방에 부탁받은 물건이 있다':'',actions:[{label:'다시 오겠다',run:closeDialogue},...(q.kind==='give'?[{label:can?'건네준다':'아직 없다',primary:can,disabled:!can,run:()=>{for(const k in q.need)take(P.bag,k,q.need[k]);relayout();sqFinish(id)}}]:[])]})}
   else if(s==='got')sqFinish(id);
   else openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:[q.after],actions:[{label:'닫기',primary:true,run:closeDialogue}]})}
 function sqFinish(id){const q=SQ[id];G.sq[id].st='done';if(G.trackSub===id)G.trackSub=sqOpen()[0]||null;cntAdd('sq');
   const got=Object.entries(q.r).map(([k,v])=>{giveP(k,v);return `${ITEMS[k].n}${v>1?' '+v+'개':''}`}).join(', ');
-  openDialogue({id:'npc_'+id,name:q.npc.n,role:q.npc.role,lines:q.done,detail:`받은 것 · ${got}`,actions:[{label:'받는다',primary:true,run:()=>{closeDialogue();questFlash('📜 서브 퀘스트 완료',q.t,`받은 것 · ${got}`,'#d9a6ff')}}]});sfx('done');saveGame()}
+  openDialogue({id:'npc_'+id,name:q.npc.n,role:q.npc.role,lines:q.done,detail:`받은 것 · ${got}`,actions:[{label:'받는다',primary:true,run:()=>{closeDialogue();questFlash('📜 보조 퀘스트 완료',q.t,`받은 것 · ${got}`,'#d9a6ff')}}]});sfx('done');saveGame()}
 // 추적 중인 목표(지도·화면 화살표용)
 function sqTarget(){const id=G.trackSub;if(!id||G.area)return null;const q=SQ[id],s=sqSt(id);if(q.zone!==G.zone||s==='done')return null;
   if(s==='open'&&q.kind==='find'){const c=conts.find(c=>c.sq===id&&!c.empty);if(c)return {x:c.x,y:c.y,lab:q.item}}
@@ -4471,11 +4475,12 @@ function sqArrow(){const t=sqTarget();if(t)edgeArrow(t.x,t.y,'📜 '+t.lab,'#d9a
 // 퀘스트 창: 메인(단계마다 추적) / 서브(받은 부탁·끝난 부탁·아직 못 만난 수)
 function openQuests(tab){if(!G||G.state!=='field')return;G.state='pause';G.qtab=tab||G.qtab||'main';renderQuests()}
 function renderQuests(){const tab=G.qtab||'main',mq=mainQuest(),cur=mq.findIndex(x=>!x.d),tm=trackedMain();
-  const tabs=[['main','🏁 메인 퀘스트'],['sub',`📜 서브 퀘스트 ${sqOpen().length}`]].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.qtab='${k}';renderQuests()">${n}</button>`).join('');
+  const tabs=[['main','🏁 메인 퀘스트'],['sub',`📜 보조 퀘스트 ${sqOpen().length}`]].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.qtab='${k}';renderQuests()">${n}</button>`).join('');
   let body='';
-  if(tab==='main')body=`<p class="desc">진행할 목표 하나를 골라 화면 왼쪽에 띄운다. 순서대로 하지 않아도 된다.</p><div class="list">${mq.map((x,i)=>`<div class="it qrow${x.d?' done':''}${i===tm?' on':''}"><div class="nm">${x.d?'✔':i===tm?'★':'·'} ${x.t.split(' — ')[0]}<small>${x.t.split(' — ')[1]||''}</small></div>${x.d?'':`<button ${i===tm?'disabled':''} onclick="G.trackMain=${i};renderQuests()">${i===tm?'추적 중':'추적'}</button>`}</div>`).join('')}</div>`;
+  if(tab==='main')body=`<p class="desc">화면 왼쪽에는 메인 퀘스트 <b>하나</b>만 뜬다. 「추적」으로 바꿀 수 있다. 순서대로 하지 않아도 된다. 👥 생존자 ${SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length}/5 구출(선택)</p><div class="list">${mq.map((x,i)=>`<div class="it qrow${x.d?' done':''}${i===tm?' on':''}"><div class="nm">${x.d?'✔':i===tm?'★':'·'} ${x.t.split(' — ')[0]}<small>${x.t.split(' — ')[1]||''}</small></div>${x.d?'':`<button ${i===tm?'disabled':''} onclick="G.trackMain=${i};renderQuests()">${i===tm?'추적 중':'추적'}</button>`}</div>`).join('')}</div>`;
   else{const met=SQ_ORDER.filter(id=>sqSt(id)!=='new'),unmet=SQ_ORDER.length-met.length;
-    body=`<p class="desc">거리에서 머리 위에 <b>!</b> 가 뜬 사람에게 말을 걸면 부탁을 듣는다. 상급 장비(소방도끼·방검 조끼·헬멧·등산 배낭)는 부탁을 들어줘야만 얻는다.</p><div class="list">${met.map(id=>{const q=SQ[id],s=sqSt(id),on=G.trackSub===id;return `<div class="it qrow${s==='done'?' done':''}${on?' on':''}"><div class="nm">${s==='done'?'✔':on?'★':'·'} ${q.t} <span class="cnt">${q.npc.n}</span><small>${s==='done'?'끝낸 부탁 · '+q.after:sqNext(id)}</small><small class="rw">보상 · ${Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ')}</small></div>${s==='done'?'':`<button ${on?'disabled':''} onclick="G.trackSub='${id}';renderQuests()">${on?'추적 중':'추적'}</button>`}</div>`}).join('')||'<p class="desc">아직 받은 부탁이 없다.</p>'}</div>${unmet?`<p class="desc" style="margin-top:8px">아직 만나지 못한 부탁 ${unmet}개 — 구역을 돌아다니다 보면 만난다.</p>`:''}`}
+    const tq=G.task!=null&&G.task<TASKS.length?`<div class="it qrow"><div class="nm">📋 첫날 할 일 ${G.task+1}/${TASKS.length} <span class="cnt">자동</span><small>${TASKS.map((k,i)=>`${i<G.task?'✔':i===G.task?'▶':'·'} ${k.t}`).join('<br>')}</small></div></div>`:'',rq=reqOf()?`<div class="it qrow"><div class="nm">📻 무전 부탁 <span class="cnt">${G.req.until-G.day+1}일</span><small>${ITEMS[reqOf().item].n} ${reqOf().n}개를 창고에 넣기 (지금 ${Math.min(reqOf().n,G.stash[reqOf().item]||0)})</small></div></div>`:'';
+    body=`<p class="desc">화면 왼쪽에는 보조 퀘스트 <b>하나</b>만 뜬다. 「추적」으로 고른 부탁이 먼저, 없으면 첫날 할 일 → 무전 부탁 → 받은 부탁 순. 머리 위에 <b>!</b> 가 뜬 사람에게 말을 걸면 부탁을 듣는다. 상급 장비(소방도끼·방검 조끼·헬멧·등산 배낭)는 부탁을 들어줘야만 얻는다.</p><div class="list">${tq}${rq}${met.map(id=>{const q=SQ[id],s=sqSt(id),on=G.trackSub===id;return `<div class="it qrow${s==='done'?' done':''}${on?' on':''}"><div class="nm">${s==='done'?'✔':on?'★':'·'} ${q.t} <span class="cnt">${q.npc.n}</span><small>${s==='done'?'끝낸 부탁 · '+q.after:sqNext(id)}</small><small class="rw">보상 · ${Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ')}</small></div>${s==='done'?'':`<button ${on?'disabled':''} onclick="G.trackSub='${id}';renderQuests()">${on?'추적 중':'추적'}</button>`}</div>`}).join('')||'<p class="desc">아직 받은 부탁이 없다.</p>'}</div>${unmet?`<p class="desc" style="margin-top:8px">아직 만나지 못한 부탁 ${unmet}개 — 구역을 돌아다니다 보면 만난다.</p>`:''}`}
   showScreen(`<div class="win big quests"><div class="whead"><h2>퀘스트</h2><button class="x" onclick="closeQuests()" aria-label="닫기">✕</button></div><div class="ctabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot"><button class="pri" onclick="closeQuests()">게임으로 돌아가기</button></div></div>`)}
 function closeQuests(){resume()}
 function trackedMain(){const mq=mainQuest(),i=G.trackMain;return i!=null&&mq[i]&&!mq[i].d?i:mq.findIndex(x=>!x.d)}
@@ -5174,7 +5179,7 @@ function craftOnce(r,field){
   if(r.out)for(const k in r.out)addTo(st,k,r.out[k]);
   if(r.fire){skGain('cook',2);if(r.out&&R()<.2*skLv('cook')){const k0=Object.keys(r.out)[0];if(!field||canCarry(k0)){addTo(st,k0);toast(`요리 숙련 — ${ITEMS[k0].n} 하나 더!`,'gold')}}}
   else if(r.c==='tool'||r.c==='def'||r.c==='med'||r.c==='arms'||r.c==='parts'){skGain('craft',2);if(R()<.12*skLv('craft')){const k0=Object.keys(r.need)[0];if(!field||canCarry(k0)){addTo(st,k0);toast(`손재주 — ${ITEMS[k0].n} 하나 아꼈다`,'gold')}}}
-  cntAdd('craft');if(r.c==='prep'){(G.cnt=G.cnt||{}).butcher=(G.cnt.butcher||0)+1}
+  cntAdd('craft');if(r.c==='prep'){(G.cnt=G.cnt||{}).butcher=(G.cnt.butcher||0)+1}if(r.out&&r.out.bandage){(G.cnt=G.cnt||{}).band=(G.cnt.band||0)+1}
   if(r.out&&r.out.ssukddeok&&!field&&crew().includes('malsun'))addTo(st,'ssukddeok');
   if(r.out&&r.out.bosin&&!field&&crew().includes('malsun'))addTo(st,'bosin');
   if(r.n==='들개 손질'&&field)noise(P.x,P.y,120,1,'200,60,60');
@@ -5739,11 +5744,22 @@ function mqTick(){
   if(i>=0&&i!==MQI){const nx=q[i],[t1,t2]=nx.t.split(' — ');questFlash(`🏁 메인 퀘스트 ${i+1}/${q.length}`,t1,t2||'')}
   MQI=i<0?q.length:i;
 }
+// 목표 칸: 급한 경고(있을 때만) + 메인 퀘스트 하나 + 보조 퀘스트 하나. 접으면 제목만, 펼치면 방법까지
+function subQuest(){if(!G)return null;
+  const ts=G.trackSub&&SQ[G.trackSub]&&sqSt(G.trackSub)!=='done'?G.trackSub:null;
+  if(ts)return {tag:'📜 보조 퀘스트',t:SQ[ts].t,how:sqNext(ts)};
+  if(G.task!=null&&G.task<TASKS.length){const t=TASKS[G.task].t,m=t.match(/^(.*?)\s*\((.*)\)$/);return {tag:`📋 보조 · 첫날 할 일 ${G.task+1}/${TASKS.length}`,t:m?m[1]:t,how:m?m[2]:''}}
+  const q=reqOf();if(q)return {tag:'📻 보조 · 무전 부탁',t:`${ITEMS[q.item].n} ${q.n}개 창고에 넣기`,how:`지금 ${Math.min(q.n,G.stash[q.item]||0)}/${q.n} · ${G.req.until-G.day+1}일 남음`};
+  const o=sqOpen()[0];if(o)return {tag:'📜 보조 퀘스트',t:SQ[o].t,how:sqNext(o)};
+  if(sqNpcs().some(n=>sqSt(n.id)==='new'))return {tag:'📜 보조 퀘스트',t:'머리 위에 ! 가 뜬 사람 찾기',how:'말을 걸면 부탁을 들을 수 있다'};
+  return null}
 function goalHud(){
-  const el=$('#goal');if(!el||!G)return;const st=goalSteps(),cur=st.find(x=>!x.d)||st[st.length-1],found=SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length;
-  const tk=G.task!=null&&G.task<TASKS.length?`<div class="tk">📋 첫날 할 일 ${G.task}/${TASKS.length} · ${TASKS[G.task].t}</div>`:'';
-  const mq=mainQuest(),mi=trackedMain(),mc=mq[mi<0?mq.length-1:mi],nw=nowTask(),ts=G.trackSub&&SQ[G.trackSub]&&sqSt(G.trackSub)!=='done'?G.trackSub:null;
-  const h=(nw?`<div class="now${nw.u?' u':''}">📌 지금: ${nw.t}</div>`:'')+tk+evHud()+`<div class="mqh">메인 퀘스트 ${Math.min(mq.length,(mi<0?mq.length:mi)+1)}/${mq.length}</div>`+(GOALOPEN?mq.map(x=>`<div class="${x.d?'done':x===mc?'cur':''}">${x.d?'✔':x===mc?'▶':'·'} ${x.t}</div>`).join(''):`<div class="cur">▶ ${mc.t}</div>`)+(ts?`<div class="sqh">📜 서브 · ${SQ[ts].t}<br><span>${sqNext(ts)}</span></div>`:'')+(nw&&nw.u?'':`<div class="td">${goalToday()}</div>`)+(GOALOPEN?`<div class="sv">👥 생존자 ${found}/5 구출 (선택)</div>`:'')+`<button class="qbtn" onclick="event.stopPropagation();openQuests()">📜 퀘스트 (T)</button>`;
+  const el=$('#goal');if(!el||!G)return;
+  const mq=mainQuest(),mi=trackedMain(),mc=mq[mi<0?mq.length-1:mi],nw=nowTask(),sq=subQuest(),[m1,m2]=mc.t.split(' — ');
+  const h=(nw&&nw.u?`<div class="now u">📌 지금: ${nw.t}</div>`:'')+
+    `<div class="qm"><em>🏁 메인 퀘스트 ${Math.min(mq.length,(mi<0?mq.length:mi)+1)}/${mq.length}</em><b class="cur">${m1}</b>${m2?`<span class="how">${m2}</span>`:''}</div>`+
+    (sq?`<div class="qs"><em>${sq.tag}</em><b>${sq.t}</b>${sq.how?`<span class="how">${sq.how}</span>`:''}</div>`:'')+
+    `<button class="qbtn" onclick="event.stopPropagation();openQuests()">📜 퀘스트 (T)</button>`;
   const content=$('#goal-status'),toggle=$('#goal-toggle');
   if(content._h!==h){content.innerHTML=h;content._h=h}
   if(toggle.getAttribute('aria-expanded')!==String(GOALOPEN)){
@@ -8112,7 +8128,7 @@ const TIP_DEF=[
  ['tired','💨','지쳤다',['기력을 다 쓰면 잠시 <b>달릴 수 없습니다</b>. 걷거나 멈추면 다시 찹니다.'],()=>G.state==='field'&&P.tired],
  ['skill','⭐','레벨이 올랐다',['<b>K</b> 또는 가방의 <b>✦ 별자리</b>에서 별을 하나 찍습니다. 가운데와 이어진 빛나는 별만 찍을 수 있어요.','어떤 별은 <b>치명타</b>·<b>뒤지기</b> 같은 능력을, 🔓 별은 <b>새 무기·장비 제작법</b>을 엽니다. 끌어서 둘러보고 두 손가락으로 확대하세요.'],()=>G.state==='field'&&skPts()>0],
  ['survivor','🙋','숨은 생존자',['누군가 숨어 있습니다. <b>다가가 눌러 말을 거세요</b>.<br>원하는 물건을 주면 <b>동료</b>가 되어 옥탑방에 합류하고, 저마다 능력으로 돕습니다.'],()=>G.state==='field'&&NPCS.some(n=>nearP(n.x,n.y,260))],
- ['sqnpc','📜','부탁하는 사람',['머리 위 <b>!</b> 표시는 부탁이 있는 사람입니다. 말을 걸면 <b>서브 퀘스트</b>가 시작됩니다.<br><b>T</b>(📜 퀘스트)에서 메인·서브를 하나씩 골라 추적합니다. <b>좋은 장비는 부탁을 들어줘야</b> 얻습니다.'],()=>G.state==='field'&&sqNpcs().some(o=>o.badge==='!'&&nearP(o.x,o.y,280))],
+ ['sqnpc','📜','부탁하는 사람',['머리 위 <b>!</b> 표시는 부탁이 있는 사람입니다. 말을 걸면 <b>보조 퀘스트</b>가 시작됩니다.<br><b>T</b>(📜 퀘스트)에서 메인·보조를 하나씩 골라 추적합니다. <b>좋은 장비는 부탁을 들어줘야</b> 얻습니다.'],()=>G.state==='field'&&sqNpcs().some(o=>o.badge==='!'&&nearP(o.x,o.y,280))],
  ['gang','🚧','철거반 검문소',['논현 북쪽 길은 무장한 <b>철거반</b>이 막고 있습니다. 반장 <b>곽태수</b>에게 통행세를 내면 지나갈 수 있습니다.','하지만 그들은 사람을 가둬 <b>미끼</b>로 씁니다. 영동시장 쪽 사람의 부탁을 들으면 다른 길이 열립니다. 고른 길은 신사에서 다시 돌아옵니다.'],()=>G.state==='field'&&G.zone==='nonhyeon'&&fsNpcs().some(o=>o.id==='tae'&&nearP(o.x,o.y,340))],
  ['market','🌳','중립 구역',['<b>은행나무 장터</b> 안에서는 누구도 싸우지 않습니다. 감염자가 들어오지 못하고, 당신도 <b>무기를 쓸 수 없습니다</b>.','상인과 <b>물물교환</b>을 하고, 대표 <b>노은비</b>의 부탁을 들어주면 한남대교로 가는 열쇠를 얻습니다.'],()=>G.state==='field'&&fsInMarket(P.x,P.y)],
  ['map','🗺️','지도',['🎯는 <b>다음 목표</b>, 빨간 원은 <b>감염자 소굴</b>입니다. 소굴 근처에서 뛰면 무리가 깨어납니다.'],()=>G.state==='map'],

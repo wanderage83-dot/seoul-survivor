@@ -31,7 +31,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       r.closed=G.state==='field';r.flag=localStorage.getItem('seoul-survivor-help')==='1';return r});
     ok(Object.values(help).every(Boolean),`${vp.w}: 첫 시작에 게임 방법 ${JSON.stringify(help)}`);
     ok(await p.evaluate(()=>G&&G.state==='field'&&Z.length>0),`${vp.w}: 게임 시작·좀비 생성`);
-    const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('작업대'),today:t.includes('해 지기까지')};
+    const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('작업대'),sub:t.includes('첫날')&&!!$('#goal .qs')};
       const f0=G.furn,s0=G.surv[SURV_ORDER[0]].st;G.furn={workbench:1};G.surv[SURV_ORDER[0]].st='base';G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;G.furn=f0;G.surv[SURV_ORDER[0]].st=s0;
       G.t=NIGHT+5;hud();o.night=/잠자기|자자/.test($('#goal').textContent);G.t=10;
       const open=GOALOPEN,toggle=$('#goal-toggle');toggle.click();o.toggle=GOALOPEN!==open;toggle.click();hud();return o});

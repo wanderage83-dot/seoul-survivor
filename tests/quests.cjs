@@ -21,7 +21,7 @@ const r=await p.evaluate(async()=>{const r={};newGame('normal');SMSQ.length=0;sm
  if(gb){gb.click();while(DIALOGUE&&DIALOGUE.page<DIALOGUE.lines.length-1){DIALOGUE.page++;advanceDialogue()}[...document.querySelectorAll('#modal .wfoot button')].pop().click()}r.catDone=sqSt('cat')==='done'&&P.bag.can===1;
  // quest window
  G.state='field';G.trackSub='ring';openQuests('sub');r.qwin=$('#screen').textContent.includes('돌려받지 못한 반지');G.qtab='main';renderQuests();const tb=[...document.querySelectorAll('#screen .qrow button')].find(b=>!b.disabled);if(tb)tb.click();r.trackMain=G.trackMain!=null;closeQuests();
- hud();r.hud=$('#goal').textContent.includes('서브')&&$('#goal').textContent.includes('반지');
+ hud();r.hud=$('#goal').textContent.includes('보조')&&$('#goal').querySelectorAll('.qm,.qs').length===2&&$('#goal').textContent.includes('반지');
  saveGame();const sv=JSON.parse(localStorage.getItem('seoul-survivor-save-v1'));r.saved=sv.G.sq&&sv.G.sq.phone&&sv.G.sq.phone.st==='done'&&sv.G.trackSub==='ring';
  return r});
 await b.close();const bad=Object.entries(r).filter(([k,v])=>v===false||v===null);if(bad.length||errs.length){console.log('실패',JSON.stringify(r),errs);process.exit(1)}console.log('서브 퀘스트 통과');})();
