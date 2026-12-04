@@ -1391,7 +1391,7 @@ function enterFloor(b,f,fromAbove){
   const at=fromAbove?L.up:L.entry;P.x=(at.x+1.5)*T;P.y=(at.y+.5)*T;P.fx=1;P.fy=0;
   if(fromAbove){P.x=(at.x-.5)*T;P.fx=-1}
   for(const z of Z)z.state='idle';
-  placeNpcs(L);L.props=floorProps(L,conts,NPCS);if(ALLY){ALLY.x=P.x;ALLY.y=P.y}
+  placeNpcs(L);L.props=floorProps(L,conts,NPCS);if(ALLY)allyNear(ALLY,0,-1)
   flowD=null;flowT=0;
   toast(`${b.name} ${f}층${f===b.floors?' · 꼭대기':''}${b.big?(f===b.floors?(G.bossDone&&G.bossDone[floorKey(b,f)]?'':' · ⚠ 거대 감염자'):` · 대형 건물 ${b.floors}층`):''}`,f===b.floors&&b.big?'red':'gold');
   if(b.mind&&f===1){G.cnt=G.cnt||{};if(!G.cnt.mind){G.cnt.mind=1;sms('safe','당신의 정신건강의학과','대기실 테이블 위에 손글씨 메모가 남아 있다. 「오늘도 여기까지 잘 버텨 오셨어요. 숨 한 번 크게 쉬고 가세요.」');if(canCarry('anti')){addTo(P.bag,'anti');relayout();toast('진료실 서랍에서 항생제를 찾았다','green')}P.hp=Math.min(100,P.hp+10)}}
@@ -1403,7 +1403,7 @@ function exitToStreet(){
   saveFloor();const b=G.area.b;
   tile.set(STREET.tile);solid.set(STREET.solid);sightB.set(STREET.sightB);mk.set(STREET.mk);
   ({buildings,cars,trees,conts,decals,exits,Z}=STREET);STREET=null;noises=[];thrown=[];alarms=[];
-  G.area=null;P.search=null;P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T;freeSpot(P);P.fx=0;P.fy=1;flowD=null;flowT=0;NPCS=[];if(ALLY){ALLY.x=P.x;ALLY.y=P.y+20}
+  G.area=null;P.search=null;P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T;freeSpot(P);P.fx=0;P.fy=1;flowD=null;flowT=0;NPCS=[];if(ALLY)allyNear(ALLY,0,1)
   SPIT=[];toast('거리로 나왔다','', 'floor');
 }
 function useStairs(t){
@@ -1627,9 +1627,17 @@ function recruit(id){
   G.surv[id].st='base';NPCS=NPCS.filter(n=>n.id!==id);
   talkEnd();toast(`${d.n}이(가) 거점(청운 오피스텔)으로 향했다`,'green');saveGame();
 }
+// 동료를 내 옆 빈자리에 세운다: 막히지 않고, 나까지 곧게 걸어올 수 있는 칸(건물·차·장애물 사이에 끼지 않게). 기본은 뒤쪽(나온 문 반대).
+function allyClear(x0,y0,x1,y1,r){const d=hyp(x1-x0,y1-y0),n=Math.max(1,Math.ceil(d/6));for(let i=0;i<=n;i++){const k=i/n;if(hitsSolid(x0+(x1-x0)*k,y0+(y1-y0)*k,r))return false}return true}
+function allyOpen(x,y,r){let n=0;for(let a=0;a<8;a++){const c=Math.cos(a/8*Math.PI*2),s2=Math.sin(a/8*Math.PI*2);if(!hitsSolid(x+c*18,y+s2*18,r))n++}return n}
+function allyNear(a,dx,dy){a=a||ALLY;if(!a)return;const r=a.r||10,l=hyp(dx||0,dy||0)||1,bx=(dx||0)/l,by=(dy||1)/l;let best=null,bs=-1e9;
+  for(const rad of [26,36,48,62,80])for(let i=0;i<16;i++){const ang=i/16*Math.PI*2,x=P.x+Math.cos(ang)*rad,y=P.y+Math.sin(ang)*rad;
+    if(hitsSolid(x,y,r)||!walk(x/T|0,y/T|0)||!allyClear(P.x,P.y,x,y,r))continue;
+    const sc=(Math.cos(ang)*bx+Math.sin(ang)*by)*30+allyOpen(x,y,r)*6-rad*.4;if(sc>bs){bs=sc;best=[x,y]}}
+  if(best){a.x=best[0];a.y=best[1]}else{a.x=P.x;a.y=P.y}a.stuckT=0;a.lx=a.x;a.ly=a.y}
 function spawnAlly(){
   ALLY=null;const id=G.follow;if(!id||!G.surv[id]||G.surv[id].st!=='base'||SURV[id].noFollow)return;
-  ALLY={id,x:P.x-20,y:P.y+4,r:10,hp:SURV[id].hp,atkCd:0,healT:20,fx:0,fy:1,ph:0,hitT:0};
+  ALLY={id,x:P.x-20,y:P.y+4,r:10,hp:SURV[id].hp,atkCd:0,healT:20,fx:0,fy:1,ph:0,hitT:0};allyNear(ALLY,-1,1);
 }
 function allyDown(){
   const d=SURV[ALLY.id];G.surv[ALLY.id].st='hurt';G.follow=null;
@@ -1643,7 +1651,7 @@ function hurtAlly(z){
 function allyUpdate(dt){
   const a=ALLY;if(!a)return;const d=SURV[a.id];
   a.atkCd-=dt;a.hitT-=dt;
-  if(hyp(a.x-P.x,a.y-P.y)>420){a.x=P.x;a.y=P.y;for(const [ox,oy] of [[-24,0],[24,0],[0,24],[0,-24]])if(!hitsSolid(P.x+ox,P.y+oy,a.r)){a.x=P.x+ox;a.y=P.y+oy;break}}
+  if(hyp(a.x-P.x,a.y-P.y)>420||hitsSolid(a.x,a.y,a.r))allyNear(a,a.x-P.x,a.y-P.y);
   if(a.id==='jisu'){a.healT-=dt;if(a.healT<=0){a.healT=20;if(P.hp<100){P.hp=Math.min(100,P.hp+8);fx.push({k:'txt',x:P.x,y:P.y-40,vx:0,vy:-30,t:0,life:1,txt:'+8 지수의 응급처치',col:'#c6efb8'})}}}
   let tgt=null,bd=1e9;
   for(const z of Z){const dd=hyp(z.x-a.x,z.y-a.y);if(dd<150&&dd<bd&&(z.state==='chase'||hyp(z.x-P.x,z.y-P.y)<170)){tgt=z;bd=dd}}
@@ -1666,6 +1674,10 @@ function allyUpdate(dt){
   {const mx=a.x-ox,my=a.y-oy,mv=hyp(mx,my);a.walkT=(a.walkT||0)-dt;
     if(mv>.25){a.ph+=mv*.12;a.walkT=.12;if(!tgt){const k=Math.min(1,dt*14);a.mfx=(a.mfx||0)+(mx/mv-(a.mfx||0))*k;a.mfy=(a.mfy||0)+(my/mv-(a.mfy||0))*k;const q=hyp(a.mfx,a.mfy);if(q>.35){a.fx=a.mfx/q;a.fy=a.mfy/q}}}
     a.moving=a.walkT>0}
+  // 끼임 풀기: 따라가야 하는데 1.4초 동안 거의 못 움직이면 내 옆 빈자리로 옮긴다
+  {const dp=hyp(P.x-a.x,P.y-a.y);a.stT=(a.stT||0)+dt;if(a.stT>=.35){const mv=hyp(a.x-(a.lx??a.x),a.y-(a.ly??a.y));a.lx=a.x;a.ly=a.y;a.stT=0;
+    if(a.fol&&!tgt&&dp>64&&mv<6)a.stuckT=(a.stuckT||0)+.35;else a.stuckT=0;
+    if(a.stuckT>=1.4){allyNear(a,a.x-P.x,a.y-P.y);fx.push({k:'txt',x:a.x,y:a.y-34,vx:0,vy:-30,t:0,life:.6,txt:'…',col:'#9fd7ff'})}}}
   a.swing=(a.swing||0)-dt;
 }
 function drawPerson(o,col,name,hp,max,sheetName=o.id&&'ally_'+o.id){
@@ -1837,7 +1849,7 @@ function travel(l){
   const t=links.find(k=>k.id===l.dest);P.x=(t.x+.5)*T;P.y=(t.y+.5)*T;
   if(c&&c.day===G.day)Z=c.Z;else spawnZone(id);
   noises=[];thrown=[];alarms=[];flowD=null;flowT=0;NPCS=[];HORDE=[];
-  if(ALLY){ALLY.x=P.x;ALLY.y=P.y}
+  if(ALLY)allyNear(ALLY,0,1);
   toast(ZONES[id].n,'gold');
   if(id==='subway'&&!G.seenSub){G.seenSub=1;sms('safe','서울교통공사','전 노선 운행 중단. 북쪽 선로는 한강(한남대교) 방면으로 이어집니다. 선로 진입 시 주의.')}
   if(id==='nonhyeon'&&!G.seenNon){G.seenNon=1;sms('safe','논현동 주민센터','영동시장·가구거리 일대 대피 완료. 가구점에는 목재·천, 시장에는 먹을거리가 남아 있습니다. 북쪽 강남대로는 신사역으로 이어집니다.')}
