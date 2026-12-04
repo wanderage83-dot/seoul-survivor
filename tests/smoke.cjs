@@ -438,7 +438,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       z.hp=1;P.x=z.x-30;P.y=z.y;P.fx=1;P.fy=0;P.atkCd=0;attack();r.down=!bossHere()&&!!G.bossDone[floorKey(b,5)];
       let dn=null;for(let i=0;i<MW*MH;i++)if(tile[i]===9)dn=i;P.x=(dn%MW+.5)*T;P.y=((dn/MW|0)+.5)*T;interact();G.floors[floorKey(b,5)].Z=null;let up=null;for(let i=0;i<MW*MH;i++)if(tile[i]===8)up=i;P.x=(up%MW+.5)*T;P.y=((up/MW|0)+.5)*T;interact();r.noRespawn=!bossHere();
       exitToStreet();Z=[];spawnZ(P.x+150,P.y,'spitter');const sp=Z[0];sp.state='chase';sp.spCd=0;let hit=0;for(let i=0;i<240;i++){const h=P.hp;update(1/30);if(P.hp<h)hit++;P.hp=100}r.spit=hit>=1&&hyp(sp.x-P.x,sp.y-P.y)>90;
-      Z=[];spawnZ(P.x+30,P.y,'bomber');const bz=Z[0];bz.state='chase';P.hp=100;for(let i=0;i<60;i++)update(1/30);r.boom=!Z.includes(bz)&&P.hp<100&&P.hp>40;
+      Z=[];spawnZ(P.x+30,P.y,'bomber');const bz=Z[0];bz.state='chase';P.hp=100;for(let i=0;i<60;i++)update(1/30);r.boom=!Z.includes(bz)&&P.hp<70&&P.hp>15;r.boomHp=Math.round(P.hp);
       Z=[];spawnZ(P.x+20,P.y,'bomber');const b2=Z[0];b2.hp=1;P.hp=100;P.fx=1;P.fy=0;P.atkCd=0;attack();await new Promise(z=>setTimeout(z,30));r.meleeBoom=!Z.includes(b2)&&P.hp<100;P.hp=100;Z=[];return r});
     ok(Object.values(spec).every(Boolean),`${vp.w}: 대형 건물·거대 감염자·침뱉이·자폭자 ${JSON.stringify(spec)}`);
     // 임시 거점: 지하 안 됨 · 논현에 잡기(단서) · 짐·방벽 · 습격 막고 잠 · 저장

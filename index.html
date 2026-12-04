@@ -480,6 +480,25 @@ body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset
 body.touch #goal:not(.open) .qm,body.touch #goal:not(.open) .qs{margin-top:0;font-size:10.5px;line-height:1.3}
 body.touch #goal:not(.open) .qm em,body.touch #goal:not(.open) .qs em{display:none}
 body.touch #goal:not(.open) .qm b:before{content:'🏁 '}body.touch #goal:not(.open) .qs b:before{content:'📜 '}
+.quests .wbody{text-align:left}
+.quests .qhint{color:#b8c2d3;font-size:12px;line-height:1.5;margin:6px 2px}
+.quests .qsec{color:#f0c994;font-size:12px;font-weight:700;margin:12px 2px 6px;letter-spacing:.3px}
+.quests .qcard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 7px;padding:10px 12px;border-radius:10px;border:1px solid #aebad340;background:#1b2638;color:#e8edf5;font:inherit;cursor:pointer;min-height:48px}
+.quests .qcard:not([disabled]):hover,.quests .qcard:not([disabled]):focus-visible{border-color:#f0c994;background:#24324a}
+.quests .qcard.on{border:2px solid #ffcf6a;background:linear-gradient(90deg,#3a2f12,#1b2638);box-shadow:0 0 14px #ffcf6a44;cursor:default}
+.quests .qcard .qi{font-size:20px;flex:none;width:26px;text-align:center}
+.quests .qcard .qt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.quests .qcard b{font-size:14px;color:#fff;line-height:1.35}
+.quests .qcard.on b{font-size:15px;color:#ffe7a8}
+.quests .qcard b em{font-style:normal;color:#d9a6ff;font-weight:400;font-size:12px}
+.quests .qcard small{font-size:12px;color:#b8c2d3;line-height:1.4}
+.quests .qcard small.rw{color:#d9a6ff}
+.quests .qtag{flex:none;font-size:11px;font-weight:700;color:#2a1e00;background:#ffcf6a;border-radius:999px;padding:3px 8px}
+.quests .qpick{flex:none;font-size:12px;font-weight:700;color:#f0c994;border:1px solid #f0c99488;border-radius:8px;padding:6px 9px}
+.quests .qclear{display:block;margin:-2px 0 8px auto;font-size:11px;background:none;border:1px solid #aebad355;color:#b8c2d3;border-radius:7px;padding:4px 8px}
+.quests .qlist{background:#152033;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.6;color:#9aa6b8}
+.quests .qlist .c{color:#fff;font-weight:700}.quests .qlist .d{color:#7d9a74;text-decoration:line-through}
+.quests .qdone{margin-top:10px;font-size:12px;color:#8a96a8}.quests .qdone summary{cursor:pointer;padding:6px 2px;color:#7d9a74}.quests .qdone div{padding:2px 6px}
 </style>
 </head>
 <body>
@@ -622,10 +641,10 @@ const LOOT={
 const ZT={
   dog:{n:'들개',hp:20,dmg:6,spd:44,chase:132,sight:220,body:'#6b5a44',head:'#8a7458'},
   walker:{n:'배회자',hp:30,dmg:9,spd:30,chase:54,sight:170,body:'#6f7a5e',head:'#a3ad8c'},
-  runner:{n:'질주자',hp:18,dmg:7,spd:40,chase:108,sight:200,body:'#7d5148',head:'#b89a8a'},
+  runner:{n:'질주자',hp:18,dmg:12,spd:42,chase:118,sight:200,body:'#7d5148',head:'#b89a8a'},
   screamer:{n:'비명꾼',hp:22,dmg:6,spd:28,chase:46,sight:230,body:'#5f4f72',head:'#a597b8'},
-  spitter:{n:'침뱉이',hp:24,dmg:5,spd:26,chase:46,sight:260,body:'#5f7a3a',head:'#a8c060',spit:1},
-  bomber:{n:'자폭자',hp:16,dmg:4,spd:32,chase:92,sight:200,body:'#8a4a2a',head:'#d08060',boom:1},
+  spitter:{n:'침뱉이',hp:24,dmg:7,spd:26,chase:46,sight:260,body:'#5f7a3a',head:'#a8c060',spit:1},
+  bomber:{n:'자폭자',hp:16,dmg:6,spd:34,chase:112,sight:200,body:'#8a4a2a',head:'#d08060',boom:1},
   brute:{n:'거대 감염자',hp:420,dmg:24,spd:24,chase:60,sight:320,body:'#5a2a2a',head:'#a05050',boss:1}
 };
 const Z_GAIT={
@@ -4474,13 +4493,29 @@ function drawSqMarks(){if(G.area)return;const t=sqTarget(),now=performance.now()
 function sqArrow(){const t=sqTarget();if(t)edgeArrow(t.x,t.y,'📜 '+t.lab,'#d9a6ff',-96)}
 // 퀘스트 창: 메인(단계마다 추적) / 서브(받은 부탁·끝난 부탁·아직 못 만난 수)
 function openQuests(tab){if(!G||G.state!=='field')return;G.state='pause';G.qtab=tab||G.qtab||'main';renderQuests()}
-function renderQuests(){const tab=G.qtab||'main',mq=mainQuest(),cur=mq.findIndex(x=>!x.d),tm=trackedMain();
+function renderQuests(){const tab=G.qtab||'main',mq=mainQuest(),tm=trackedMain();
   const tabs=[['main','🏁 메인 퀘스트'],['sub',`📜 보조 퀘스트 ${sqOpen().length}`]].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.qtab='${k}';renderQuests()">${n}</button>`).join('');
+  // 카드: 지금 추적 중인 것은 맨 위에 크게, 나머지는 눌러서 고른다. 끝낸 것은 아래에 접어 둔다
+  const card=(o)=>`<button class="qcard${o.on?' on':''}${o.off?' off':''}" ${o.go?`onclick="${o.go}"`:'disabled'}><span class="qi">${o.ic}</span><span class="qt"><b>${o.t}</b>${o.how?`<small>${o.how}</small>`:''}${o.rw?`<small class="rw">🎁 ${o.rw}</small>`:''}</span>${o.on?'<span class="qtag">추적 중</span>':o.go?'<span class="qpick">고르기 ›</span>':''}</button>`;
+  const rwOf=q=>Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ');
   let body='';
-  if(tab==='main')body=`<p class="desc">화면 왼쪽에는 메인 퀘스트 <b>하나</b>만 뜬다. 「추적」으로 바꿀 수 있다. 순서대로 하지 않아도 된다. 👥 생존자 ${SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length}/5 구출(선택)</p><div class="list">${mq.map((x,i)=>`<div class="it qrow${x.d?' done':''}${i===tm?' on':''}"><div class="nm">${x.d?'✔':i===tm?'★':'·'} ${x.t.split(' — ')[0]}<small>${x.t.split(' — ')[1]||''}</small></div>${x.d?'':`<button ${i===tm?'disabled':''} onclick="G.trackMain=${i};renderQuests()">${i===tm?'추적 중':'추적'}</button>`}</div>`).join('')}</div>`;
-  else{const met=SQ_ORDER.filter(id=>sqSt(id)!=='new'),unmet=SQ_ORDER.length-met.length;
-    const tq=G.task!=null&&G.task<TASKS.length?`<div class="it qrow"><div class="nm">📋 첫날 할 일 ${G.task+1}/${TASKS.length} <span class="cnt">자동</span><small>${TASKS.map((k,i)=>`${i<G.task?'✔':i===G.task?'▶':'·'} ${k.t}`).join('<br>')}</small></div></div>`:'',rq=reqOf()?`<div class="it qrow"><div class="nm">📻 무전 부탁 <span class="cnt">${G.req.until-G.day+1}일</span><small>${ITEMS[reqOf().item].n} ${reqOf().n}개를 창고에 넣기 (지금 ${Math.min(reqOf().n,G.stash[reqOf().item]||0)})</small></div></div>`:'';
-    body=`<p class="desc">화면 왼쪽에는 보조 퀘스트 <b>하나</b>만 뜬다. 「추적」으로 고른 부탁이 먼저, 없으면 첫날 할 일 → 무전 부탁 → 받은 부탁 순. 머리 위에 <b>!</b> 가 뜬 사람에게 말을 걸면 부탁을 듣는다. 상급 장비(소방도끼·방검 조끼·헬멧·등산 배낭)는 부탁을 들어줘야만 얻는다.</p><div class="list">${tq}${rq}${met.map(id=>{const q=SQ[id],s=sqSt(id),on=G.trackSub===id;return `<div class="it qrow${s==='done'?' done':''}${on?' on':''}"><div class="nm">${s==='done'?'✔':on?'★':'·'} ${q.t} <span class="cnt">${q.npc.n}</span><small>${s==='done'?'끝낸 부탁 · '+q.after:sqNext(id)}</small><small class="rw">보상 · ${Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ')}</small></div>${s==='done'?'':`<button ${on?'disabled':''} onclick="G.trackSub='${id}';renderQuests()">${on?'추적 중':'추적'}</button>`}</div>`}).join('')||'<p class="desc">아직 받은 부탁이 없다.</p>'}</div>${unmet?`<p class="desc" style="margin-top:8px">아직 만나지 못한 부탁 ${unmet}개 — 구역을 돌아다니다 보면 만난다.</p>`:''}`}
+  if(tab==='main'){const left=mq.map((x,i)=>({x,i})).filter(o=>!o.x.d),done=mq.filter(x=>x.d);
+    const cur=left.find(o=>o.i===tm);
+    body=`<p class="qhint">화면 왼쪽 목표 칸에 <b>메인 하나</b>가 뜬다. 다른 단계를 하려면 눌러서 고른다.</p>`+
+      (cur?`<div class="qsec">★ 지금 하는 메인</div>`+card({on:1,ic:'🏁',t:cur.x.t.split(' — ')[0],how:cur.x.t.split(' — ')[1]||''}):'')+
+      (left.length>1?`<div class="qsec">다른 단계</div>`+left.filter(o=>o!==cur).map(o=>card({ic:'·',t:o.x.t.split(' — ')[0],how:o.x.t.split(' — ')[1]||'',go:`G.trackMain=${o.i};renderQuests();toast('메인 퀘스트를 바꿨다','gold')`})).join(''):'')+
+      (done.length?`<details class="qdone"><summary>✔ 끝낸 단계 ${done.length}개</summary>${done.map(x=>`<div>✔ ${x.t.split(' — ')[0]}</div>`).join('')}</details>`:'')+
+      `<p class="qhint">👥 구한 생존자 ${SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length}/5 (선택)</p>`}
+  else{const met=SQ_ORDER.filter(id=>sqSt(id)!=='new'),open=met.filter(id=>sqSt(id)!=='done'),done=met.filter(id=>sqSt(id)==='done'),unmet=SQ_ORDER.length-met.length;
+    const ts=G.trackSub&&open.includes(G.trackSub)?G.trackSub:null,auto=subQuest();
+    body=`<p class="qhint">목표 칸에 <b>보조 하나</b>가 뜬다. 부탁을 눌러 고르면 그것이 먼저 뜬다.</p>`+
+      `<div class="qsec">★ 지금 목표 칸의 보조</div>`+(auto?card({on:1,ic:auto.tag.split(' ')[0],t:auto.t,how:auto.how,rw:ts?rwOf(SQ[ts]):''}):'<p class="qhint">지금 할 보조 퀘스트가 없다.</p>')+
+      (ts?`<button class="qclear" onclick="G.trackSub=null;renderQuests()">추적 풀기 (첫날 할 일·무전 부탁 먼저)</button>`:'')+
+      (open.filter(id=>id!==ts).length?`<div class="qsec">받은 부탁 · 눌러서 고르기</div>`+open.filter(id=>id!==ts).map(id=>{const q=SQ[id];return card({ic:'📜',t:`${q.t} <em>${q.npc.n}</em>`,how:sqNext(id),rw:rwOf(q),go:`G.trackSub='${id}';renderQuests();toast('보조 퀘스트를 바꿨다','gold')`})}).join(''):'')+
+      (G.task!=null&&G.task<TASKS.length?`<div class="qsec">📋 첫날 할 일 ${G.task+1}/${TASKS.length}</div><div class="qlist">${TASKS.map((k,i)=>`<div class="${i<G.task?'d':i===G.task?'c':''}">${i<G.task?'✔':i===G.task?'▶':'·'} ${k.t}</div>`).join('')}</div>`:'')+
+      (reqOf()?`<div class="qsec">📻 무전 부탁 (${G.req.until-G.day+1}일)</div><div class="qlist"><div class="c">${ITEMS[reqOf().item].n} ${reqOf().n}개 창고에 넣기 · 지금 ${Math.min(reqOf().n,G.stash[reqOf().item]||0)}</div></div>`:'')+
+      (done.length?`<details class="qdone"><summary>✔ 끝낸 부탁 ${done.length}개</summary>${done.map(id=>`<div>✔ ${SQ[id].t} — ${SQ[id].npc.n}</div>`).join('')}</details>`:'')+
+      `<p class="qhint">${unmet?`아직 못 만난 부탁 ${unmet}개 — 거리에서 머리 위 <b>!</b> 뜬 사람에게 말을 걸자. `:''}상급 장비(소방도끼·방검 조끼·헬멧·등산 배낭)는 부탁의 보상으로만 얻는다.</p>`}
   showScreen(`<div class="win big quests"><div class="whead"><h2>퀘스트</h2><button class="x" onclick="closeQuests()" aria-label="닫기">✕</button></div><div class="ctabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot"><button class="pri" onclick="closeQuests()">게임으로 돌아가기</button></div></div>`)}
 function closeQuests(){resume()}
 function trackedMain(){const mq=mainQuest(),i=G.trackMain;return i!=null&&mq[i]&&!mq[i].d?i:mq.findIndex(x=>!x.d)}
@@ -4698,21 +4733,21 @@ function fireWeapon(id,w,angle){
 }
 // ─── 특수 개체: 침뱉이(산성 침)·자폭자·거대 감염자(대형 건물 꼭대기) ───
 let SPIT=[];
-function spitAt(z){const dx=P.x-z.x,dy=(P.y-10)-(z.y-14),l=hyp(dx,dy)||1;SPIT.push({x:z.x,y:z.y-14,vx:dx/l*250,vy:dy/l*250,life:1.3,key:goKey()});sfx('swing',{x:z.x,y:z.y,vol:.6});fx.push({k:'txt',x:z.x,y:z.y-44,vx:0,vy:-24,t:0,life:.5,txt:'퉤',col:'#b8ff8a'})}
+function spitAt(z){const dx=P.x-z.x,dy=(P.y-10)-(z.y-14),a0=Math.atan2(dy,dx),k=goKey();for(const da of [-.2,0,.2])SPIT.push({x:z.x,y:z.y-14,vx:Math.cos(a0+da)*320,vy:Math.sin(a0+da)*320,life:1.3,key:k});sfx('swing',{x:z.x,y:z.y,vol:.6});fx.push({k:'txt',x:z.x,y:z.y-44,vx:0,vy:-24,t:0,life:.5,txt:'퉤',col:'#b8ff8a'})}
 function spitTick(dt){
   if(Z.some(z=>z.blown&&z.hp<=0))Z=Z.filter(z=>!(z.blown&&z.hp<=0));
   if(!SPIT.length)return;const k=goKey();
   for(const s of SPIT){if(s.key!==k){s.life=0;continue}s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
     if(hitsSolid(s.x,s.y+10,3)){s.life=0;decals.push({x:s.x,y:s.y+10,r:7,a:0,acid:1});continue}
-    if(hyp(P.x-s.x,P.y-10-s.y)<P.r+6){s.life=0;const dm=6*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hp-=dm;P.hurt=.3;P.cause='spitter';
-      if(R()<.6*(1-gearBite())){P.inf=clamp(P.inf+3,0,100);toast('산성 침에 맞았다! 감염 +3','red','spit')}else toast('산성 침에 맞았다!','red','spit');
+    if(hyp(P.x-s.x,P.y-10-s.y)<P.r+6){s.life=0;const dm=11*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hp-=dm;P.hurt=.3;P.cause='spitter';
+      P.acidT=2;if(R()<.75*(1-gearBite())){P.inf=clamp(P.inf+6,0,100);toast('산성 침에 맞았다! 감염 +6 · 걸음이 느려진다','red','spit')}else toast('산성 침에 맞았다! 걸음이 느려진다','red','spit');
       for(let i=0;i<6;i++)fx.push({k:'spark',x:P.x,y:P.y-12,vx:(R()-.5)*90,vy:(R()-.5)*90,t:0,life:.35,col:'#9be05a'});sfx('hurt')}}
   SPIT=SPIT.filter(s=>s.life>0);
 }
 function drawSpit(proj){for(const s of SPIT){const q=proj?v3proj(s.x,s.y+10,.9):{x:s.x,y:s.y};const r=proj?5:4;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,r+3,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill()}}
 function bomberBlast(z,k){
-  z.blown=1;const BR=95*k+20,x=z.x,y=z.y;
-  const pd=hyp(P.x-x,P.y-y);if(pd<BR){P.hp-=30*k*(1-pd/BR)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hurt=.4;P.cause='bomber';toast('자폭자가 터졌다!','red','boom')}
+  z.blown=1;const BR=125*k+20,x=z.x,y=z.y;
+  const pd=hyp(P.x-x,P.y-y);if(pd<BR){const l=pd||1;move(P,(P.x-x)/l*40*k,(P.y-y)/l*40*k);if(pd<BR*.6&&R()<.6*(1-treeVal('bleed'))){P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}P.hp-=48*k*(1-.6*pd/BR)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hurt=.4;P.cause='bomber';toast('자폭자가 터졌다!','red','boom')}
   noise(x,y,380,1,'255,120,60');sfx('boom',{x,y,r:1200});shake=Math.max(shake,10*k);
   for(let i=0;i<26;i++){const a=R()*7,v=60+R()*200;fx.push({k:'spark',x,y:y-8,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:0,life:.45+R()*.3,col:R()<.5?'#ffd76a':'#c0583a'})}
   fx.push({k:'boom',x,y,vx:0,vy:0,t:0,life:.4});decals.push({x,y,r:24,a:0});
@@ -4814,7 +4849,7 @@ function useItem(id,s){
 function hurtPlayer(z){if(Math.random()<.35)monoSay('hit');
   sfx('hurt');
   const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
-  if(R()<(z.type==='dog'?.3:.15)*(1-gearDef()*.5)*(1-treeVal('bleed'))){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
+  if(R()<(z.type==='dog'||z.type==='runner'?.3:.15)*(1-gearDef()*.5)*(1-treeVal('bleed'))){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
   if(z.type!=='dog'&&R()<.33*(1-gearBite())*(1-treeVal('bite'))){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
   for(let i=0;i<6;i++)fx.push({k:'blood',x:P.x,y:P.y-12,vx:(R()-.5)*120,vy:(R()-.5)*120,t:0,life:.5});
   if(P.search)P.search=null;
@@ -4822,7 +4857,7 @@ function hurtPlayer(z){if(Math.random()<.35)monoSay('hit');
 
 /* ───────── 갱신 ───────── */
 function update(dt){
-  fallClock+=dt;
+  fallClock+=dt;if(P&&P.acidT>0)P.acidT-=dt;
   G.t+=dt;
   const night=G.t>NIGHT;
   hoverTurn(dt);
@@ -4843,7 +4878,7 @@ function update(dt){
   if(mag>0){
     const l=hyp(mx,my);const ux=mx/l,uy=my/l;if(!closeView){P.fx=ux;P.fy=uy}
     const weak=P.food<=0||P.water<=0;
-    const load=bagWeight()/capKg(),spd=(run?150:sneak?55:95)*(1+treeVal('spd'))*(weak?.75:1)*(0.5+.5*mag)*(1-.25*clamp((load-.6)/.4,0,1));
+    const load=bagWeight()/capKg(),spd=(run?150:sneak?55:95)*(1+treeVal('spd'))*(weak?.75:1)*(P.acidT>0?.6:1)*(0.5+.5*mag)*(1-.25*clamp((load-.6)/.4,0,1));
     move(P,ux*spd*dt,uy*spd*dt);P.ph+=dt*spd*.12;
     P.stepT-=dt;if(P.stepT<=0){P.stepT=run?.35:sneak?.8:.6;noise(P.x,P.y,run?150:(sneak?12:42)*(1-.1*skLv('sneak')),run?1:0,'255,255,255');sfx('step',{run,vol:sneak?.35:1})}
   }
@@ -4940,8 +4975,9 @@ function updateZ(z,dt,night){
     if(ad<z.r+19&&ad<d&&z.atkCd<=0){z.atkCd=1.1;hurtAlly(z);vx=vy=0}
     else if(d<z.r+P.r+9&&z.atkCd<=0){z.atkCd=1.1;hurtPlayer(z);vx=vy=0}
     else if(d<z.r+P.r+4){vx=vy=0}
-    if(t.spit&&z.sees&&d<230&&d>48){z.spCd=(z.spCd??1)-dt;if(d<170){vx=vy=0}if(z.spCd<=0&&los(z.x,z.y-12,P.x,P.y-10)){z.spCd=2.6;spitAt(z)}}
-    if(t.boom){if(!z.fuse&&d<z.r+P.r+26){z.fuse=.7;sfx('alarm',{x:z.x,y:z.y,vol:.5});fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:.7,txt:'💥!',col:'#ff7a4a'})}
+    if(t.spit&&z.sees&&d<280&&d>48){z.spCd=(z.spCd??1)-dt;if(d<200){vx=vy=0}if(z.spCd<=0&&los(z.x,z.y-12,P.x,P.y-10)){z.spCd=1.9;spitAt(z)}}
+    if(z.type==='runner'&&z.state==='chase'&&z.sees){z.lgCd=(z.lgCd??0)-dt;if(z.lgCd<=0&&d<130&&d>36){z.lgCd=2.6;z.lunge=.38;fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:.5,txt:'⚡',col:'#ff6a4a'});sfx('swing',{x:z.x,y:z.y,vol:.7})}if(z.lunge>0){z.lunge-=dt;spd*=2.6}}
+    if(t.boom){if(!z.fuse&&d<z.r+P.r+44){z.fuse=.55;sfx('alarm',{x:z.x,y:z.y,vol:.5});fx.push({k:'txt',x:z.x,y:z.y-40,vx:0,vy:-30,t:0,life:.7,txt:'💥!',col:'#ff7a4a'})}
       if(z.fuse&&!z.blown){z.fuse-=dt;vx=vx*.4;vy=vy*.4;if(z.fuse<=0){bomberBlast(z,1);z.hp=0;z.dead=1;G.kills++}}}
     if(t.boss&&z.hp<z.max*.5&&!z.rage){z.rage=1;toast('거대 감염자가 날뛴다!','red','boss');shake=Math.max(shake,8)}
   }else if(z.state==='inv'){

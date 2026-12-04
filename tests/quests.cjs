@@ -20,7 +20,7 @@ const r=await p.evaluate(async()=>{const r={};newGame('normal');SMSQ.length=0;sm
  G.sq.cat={st:'open'};P.bag.can=3;relayout();const nc=sqNpcs().find(o=>o.id==='cat');P.x=nc.x;P.y=nc.y+20;G.state='field';interact();const gb=[...document.querySelectorAll('#modal .wfoot button')].find(b=>b.textContent.includes('건네'));r.giveBtn=!!gb&&!gb.disabled;
  if(gb){gb.click();while(DIALOGUE&&DIALOGUE.page<DIALOGUE.lines.length-1){DIALOGUE.page++;advanceDialogue()}[...document.querySelectorAll('#modal .wfoot button')].pop().click()}r.catDone=sqSt('cat')==='done'&&P.bag.can===1;
  // quest window
- G.state='field';G.trackSub='ring';openQuests('sub');r.qwin=$('#screen').textContent.includes('돌려받지 못한 반지');G.qtab='main';renderQuests();const tb=[...document.querySelectorAll('#screen .qrow button')].find(b=>!b.disabled);if(tb)tb.click();r.trackMain=G.trackMain!=null;closeQuests();
+ G.state='field';G.trackSub='ring';openQuests('sub');r.qwin=$('#screen').textContent.includes('돌려받지 못한 반지');G.qtab='main';renderQuests();const tb=[...document.querySelectorAll('#screen .qcard')].find(b=>!b.disabled);if(tb)tb.click();r.trackMain=G.trackMain!=null;closeQuests();
  hud();r.hud=$('#goal').textContent.includes('보조')&&$('#goal').querySelectorAll('.qm,.qs').length===2&&$('#goal').textContent.includes('반지');
  saveGame();const sv=JSON.parse(localStorage.getItem('seoul-survivor-save-v1'));r.saved=sv.G.sq&&sv.G.sq.phone&&sv.G.sq.phone.st==='done'&&sv.G.trackSub==='ring';
  return r});
