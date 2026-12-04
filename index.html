@@ -499,6 +499,10 @@ body.touch #goal:not(.open) .qm b:before{content:'🏁 '}body.touch #goal:not(.o
 .quests .qlist{background:#152033;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.6;color:#9aa6b8}
 .quests .qlist .c{color:#fff;font-weight:700}.quests .qlist .d{color:#7d9a74;text-decoration:line-through}
 .quests .qdone{margin-top:10px;font-size:12px;color:#8a96a8}.quests .qdone summary{cursor:pointer;padding:6px 2px;color:#7d9a74}.quests .qdone div{padding:2px 6px}
+#allymono{position:fixed;z-index:8;left:0;top:0;transform:translate(-50%,-100%);max-width:min(250px,64vw);padding:6px 11px;border-radius:12px;background:rgba(236,244,250,.95);border:2px solid var(--ac,#5aa7e0);color:#14181d;font-size:13px;line-height:1.4;font-weight:600;text-align:center;word-break:keep-all;pointer-events:none;opacity:0;visibility:hidden;box-shadow:0 3px 10px rgba(0,0,0,.4);transition:opacity .25s}
+#allymono b{display:block;font-size:10.5px;color:#3a4654;font-weight:700;margin-bottom:1px}
+#allymono::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:var(--ac,#5aa7e0)}
+#allymono.on{visibility:visible;opacity:1;animation:monoIn .28s ease-out}
 </style>
 </head>
 <body>
@@ -642,7 +646,7 @@ const ZT={
   dog:{n:'들개',hp:20,dmg:6,spd:44,chase:132,sight:220,body:'#6b5a44',head:'#8a7458'},
   walker:{n:'배회자',hp:30,dmg:9,spd:30,chase:54,sight:170,body:'#6f7a5e',head:'#a3ad8c'},
   runner:{n:'질주자',hp:18,dmg:12,spd:42,chase:118,sight:200,body:'#7d5148',head:'#b89a8a'},
-  screamer:{n:'비명꾼',hp:22,dmg:6,spd:28,chase:46,sight:230,body:'#5f4f72',head:'#a597b8'},
+  screamer:{n:'비명꾼',hp:70,dmg:6,spd:28,chase:46,sight:230,body:'#5f4f72',head:'#a597b8'},
   spitter:{n:'침뱉이',hp:24,dmg:7,spd:26,chase:46,sight:260,body:'#5f7a3a',head:'#a8c060',spit:1},
   bomber:{n:'자폭자',hp:16,dmg:6,spd:34,chase:112,sight:200,body:'#8a4a2a',head:'#d08060',boom:1},
   brute:{n:'거대 감염자',hp:420,dmg:24,spd:24,chase:60,sight:320,body:'#5a2a2a',head:'#a05050',boss:1}
@@ -8262,6 +8266,68 @@ function monoTick(dt){if(!MONO.on||!G||!P)return;const now=performance.now()/100
     [G.area&&!inHome()&&!lightActive()&&!(P.eq&&P.eq.light&&P.bat>0),'dark'],[P.lightOn&&P.bat>0&&P.bat<15,'battery'],
     [!G.area&&G.t>NIGHT-45&&G.t<NIGHT,'dusk'],[!G.area&&G.t>=NIGHT&&G.t<NIGHT+40,'night'],[raining()&&!G.area,'rain'],[(P.lay||[]).some(s=>s.x<0),'bag']];
   for(const [ok,k] of c)if(ok&&monoSay(k))break}
+
+// ─── 동료 한마디: 데리고 나간 동료가 상황·구역·자기 사연에 맞춰 말한다(혼잣말 설정을 따름) ───
+const ALLY_LINES={
+  gangseok:{
+    idle:['발소리 줄여. 놈들은 귀가 밝다.','앞은 내가 본다. 너는 옆만 봐.','교대로 쉬자. 혼자 다 지고 가면 오래 못 간다.','총이 있었으면… 아니다, 총소리면 더 몰려온다.','제대 두 달 남았었다. 그 얘긴 됐고, 가자.'],
+    danger:['많다. 내 뒤로 붙어!','등 맞대. 하나씩 끊는다!','물러서지 마. 좁은 데로 끌어들여!'],
+    kill:['잘했다. 숨 돌려.','깔끔했다. 다음.','고개 들어. 아직 남았다.'],
+    hurt:['피 난다. 멈춰서 붕대부터 감아.','무리하지 마라. 오늘 다 끝낼 필요 없다.'],
+    night:['해 졌다. 시야가 반으로 준다. 돌아가자.','밤 근무는 지겹게 했다. 이럴 땐 숨는 게 이기는 거다.'],
+    rain:['비 오면 놈들 귀도 둔해진다. 지금이 기회다.'],
+    dark:['실내는 모퉁이부터 확인해. 문 뒤 조심.'],
+    zone:{gangnam:['강남역 출구 쪽은 놈들이 몰린다. 돌아서 가자.'],subway:['선로는 소리가 울린다. 말 줄이고 걸어.'],nonhyeon:['철거반 놈들 검문소… 군대 흉내만 내는 놈들이다.'],sinsa:['장터 사람들한텐 칼 들이대지 마. 거긴 사람 사는 데다.'],bridge:['…여기다. 내가 근무하던 검문소.','이 다리에서 사람들 돌려보냈다. 명령이었어. …핑계지.','폭파 전날 밤, 이남에 사람 있다고 보고했었다. 아무도 안 들었지.'],namsan:['남산 통신병… 우리 부대 애였으면 좋겠다.','송신소까지 내가 앞장선다. 이번엔 안 도망친다.']}},
+  jisu:{
+    idle:['다친 데 있으면 숨기지 말고 말해요.','물 자주 마셔요. 탈수가 제일 무서워요.','손 씻을 물은 없어도 소독은 해야 해요.','저 다리 이제 괜찮아요. 걱정 마요.','의사라고 무서운 게 없는 건 아니에요.'],
+    danger:['너무 많아요! 무리하지 말고 빠져요!','물리면 끝이에요. 거리 둬요!'],
+    kill:['…괜찮아요? 손 좀 봐요. 긁힌 데 없죠?','저 사람도 누군가의 환자였겠죠.'],
+    hurt:['피가 많이 나요. 지금 지혈해요, 지금!','상처 봐요. 감염되면 열부터 나요.','멈춰요. 그 상태로 싸우면 안 돼요.'],
+    fever:['열이 있어 보여요. 항생제 있으면 지금 먹어요.'],
+    night:['밤엔 상처가 안 보여요. 돌아가서 치료해요.'],
+    dark:['어두우면 다치기 쉬워요. 발밑 조심해요.'],
+    zone:{gangnam:['강남역 계단… 저기서 넘어졌어요. 그날.'],subway:['지하는 공기가 나빠요. 오래 있지 말아요.'],nonhyeon:['시장 사람들 다친 데 보면 그냥 못 지나가겠어요.'],sinsa:['저 타워예요. 제 병원. 회복실에 환자를 두고 나왔어요.','약 가지러 나간다고 했어요. 금방 온다고.','이번엔 끝까지 가요. 도망 안 쳐요.'],bridge:['다리 위엔 숨을 데가 없어요. 빨리 건너요.'],namsan:['서하늘 상병… 다쳤을지도 몰라요. 붕대 챙겨요.']}},
+  doyun:{
+    idle:['이 골목, 왼쪽으로 빠지면 지름길이에요.','배달 다닐 때랑 길이 똑같아요. 사람만 없지.','가방 무거우면 저 주세요. 저 원래 이거 하던 사람이에요.','오토바이 있었으면 벌써 남산이에요.','목 마르면 말해요. 저 물 냄새는 기가 막히게 맡아요.'],
+    danger:['으악, 너무 많아요! 뛰어요, 뛰어!','저쪽 골목! 저쪽이 비었어요!'],
+    kill:['와, 진짜… 형 아니 누나… 아무튼 최고예요.','심장 떨어지는 줄 알았네.'],
+    hurt:['괜찮아요? 얼굴 하얘요. 좀 쉬어요.'],
+    thirst:['물, 물 좀 마셔요. 사흘 굶어 보니까 알겠더라고요.'],
+    night:['밤 배달은 늘 무서웠어요. 지금은 더 무서워요. 들어가요.'],
+    rain:['비 오는 날 배달… 콜은 많은데 미끄러웠죠.'],
+    zone:{gangnam:['신논현 쪽 콜이 제일 많았어요. 다 외워요.'],subway:['지하철로 가면 빨라요. 선로만 조심하면.'],nonhyeon:['영동시장이다… 엄마 가게가 저기 있어요.','엄마는 피했을 거예요. 그랬겠죠?','가구거리 콜 받고 가다가 오토바이 버렸어요. 여기서.'],sinsa:['가로수길 카페 콜은 팁이 짰어요. 진짜로.'],bridge:['남산 아래 대피소… 엄마가 거기 있을지도 몰라요.'],namsan:['엄마! …아니네. 그래도 가까워졌어요.','남산 계단 배달 한 번 해 봤는데, 죽는 줄 알았어요.']}},
+  yuna:{
+    idle:['쉿… 저 소리 들려요? 계단 쪽이요.','라디오 동아리였다고 했죠? 고장 난 거 있으면 줘요.','이거 진짜 게임 같아요. 세이브가 없다는 것만 빼고.','배터리 남은 거 있어요? 무전기 켜 보고 싶어요.','오늘 문자에도 오타 있었어요. 사람이 치는 거 맞아요.'],
+    danger:['너무 많아요! 소리 내지 말고 빠져요!','저 위로요! 계단으로!'],
+    kill:['오… 방금 그거 콤보였어요.','…무서웠어요. 그래도 괜찮아요.'],
+    hurt:['피… 피 나요! 붕대 어딨어요?'],
+    dark:['어두운 데는 소리로 봐요. 귀 기울여요.'],
+    night:['밤새는 건 PC방에서 많이 해 봤는데… 이건 달라요.'],
+    rain:['빗소리 덕에 우리 발소리도 묻혀요.'],
+    zone:{gangnam:['저기 PC방에서 밤새고 나왔어요. 그날 아침에.'],subway:['역무실에 무전기 있을 거예요. 꼭 들러요.'],nonhyeon:['재난문자 보내는 사람, 여기 어디서 듣고 있을까요?'],sinsa:['장터 사람들도 무전 듣고 있을지 몰라요.'],bridge:['여기서부턴 신호가 잘 잡혀요. 남산이 가까워서요.'],namsan:['서하늘 상병… 문자 친 사람이 진짜 있었어요.','송신기 고치는 건 저한테 맡겨요. 이러려고 동아리 했나 봐요.']}}
+};
+const ALLY_CD={danger:22,kill:30,hurt:25,fever:40,thirst:40,zone:55,idle:45,night:60,rain:80,dark:70};
+const AT={el:null,until:0,last:-99,cd:{},n:{},acc:0,lastIdle:0};
+function allySay(k,force){if(!MONO.on||!G||!ALLY)return false;const L0=ALLY_LINES[ALLY.id];if(!L0)return false;
+  const L=k==='zone'?(L0.zone||{})[G.zone]:L0[k];if(!L||!L.length)return false;const now=performance.now()/1000;
+  if(!force&&(now-AT.last<9||now<(AT.cd[k]||0)||now<MONO.until))return false;
+  const key=k==='zone'?'z:'+G.zone:k,i=(AT.n[key]=(AT.n[key]??-1)+1)%L.length;
+  if(!AT.el){AT.el=document.createElement('div');AT.el.id='allymono';AT.el.setAttribute('aria-live','polite');document.body.appendChild(AT.el)}
+  const d=SURV[ALLY.id];AT.el.style.setProperty('--ac',d.col);AT.el.innerHTML=`<b>${d.n}</b>${L[i]}`;AT.el.classList.remove('on');void AT.el.offsetWidth;AT.el.classList.add('on');
+  AT.last=now;AT.until=now+4;AT.cd[k]=now+(ALLY_CD[k]||45);allyPlace();return true}
+function allyHide(){if(AT.el)AT.el.classList.remove('on');AT.until=0}
+function allyPlace(){if(!AT.el)return;if(!ALLY){allyHide();return}const p=v3on()?v3proj(ALLY.x,ALLY.y,2.3):toScreen(ALLY.x,ALLY.y);if(!p||!isFinite(p.x)||p.behind){AT.el.style.opacity=0;return}
+  const y=v3on()?p.y:p.y-58*zoom*(typeof characterScale2D==='function'?characterScale2D()/.64:1);
+  AT.el.style.left=Math.max(90,Math.min(innerWidth-90,p.x))+'px';AT.el.style.top=Math.max(60,y)+'px';AT.el.style.opacity=''}
+function allyTalkTick(){if(!G)return;const now=performance.now()/1000;
+  if(G.state!=='field'||!ALLY||!MONO.on){if(AT.until)allyHide();return}
+  if(AT.until){if(now>AT.until)allyHide();else allyPlace()}
+  if(now-AT.acc<.6)return;AT.acc=now;if(noticeBusy()||inHome())return;
+  const near=Z.filter(z=>!z.dead&&z.hp>0&&z.state==='chase'&&hyp(z.x-P.x,z.y-P.y)<320).length;
+  if(AT.kills==null)AT.kills=G.kills;const killed=G.kills>AT.kills;AT.kills=G.kills;
+  const c=[[P.bleed>0||P.hp<35,'hurt'],[near>=3,'danger'],[killed&&near<2,'kill'],[P.inf>=50,'fever'],[P.water<25,'thirst'],
+    [!G.area&&G.t>=NIGHT-20,'night'],[!G.area&&AT.zoneAt!==G.zone,'zone'],[G.area&&!lightActive(),'dark'],[raining()&&!G.area,'rain'],[now-AT.lastIdle>50&&near===0,'idle']];
+  for(const [ok,k] of c)if(ok&&allySay(k)){if(k==='zone')AT.zoneAt=G.zone;if(k==='idle')AT.lastIdle=now;break}}
 function loop(now){
   requestAnimationFrame(loop);
   // 창을 닫을 때 last를 performance.now()로 맞추면 이번 프레임 시각보다 늦을 수 있어 음수가 되지 않게 막는다
@@ -8270,7 +8336,7 @@ function loop(now){
     if(G&&G.state==='field'){if(HITSTOP>0)HITSTOP-=dt;else update(dt)}else if(G&&G.state==='trans'&&TR)transTick(dt);
     sndTick(dt);
     if(G&&G.state==='field'){G._tk=(G._tk||0)-dt;if(G._tk<=0){G._tk=.4;taskTick()}}
-    try{monoTick(dt)}catch(e){}
+    try{monoTick(dt)}catch(e){}try{allyTalkTick()}catch(e){}
     render();
     hudT-=dt;if(G&&hudT<=0){hudT=.1;hud()}
   }catch(e){console.error(e)}
