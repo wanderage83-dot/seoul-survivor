@@ -52,7 +52,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const r={};P.bag={};P.lay=[];r.cap=gridWH().join()==='6,4';P.bag.scrap=36;r.full=!canCarry('scrap')&&freeCells()===0;P.bag={axe:1,pipe:2,can:9,water:3,scrap:3,cloth:4};P.lay=[];r.sort=sortInv('type')&&P.lay[0].id==='pipe'||P.lay[0].id==='axe';r.pack=sortInv('size')&&overflow().length===0;
       P.bag={backpack:1};openInv();r.win=G.state==='inv';invEquip('backpack');r.bigger=gridWH().join()==='8,5'&&!P.bag.backpack;
       P.bag={vest:1};invEquip('vest');r.vest=P.eq.body==='vest'&&gearDef()>=.25;
-      Z=[];spawnZ(P.x+15,P.y);const h=P.hp;hurtPlayer(Z[0]);r.def=h-P.hp<ZT.walker.dmg;Z=[];
+      Z=[];spawnZ(P.x+15,P.y,'walker');const h=P.hp;hurtPlayer(Z[0]);r.def=h-P.hp<ZT.walker.dmg;Z=[];
       P.bat=50;P.lightOn=true;r.lit=lightActive();P.bag={battery:1};invUse('battery');r.bat=P.bat===100&&!P.bag.battery;
       closeInv();r.back=G.state==='field';P.eq.body=null;P.eq.pack=null;P.bag={};P.lightOn=false;
       return r});
@@ -257,9 +257,9 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const tk=G.task,cnt=G.cnt;G.task=0;G.cnt={search:1};const w0=(P.bag.wood||0)+(G.stash.wood||0);taskTick();r.task=G.task===1&&(P.bag.wood||0)+(G.stash.wood||0)>=w0+2;goalHud();r.hud=$('#goal').innerHTML.includes('첫날 할 일');G.task=tk;G.cnt=cnt;
       // 습격 방어전
       const d0=G.day;G.day=3;G.raidWon=0;enterHome(true);const fd=G.fac.barr;G.fac.barr=1;Object.assign(G.stash,{wood:5});
-      sleepAsk();r.ask=$('#modal').innerHTML.includes('습격 막기');raidStart();r.start=!!RAID&&G.state==='field'&&RAID.max===120;
+      sleepAsk();r.ask=$('#modal').innerHTML.includes('습격 막기');raidStart();r.start=!!RAID&&G.state==='field'&&RAID.max===160;
       for(let i=0;i<30;i++)raidTick(.25);{const dd=doorTile();for(const z of Z.filter(z=>z.raid)){z.x=(dd.x+.5)*T;z.y=(dd.y+1.4)*T}}for(let i=0;i<10;i++)raidTick(.25);r.bang=RAID&&RAID.hp<RAID.max;const h=RAID.hp;const dd=doorTile();P.x=(dd.x+.5)*T;P.y=(dd.y-.5)*T;r.near=nearDoor();P.search={repair:1,t:0,dur:1};finishSearch();r.fix=RAID.hp>h||RAID.hp===RAID.max;
-      RAID.hp=1e9;RAID.max=1e9;for(let i=0;i<200&&RAID;i++)raidTick(.25);r.won=!RAID&&G.raidWon===3;
+      RAID.hp=1e9;RAID.max=1e9;for(let i=0;i<480&&RAID;i++)raidTick(.25);r.won=!RAID&&G.raidWon===3;
       const P0={food:P.food,water:P.water};P.food=P.water=100;const s0=JSON.stringify(G.stash);G.state='base';homeSleep();r.noLoss=G.day===4;G.fac.barr=fd;G.day=d0;$('#modal').classList.remove('on');G.state='field';if(inHome())homeOut(true);G.rain=false;Z=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;
       return r});
      ok(Object.values(nw).every(Boolean),`${vp.w}: 효과음·숙련·첫날 할 일·습격 방어전 ${JSON.stringify(nw)}`)}
@@ -333,7 +333,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(inside).every(Boolean),`${vp.w}: 건물 안 층 이동·뒤지기·나오기 ${JSON.stringify(inside)}`);
     // 저장·불러오기: 상태를 바꾸고 저장 → 새로고침 → 이어하기
     const before=await p.evaluate(()=>{
-      G.day=3;G.t=77;G.stash.wood=7;G.fac.rain=1;G.kills=9;P.hp=63;P.bag={can:2};P.weapon={id:'axe',dur:31};
+      G.day=3;G.t=77;G.stash.wood=7;G.fac.rain=1;G.kills=9;P.hp=63;P.food=P.water=80;P.bag={can:2};P.weapon={id:'axe',dur:31};
       const c=conts.find(c=>c.type==='mart');c.empty=true;c.loot=[];
       const b=buildings.find(b=>b.kind==='villa'&&b.floors>=3&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;Z=[];enterNow();
       conts.forEach(c=>{c.empty=true;c.loot=[]});const px=P.x,py=P.y;saveGame();

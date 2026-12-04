@@ -27,6 +27,27 @@ for(const [w,h] of [[390,844],[844,390],[1280,720]]){const errs=[];const p=await
     r.broken=!!(RAID&&RAID.broken)&&!solid[d.y*MW+d.x];
     if(RAID){RAID.arr=RAID.n;for(const z of Z.filter(z=>z.raid)){z.hp=0}Z=Z.filter(z=>z.hp>0);await wait(300)}
     r.cleared=!RAID&&G.raidWon===G.day&&P.y<d.y*T;
+    // 습격 밤은 피할 수 없다: 침낭에 그냥 자기 없음, 해 지면 저절로 시작
+    G.raidWon=0;G.day=6;G.t=30;sleepAsk();const m=$('#modal').innerHTML;r.forced=m.includes('습격 막기')&&!m.includes('그냥 잔다')&&m.includes('오늘 밤 습격');talkEnd&&talkEnd();$('#modal').classList.remove('on');G.state='field';
+    G.t=NIGHT+25;raidTick(.05);r.auto=!!RAID&&RAID.W===3&&RAID.n===22;
+    // 경고 문자
+    r.warn=G.raidWarn===6;
+    // 파도 알림
+    RAID.t=RAID.lead;raidTick(.05);r.wave=RAID.wave===1&&$('#raidwave').classList.contains('on')&&/1파/.test($('#raidwave').textContent);
+    RAID.t=RAID.lead+RAID.gap+.01;raidTick(.05);r.wave2=RAID.wave===2;
+    raidHud();r.hudWave=/2\/3파/.test($('#raidhud').textContent);
+    // 단계 효과: 못 반격·철판
+    const dd=doorTile(),put=z=>{z.x=(dd.x+.5)*T;z.y=(dd.y+1.3)*T};
+    const bash=lv=>{G.fac.barr=lv;Z=Z.filter(z=>!z.raid);RAID.broken=false;RAID.hp=RAID.max=1e6;const z=spawnZ((dd.x+.5)*T,(dd.y+1.3)*T,'walker');z.raid=1;z.hp=z.max=1e6;RAID.arr=0;RAID.wl=99;RAID.t=RAID.lead+.1;const h0=RAID.hp;for(let i=0;i<20;i++){put(z);raidTick(.05)}return [h0-RAID.hp,1e6-z.hp]};
+    const [b1,n1]=bash(1),[b3,n3]=bash(3);r.plate=b3<b1*.8&&b3>0;r.nails=n1===0&&n3>0;
+    G.fac.barr=4;raidHud();r.fxChips=$('#raidhud .rh-fx')&&$('#raidhud .rh-fx').children.length===3;
+    // 자폭자: 모래주머니면 작게
+    const blast=lv=>{G.fac.barr=lv;Z=Z.filter(z=>!z.raid);RAID.broken=false;RAID.max=1000;RAID.hp=1000;const z=spawnZ((dd.x+.5)*T,(dd.y+1.3)*T,'bomber');z.raid=1;z.hp=z.max=1e6;RAID.wl=99;for(let i=0;i<30&&!z.blown;i++){put(z);raidTick(.05)}return 1000-RAID.hp};
+    const x1=blast(1),x5=blast(5);r.bomber=x1>250&&x5<100;
+    r.vig=+$('#raidvig').style.opacity>=0;
+    RAID.hp=1e9;RAID.max=1e9;RAID.arr=RAID.n;Z=Z.filter(z=>!z.raid);raidTick(.05);r.end=!RAID;
+    // 거점 창 준비 요약
+    G.raidWon=0;G.day=9;G.fac.barr=2;r.prep=/오늘 밤 습격/.test(raidPrep())&&/3파/.test(raidPrep())&&/못 반격/.test(raidPrep());
     return r});
   const bad=Object.entries(r).filter(([k,v])=>!v);console.log((bad.length||errs.length?'✗ ':'✓ ')+w+' '+JSON.stringify(r)+(errs.length?' '+errs.slice(0,2).join(' | '):''));if(bad.length||errs.length)fail++;await p.close()}
 await b.close();if(fail){console.log('습격 실패');process.exit(1)}console.log('습격 통과')})();
