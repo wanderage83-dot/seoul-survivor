@@ -115,7 +115,7 @@ async function checkCrafting(page) {
     P.x = 20.5*T; P.y = 20.5*T; P.fx = 1; P.fy = 0;
     prepare({pistol:1, shotgun:1, bow:1, arrow:2, cartridge:2, shell:2}, G.stash);
     const equipFromBag = id => {openInv();invEquip(id);closeInv();};
-    const addWalker = (x,y) => {spawnZ(P.x+x,P.y+y,'walker');return Z.at(-1);};
+    const addWalker = (x,y) => {spawnZ(P.x+x,P.y+y,'walker');const z=Z.at(-1);z.hp=z.max=ZT.walker.hp*(1+(G.day-1)*.06);z.tier=0;return z;};
     const shoot = () => {P.atkCd = 0;attack();};
     equipFromBag('bow');
     const quiet = addWalker(110,45);

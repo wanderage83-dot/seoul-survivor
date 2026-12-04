@@ -1644,7 +1644,7 @@ function allyDown(){
   toast(`${d.n}이(가) 크게 다쳐 거점으로 물러났다. 하루 쉬어야 한다`,'red');ALLY=null;
 }
 function hurtAlly(z){
-  ALLY.hp-=ZT[z.type].dmg*(1+(G.day-1)*.05);ALLY.hitT=.15;
+  ALLY.hp-=ZT[z.type].dmg*(1+(G.day-1)*.05)*(1+ZT_DMG*(z.tier||0));ALLY.hitT=.15;
   for(let i=0;i<4;i++)fx.push({k:'blood',x:ALLY.x,y:ALLY.y-12,vx:(R()-.5)*100,vy:(R()-.5)*100,t:0,life:.45});
   if(ALLY.hp<=0)allyDown();
 }
@@ -2735,10 +2735,15 @@ function spawnDay(){
   }
   nestGuards();spawnCritters();spawnDogs();spawnWander();
 }
-function pickType(){const r=R(),run=.12+G.day*.03,scr=.07+G.day*.01,sp=G.day>=2?Math.min(.1,.03+G.day*.01):0,bo=G.day>=2?Math.min(.08,.02+G.day*.01):0;return r<run?'runner':r<run+scr?'screamer':r<run+scr+sp?'spitter':r<run+scr+sp+bo?'bomber':'walker'}
+// 위험 단계: 이야기가 진행될수록(논현→신사→한남대교→남산) 감염자가 질기고·세고·빠르고 특수 감염자가 많아진다.
+// 단계 = max(지금 구역 순서, 가 본 가장 먼 구역 순서−1) — 강남 0·지하 1·논현 2·신사 3·한남대교 4·남산 5. 돌아가도 앞서 간 만큼 조금 세다.
+const ZT_HP=.18,ZT_DMG=.12,ZT_SPD=.035;
+function zTier(){if(!G)return 0;const zi=Math.max(0,ZORD.indexOf(G.zone));let p=0;for(const k in (G.chap||{}))p=Math.max(p,ZORD.indexOf(k));return Math.max(zi,p-1)}
+const zTierDmg=()=>1+ZT_DMG*zTier();
+function pickType(){const r=R(),k=zTier(),run=.12+G.day*.03+.02*k,scr=.07+G.day*.01+.01*k,sp=G.day>=2||k>=2?Math.min(.1+.02*k,.03+G.day*.01+.015*k):0,bo=G.day>=2||k>=2?Math.min(.08+.02*k,.02+G.day*.01+.015*k):0;return r<run?'runner':r<run+scr?'screamer':r<run+scr+sp?'spitter':r<run+scr+sp+bo?'bomber':'walker'}
 function spawnZ(x,y,type){
   type=type||pickType();const t=ZT[type];
-  const z={x,y,r:type==='brute'?18:type==='bomber'?12:11,type,hp:t.hp*(1+(G.day-1)*.06),max:t.hp*(1+(G.day-1)*.06),state:'idle',fx:R()-.5,fy:R()-.5,wt:R()*2,wx:0,wy:0,atkCd:0,hitT:0,senseT:R()*.3,lost:0,goal:null,scT:0,ph:R()*6,look:0};
+  const zk=zTier(),zh=t.hp*(1+(G.day-1)*.06)*(1+ZT_HP*zk);const z={x,y,r:type==='brute'?18:type==='bomber'?12:11,type,tier:zk,hp:zh,max:zh,state:'idle',fx:R()-.5,fy:R()-.5,wt:R()*2,wx:0,wy:0,atkCd:0,hitT:0,senseT:R()*.3,lost:0,goal:null,scT:0,ph:R()*6,look:0};
   z.step=z.ph/6;
   Z.push(z);return z;
 }
@@ -4142,7 +4147,8 @@ function homeTarget(){if(G.zone==='gangnam')return {x:(HOME_TILE.x+.5)*T,y:(HOME
   return bl?{x:(bl.x+.5)*T,y:(bl.y+.5)*T,lab:'↩ 거점 쪽(돌아가는 길)으로 걸어간다'}:null}
 function mapGoHome(){const h=G&&!G.area&&homeTarget();closeMap();if(!G)return;if(G.area){toast('건물 안에서는 먼저 밖으로 나가야 한다','','goto');return}if(h)goToWorld(h.x,h.y,h.lab)}
 function chapterCard(id){
-  const c=CHAPTERS[id];if(!c)return;(G.chap=G.chap||{})[id]=1;chapShow(c)}
+  const c=CHAPTERS[id];if(!c)return;const k0=zTier();(G.chap=G.chap||{})[id]=1;chapShow(c);const k=zTier();
+  if(k>=2&&k>k0&&!isRun())questFlash('⚠ 위험 '+'★'.repeat(k),'여기 감염자는 더 질기고 세다',`체력 +${Math.round(ZT_HP*k*100)}% · 공격 +${Math.round(ZT_DMG*k*100)}% · 특수 감염자가 늘었다`,'#ff8a7a')}
 let CHAPCUR=null;
 function chapShow(c,tries=0){CHAPCUR=c;if(tries<40&&(smsBig()||(typeof qfT!=='undefined'&&qfT)||G&&G.state!=='field')){setTimeout(()=>chapShow(c,tries+1),500);return}
   let el=$('#chapcard');if(!el){el=document.createElement('div');el.id='chapcard';document.body.appendChild(el)}
@@ -4819,13 +4825,13 @@ function fireWeapon(id,w,angle){
 }
 // ─── 특수 개체: 침뱉이(산성 침)·자폭자·거대 감염자(대형 건물 꼭대기) ───
 let SPIT=[];
-function spitAt(z){const dx=P.x-z.x,dy=(P.y-10)-(z.y-14),a0=Math.atan2(dy,dx),k=goKey();for(const da of [-.2,0,.2])SPIT.push({x:z.x,y:z.y-14,vx:Math.cos(a0+da)*320,vy:Math.sin(a0+da)*320,life:1.3,key:k});sfx('swing',{x:z.x,y:z.y,vol:.6});fx.push({k:'txt',x:z.x,y:z.y-44,vx:0,vy:-24,t:0,life:.5,txt:'퉤',col:'#b8ff8a'})}
+function spitAt(z){const dx=P.x-z.x,dy=(P.y-10)-(z.y-14),a0=Math.atan2(dy,dx),k=goKey();for(const da of [-.2,0,.2])SPIT.push({x:z.x,y:z.y-14,vx:Math.cos(a0+da)*320,vy:Math.sin(a0+da)*320,life:1.3,key:k,zt:1+ZT_DMG*(z.tier||0)});sfx('swing',{x:z.x,y:z.y,vol:.6});fx.push({k:'txt',x:z.x,y:z.y-44,vx:0,vy:-24,t:0,life:.5,txt:'퉤',col:'#b8ff8a'})}
 function spitTick(dt){
   if(Z.some(z=>z.blown&&z.hp<=0))Z=Z.filter(z=>!(z.blown&&z.hp<=0));
   if(!SPIT.length)return;const k=goKey();
   for(const s of SPIT){if(s.key!==k){s.life=0;continue}s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
     if(hitsSolid(s.x,s.y+10,3)){s.life=0;decals.push({x:s.x,y:s.y+10,r:7,a:0,acid:1});continue}
-    if(hyp(P.x-s.x,P.y-10-s.y)<P.r+6){s.life=0;const dm=11*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hp-=dm;P.hurt=.3;P.cause='spitter';
+    if(hyp(P.x-s.x,P.y-10-s.y)<P.r+6){s.life=0;const dm=11*(1+(G.day-1)*.05)*(s.zt||1)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hp-=dm;P.hurt=.3;P.cause='spitter';
       P.acidT=2;if(R()<.75*(1-gearBite())){P.inf=clamp(P.inf+6,0,100);toast('산성 침에 맞았다! 감염 +6 · 걸음이 느려진다','red','spit')}else toast('산성 침에 맞았다! 걸음이 느려진다','red','spit');
       for(let i=0;i<6;i++)fx.push({k:'spark',x:P.x,y:P.y-12,vx:(R()-.5)*90,vy:(R()-.5)*90,t:0,life:.35,col:'#9be05a'});sfx('hurt')}}
   SPIT=SPIT.filter(s=>s.life>0);
@@ -4833,7 +4839,7 @@ function spitTick(dt){
 function drawSpit(proj){for(const s of SPIT){const q=proj?v3proj(s.x,s.y+10,.9):{x:s.x,y:s.y};const r=proj?5:4;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,r+3,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill()}}
 function bomberBlast(z,k){
   z.blown=1;const BR=125*k+20,x=z.x,y=z.y;
-  const pd=hyp(P.x-x,P.y-y);if(pd<BR){const l=pd||1;move(P,(P.x-x)/l*40*k,(P.y-y)/l*40*k);if(pd<BR*.6&&R()<.6*(1-treeVal('bleed'))){P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}P.hp-=48*k*(1-.6*pd/BR)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hurt=.4;P.cause='bomber';toast('자폭자가 터졌다!','red','boom')}
+  const pd=hyp(P.x-x,P.y-y);if(pd<BR){const l=pd||1;move(P,(P.x-x)/l*40*k,(P.y-y)/l*40*k);if(pd<BR*.6&&R()<.6*(1-treeVal('bleed'))){P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}P.hp-=48*k*(1-.6*pd/BR)*(1+ZT_DMG*(z.tier||0))*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.hurt=.4;P.cause='bomber';toast('자폭자가 터졌다!','red','boom')}
   noise(x,y,380,1,'255,120,60');sfx('boom',{x,y,r:1200});shake=Math.max(shake,10*k);
   for(let i=0;i<26;i++){const a=R()*7,v=60+R()*200;fx.push({k:'spark',x,y:y-8,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,t:0,life:.45+R()*.3,col:R()<.5?'#ffd76a':'#c0583a'})}
   fx.push({k:'boom',x,y,vx:0,vy:0,t:0,life:.4});decals.push({x,y,r:24,a:0});
@@ -4934,7 +4940,7 @@ function useItem(id,s){
 }
 function hurtPlayer(z){if(Math.random()<.35)monoSay('hit');
   sfx('hurt');
-  const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
+  const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1+ZT_DMG*(z.tier||0))*(1-gearDef())*DF().zd*(1-.06*skLv('tough'));P.cause=z.type;P.hurt=.35;shake=7;
   if(R()<(z.type==='dog'||z.type==='runner'?.3:.15)*(1-gearDef()*.5)*(1-treeVal('bleed'))){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
   if(z.type!=='dog'&&R()<.33*(1-gearBite())*(1-treeVal('bite'))){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
   for(let i=0;i<6;i++)fx.push({k:'blood',x:P.x,y:P.y-12,vx:(R()-.5)*120,vy:(R()-.5)*120,t:0,life:.5});
@@ -5052,10 +5058,10 @@ function updateZ(z,dt,night){
     }else if(z.state==='chase'){z.lost+=.25;if(z.lost>2.6){z.state='inv';z.goal={x:z.lx,y:z.ly,D:null}}}
   }
   if(z.type==='screamer'&&z.state==='chase'&&z.sees&&z.scT<=0){z.scT=7;scream(z)}
-  let vx=0,vy=0,spd=t.spd*(night?1.15:1)*DF().zs*(z.rage?1.35:1);
+  let vx=0,vy=0,spd=t.spd*(night?1.15:1)*DF().zs*(z.rage?1.35:1)*(1+ZT_SPD*(z.tier||0));
   if(z.state!=='idle')z.sniffing=false;
   if(z.state==='chase'){
-    spd=t.chase*(night?1.15:1)*DF().zs*(z.rage?1.35:1);
+    spd=t.chase*(night?1.15:1)*DF().zs*(z.rage?1.35:1)*(1+ZT_SPD*(z.tier||0));
     if(z.sees&&d<240){vx=dx;vy=dy}else{const f=fieldDir(z,flowD,P.x,P.y);if(f){vx=f[0];vy=f[1]}else{vx=dx;vy=dy}}
     const ad=ALLY?hyp(ALLY.x-z.x,ALLY.y-z.y):1e9;
     if(ad<z.r+19&&ad<d&&z.atkCd<=0){z.atkCd=1.1;hurtAlly(z);vx=vy=0}
@@ -5908,7 +5914,7 @@ function hud(){viewSegSync();compassTick();
   const set=(id,v)=>{$('#b'+id).style.width=clamp(v,0,100)+'%';$('#n'+id).textContent=v|0};
   set('Hp',P.hp);{const hn=$('#nHp');if(P.bleed)hn.textContent=(P.hp|0)+'🩸';$('#bHp').style.background=P.bleed?'#ff3a3a':'#e0574d'}set('Food',P.food);set('Water',P.water);set('Inf',P.inf);
   const night=G.t>NIGHT;const c=$('#clock');c.textContent=`${G.day}일차 ${G.rain?'☔':night?'🌙':'☀'} ${clockText()}`;c.classList.toggle('night',night);
-  const place=G.area?`${G.area.b.name} · ${G.area.home?'옥탑방':G.area.f+'층'}`:ZONES[G.zone].n;
+  const zk=zTier(),place=(G.area?`${G.area.b.name} · ${G.area.home?'옥탑방':G.area.f+'층'}`:ZONES[G.zone].n)+(zk>=2?' ⚠'+'★'.repeat(zk-1):'');
   const location=$('#bagn');if(location.textContent!==place)location.textContent=place;
   const w=WEAP[P.weapon.id],wid=P.weapon.id,dr=wid==='fist'?1:P.weapon.dur/w.dur,load=bagWeight()/capKg();
   const ammo=w.ammo?(P.bag[w.ammo]||0):null,atk=$('#bAtk');
