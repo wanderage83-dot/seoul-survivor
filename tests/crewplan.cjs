@@ -34,5 +34,11 @@ const ui=await p.evaluate(async()=>{const o={};G.furn={};for(const id of ['gangs
  o.nowrapX=document.documentElement.scrollWidth<=innerWidth+1;
  [...document.querySelectorAll('button')].find(b=>b.textContent==='다시 부르기').click();o.clicked=G.surv.yuna.back===1;return o});
 ok(Object.values(ui).every(Boolean),`${w}: 동료 탭 ${JSON.stringify(ui)}`);
+// 대화창: 초상 양옆 꼬리표(영입·옥탑방·피난처), 초상과 안 겹치고 잘리지 않음
+const tg=await p.evaluate(()=>{const o={};$('#screen').classList.remove('on');G.state='field';const chk=()=>{const img=$('.portrait-frame img').getBoundingClientRect(),fr=$('.portrait-frame').getBoundingClientRect(),t=[...document.querySelectorAll('.pf-tag')];return t.length>=4&&t.every(e=>{const r=e.getBoundingClientRect();return !(r.right>img.left+2&&r.left<img.right-2)&&r.left>=fr.left-1&&r.right<=fr.right+1&&e.scrollWidth<=e.clientWidth+1})};
+ G.surv.yuna.st='lost';const d=SURV.yuna;openDialogue({id:'yuna',name:d.n,role:'',lines:d.lines,tags:crewTags('yuna',true),actions:[]});o.join=chk()&&$('.pf-tags.l').textContent.includes('1')&&!!$('.pf-tag.warn');closeDialogue();talkEnd();
+ G.surv.jisu.st='base';roomCrewTalk('jisu');o.room=chk()&&$('.pf-tags.r').textContent.includes('기분');talkEnd();
+ G.surv.doyun.st='away';G.surv.doyun.back=0;roomCrewTalk('doyun');o.away=chk()&&$('.pf-tags.l').textContent.includes('피난처');talkEnd();return o});
+ok(Object.values(tg).every(Boolean),`${w}: 대화 꼬리표 ${JSON.stringify(tg)}`);
 ok(!errs.length,`${w}: 콘솔 오류 없음 ${errs.slice(0,2).join(' | ')}`);await p.close()}
 await b.close();if(bad)process.exit(1)})();

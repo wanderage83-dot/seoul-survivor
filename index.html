@@ -124,6 +124,16 @@ body.touch #hotbar b{display:none}
 .dialogue,.night-dialogue{--portrait-size:clamp(78px,40dvh,224px)}
 .dialogue{width:min(500px,100%);border-color:#a890763f;background:#141b29;box-shadow:0 14px 60px #090e18cc}
 .dialogue .wbody{min-height:0;touch-action:pan-y}
+.portrait-frame.tagged{position:relative}
+.pf-tags{position:absolute;top:6px;bottom:6px;display:flex;flex-direction:column;justify-content:center;gap:3px;max-width:calc(50% - var(--portrait-size)/2 - 8px);pointer-events:none;z-index:1}
+.pf-tags.l{left:6px;align-items:flex-start}.pf-tags.r{right:6px;align-items:flex-end}
+.pf-cap{font-size:9.5px;letter-spacing:.04em;color:#9a9cb2;margin-bottom:1px}
+.pf-tag{font-size:11px;line-height:1.3;padding:2px 7px;border-radius:10px;background:rgba(10,14,22,.55);border:1px solid #8a8ca04d;color:#dfe0ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;animation:pfIn .35s ease-out both;animation-delay:calc(var(--i)*70ms + 120ms)}
+.pf-tag.cost{border-color:#c98a6a80;color:#ffd6c2}.pf-tag.gain{border-color:#7ab87a80;color:#d2f0cb}.pf-tag.warn{border-color:#e0605a;background:rgba(90,20,20,.6);color:#ffb3a8}.pf-tag.mood{color:#ffe6a8;border-color:#c9a65a70}.pf-tag.off{opacity:.5;text-decoration:line-through}
+@keyframes pfIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pf-tag{animation:none}}
+.pf-tag .sh{display:none}
+@media (max-width:520px){.dialogue .portrait-frame.tagged{--portrait-size:clamp(76px,24dvh,168px)}.pf-tag .lg{display:none}.pf-tag .sh{display:inline}.pf-tag{font-size:10.5px;padding:1px 6px}.pf-tags{max-width:calc(50% - var(--portrait-size)/2 - 4px)}.pf-tags.l{left:4px}.pf-tags.r{right:4px}}
 .portrait-frame{display:grid;justify-items:center;margin:0 0 10px;padding:5px 0 0;background:linear-gradient(180deg,#202437,#222739);border:1px solid #9c8da43d;border-radius:7px;overflow:hidden}
 .portrait-frame img{display:block;width:var(--portrait-size);height:var(--portrait-size);image-rendering:pixelated;max-width:100%;object-fit:contain}
 .dialogue-text{margin:0;padding:11px 13px;background:#222b3c;border:1px solid #91809558;border-left:3px solid #c99c78;border-radius:6px;color:#f6e7d8;font-size:14px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
@@ -1575,15 +1585,27 @@ let DIALOGUE=null;
 // 초상 그림이 있는 사람만 그 그림, 없으면 떠돌이 초상(새 그림을 넣으면 여기에 이름을 더한다)
 const STORY_NPC_ART=['phone','cat','ring','insulin','letter','dog','song','bear','tags','scarf','tae','gang','misuk','minjae','eunbi','trader'].map(id=>'npc_'+id);
 const PORTRAIT_READY=new Set(['doyun','gangseok','haneul','jisu','malsun','pilot','wanderer','yuna',...STORY_NPC_ART]);
-function portraitFrame(id,name){
-  return `<figure class="portrait-frame"><img src="art/portrait_${PORTRAIT_READY.has(id)?id:'wanderer'}.png" width="112" height="112" alt="${name?name+' 반신 초상':''}"></figure>`;
+// 초상 양옆 꼬리표: 왼쪽은 이 사람에게 드는 것, 오른쪽은 해 주는 것({l:[[글,종류]],r:[[글,종류]]}, 종류 cost·gain·warn·mood)
+function pfTags(t){if(!t)return '';const col=(a,k,cap)=>a&&a.length?`<div class="pf-tags ${k}"><span class="pf-cap">${cap}</span>${a.map(([x,c,sh],i)=>`<span class="pf-tag ${c||''}" style="--i:${i}"><span class="lg">${x}</span><span class="sh">${sh||x}</span></span>`).join('')}</div>`:'';return col(t.l,'l',t.lc||'드는 것')+col(t.r,'r',t.rc||'해 주는 것')}
+const SURV_TAG={gangseok:[['🛡 바리케이드 +60','🛡 방벽+60'],['⚔ 앞장서 싸움','⚔ 앞장']],jisu:[['❤ 밤새 치료','❤ 치료'],['✚ 20초마다 치료','✚ 응급']],doyun:[['📦 아침마다 재료 2','📦 재료2'],['🎒 가방 +6칸','🎒 +6칸']],yuna:[['🎆 아침마다 폭죽','🎆 폭죽'],['🔍 뒤지기 1.5배','🔍 ×1.5']],malsun:[['🥬 텃밭 채소','🥬 채소'],null]};
+// 동료 대화용 꼬리표. joining=영입 전(잠자리 수를 한 명 더해서 본다)
+function crewTags(id,joining){const s=G.surv[id],away=s&&s.st==='away',hc=homeCrewIds(),cap=crewCap(),n=hc.length+(joining&&!hc.includes(id)?1:0),idx=joining?n-1:hc.indexOf(id),floor=!away&&idx>=cap;
+  const [bt,ft]=SURV_TAG[id]||[],l=[],r=[];
+  if(away){l.push(['🏚 피난처에 있음','','🏚 피난처']);l.push(['유지비 없음','','유지비 0'])}
+  else{l.push(['🍚 먹을 것 1 / 밤','cost','🍚 1/밤']);l.push(['💧 물 1 / 밤','cost','💧 1/밤']);l.push([floor?`🛏 잠자리 없음 (${Math.min(n,cap)}/${cap})`:`🛏 잠자리 ${Math.min(n,cap)}/${cap}`,floor?'warn':'cost',`🛏 ${Math.min(n,cap)}/${cap}${floor?' 꽉':''}`]);l.push([`🧟 습격 +${CREW_RAID}`,'cost',`🧟 +${CREW_RAID}`])}
+  if(bt)r.push([bt[0],away||floor?'off':'gain',bt[1]]);if(ft)r.push([ft[0],away?'off':'gain',ft[1]]);else r.push(['🏠 거점에만','','🏠 거점']);
+  if(!joining&&s&&s.st!=='lost'){const m=moodOf(id),f=m>=60?'😊':m>=30?'😐':'😞';r.push([`${f} 기분 ${m}`,m<30?'warn':'mood',`${f} ${m}`])}
+  if(floor)r.unshift(['바닥 잠: 도움 없음','warn','바닥: 도움✕']);
+  return {l,r,lc:away?'지금':'드는 것',rc:away?'돌아오면':'해 주는 것'}}
+function portraitFrame(id,name,tags){
+  return `<figure class="portrait-frame${tags?' tagged':''}">${pfTags(tags)}<img src="art/portrait_${PORTRAIT_READY.has(id)?id:'wanderer'}.png" width="112" height="112" alt="${name?name+' 반신 초상':''}"></figure>`;
 }
-function openDialogue({id,name,role,lines,detail='',actions=[],onDismiss=talkEnd}){
+function openDialogue({id,name,role,lines,detail='',actions=[],onDismiss=talkEnd,tags=null}){
   G.state='talk';P.search=null;GO=null;
   const modal=$('#modal');
   modal.innerHTML=`<section class="win dialogue" role="dialog" aria-modal="true" aria-labelledby="dialogue-name">
     <div class="whead"><div><h2 id="dialogue-name"></h2><small id="dialogue-role"></small></div></div>
-    <div class="wbody" tabindex="0">${portraitFrame(id,'')}
+    <div class="wbody" tabindex="0">${portraitFrame(id,'',tags)}
       <p class="dialogue-text" aria-live="polite"></p>${detail?`<div class="dialogue-meta" hidden>${detail}</div>`:''}
     </div><div class="wfoot"></div></section>`;
   const scene=modal.querySelector('.dialogue');
@@ -1620,7 +1642,7 @@ function talkTo(n){
   const d=SURV[n.id],have=d.want.find(i=>P.bag[i]);
   const need=d.want.length?`<br>원하는 것 · ${ITEM_NAMES(d.want)} <b class="${have?'':'no'}">${have?'· 가방에 '+ITEMS[have].n+' 있음':'· 가방에 없음'}</b>`:'';
   openDialogue({id:n.id,name:d.n,role:`${d.role} · ${G.area.b.name} ${G.area.f}층`,lines:d.lines,
-    detail:`거점 · ${d.base}<br>동행 · ${d.field}${need}<br>🛏 거점 잠자리 ${homeCrewIds().length}/${crewCap()}${homeCrewIds().length>=crewCap()?' <b class="no">· 꽉 참: 데려오면 바닥에서 잔다(도움 없음)</b>':''} · 밤마다 먹을 것·물 1씩, 습격 무리 +${CREW_RAID}`,
+    detail:`거점 · ${d.base}<br>동행 · ${d.field}${need}`,tags:crewTags(n.id,true),
     actions:[{label:'나중에',run:closeDialogue},{label:d.want.length?`${have?ITEMS[have].n:'물건'} 주고 데려가기`:'데려가기',primary:true,disabled:d.want.length&&!have,run:()=>recruit(n.id)}]});
 }
 function talkEnd(){
@@ -4426,12 +4448,12 @@ function roomCrewTalk(id){
   const moodLine=m>=60?'(표정이 밝다.)':m>=30?'(조금 지쳐 보인다.)':'(말수가 적다. 기분이 많이 상했다.)';
   const hurt=s.st==='hurt',on=G.follow===id,acts=[{label:'닫기',run:closeDialogue}];
   if(!d.noFollow)acts.push({label:hurt?'다쳐서 쉬는 중':on?'거점에 남기':'같이 나가기',primary:!hurt,disabled:hurt,run:()=>{G.follow=on?null:id;toast(on?`${d.n}은(는) 거점에 남는다`:`${d.n}이(가) 다음 외출에 같이 간다`,'green');closeDialogue()}});
-  openDialogue({id,name:d.n,role:`${d.role} · 옥탑방 · 기분 ${m}`,lines:[line,moodLine],detail:`거점 · ${d.base}<br>${d.noFollow?'거점에만 머문다':'같이 나가면 · '+d.field}`,actions:acts});
+  openDialogue({id,name:d.n,role:`${d.role} · 옥탑방 · 기분 ${m}`,lines:[line,moodLine],detail:`거점 · ${d.base}<br>${d.noFollow?'거점에만 머문다':'같이 나가면 · '+d.field}`,actions:acts,tags:crewTags(id)});
 }
 function baseCrewTalk(id){
   const survivor=SURV[id];if(!survivor||G.surv[id].st==='lost')return;
   const lines=NIGHT_TALK[id],exit=()=>{DIALOGUE=null;G.state='base';renderBase()};
-  openDialogue({id,name:survivor.n,role:survivor.role+' · 옥탑방',lines:[lines[G.day%lines.length].slice(1,-1)],
+  openDialogue({id,name:survivor.n,role:survivor.role+(G.surv[id].st==='away'?' · 피난처':' · 옥탑방'),lines:[lines[G.day%lines.length].slice(1,-1)],tags:crewTags(id),
     onDismiss:exit,actions:[{label:'돌아가기',primary:true,run:closeDialogue}]});
 }
 /* ───────── 서브 퀘스트: 사람들의 슬픈 부탁 ─────────
