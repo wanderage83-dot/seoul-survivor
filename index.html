@@ -4190,7 +4190,7 @@ const FS_NPC={
 let FSN={key:'',list:[]};
 function fsNpcs(){if(!G||G.area||!G.seed)return [];const f=fsS();
   const key=[G.seed,G.zone,G.day,buildings.length,f.paid,f.freed,f.heard,f.mkt,f.key,f.end,f.taeEnd].join('|');
-  if(FSN.key!==key){const L=[],add=(id,p,dx=0,dy=0)=>{if(p)L.push({id,fs:1,x:p.x+dx,y:p.y+dy,r:10,fx:0,fy:1,ph:0,n:FS_NPC[id].n,col:FS_NPC[id].col,art:'npc_'+id,badge:''})};
+  if(FSN.key!==key){const L=[],add=(id,p,dx=0,dy=0)=>{if(!p)return;let x=p.x+dx,y=p.y+dy;if(!walk(x/T|0,y/T|0)){let bd=1e9;for(let ty=(y/T|0)-3;ty<=(y/T|0)+3;ty++)for(let tx=(x/T|0)-3;tx<=(x/T|0)+3;tx++){if(!walk(tx,ty))continue;const d=hyp((tx+.5)*T-x,(ty+.5)*T-y);if(d<bd){bd=d;p={x:(tx+.5)*T,y:(ty+.5)*T}}}if(bd<1e9){x=p.x;y=p.y}}L.push({id,fs:1,x,y,r:10,fx:0,fy:1,ph:0,n:FS_NPC[id].n,col:FS_NPC[id].col,art:'npc_'+id,badge:''})};
     if(G.zone==='nonhyeon'){const c=fsCheckpoint();
       if(c&&!f.freed&&!f.taeEnd){add('tae',c);add('gang',c,-1.6*T,.3*T);add('gang',c,1.6*T,.3*T)}
       if(!f.freed)add('misuk',fsSpot('misuk',b=>b.name==='영동시장'||b.loot==='market'));
