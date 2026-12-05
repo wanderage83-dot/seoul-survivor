@@ -308,6 +308,9 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .prow .pc{text-align:center;line-height:1.1}.prow .pc .pl{display:block;font-size:10px;color:var(--dim)}.prow .pc b{font-size:16px}.prow .pc.bag b{color:#9fe08a}
 .prow .pb{display:flex;gap:3px}.prow .pb button{padding:6px 6px;font-size:12px;min-width:40px;margin:0;border:1px solid var(--line);background:rgba(255,255,255,.08);color:inherit;border-radius:6px;cursor:pointer}.prow .pb button.go{background:#3d5a34}.prow .pb button:disabled{opacity:.3}
 @media (max-width:520px){.phead,.prow{grid-template-columns:26px minmax(0,1fr) 28px auto 28px;gap:4px}.phead span:nth-child(3){font-size:10px}.prow{padding:4px 5px}.prow .pi img{width:24px;height:24px}.prow .pn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow .pn small,.prow .pc .pl,.prow .pw{display:none}.prow .pc b{font-size:15px}.prow .pb{gap:3px}.prow .pb button{min-width:34px;padding:8px 0;font-size:15px;font-weight:700;line-height:20px}.plist{max-height:min(60dvh,560px)}}
+
+@media (max-width:520px){.crewl .it{gap:5px}.crewl .it button{padding:5px 7px;min-width:0}}
+.crewsum{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-bottom:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.04)}.crewsum .no,.crewsum .no b{color:#ff8a7a}.crewsum small{color:var(--dim)}.it.away{opacity:.75}
 @media (max-height:500px){.packtop{flex-direction:row;align-items:center}.packtop .wrow{flex:1}.pbtns .btn{padding:5px 8px}}
 #compass{pointer-events:none;position:relative;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(220,228,245,.35);background:rgba(20,30,52,.38);backdrop-filter:blur(2px);flex:none;display:inline-block;vertical-align:middle;opacity:.9}#compass .nd{position:absolute;inset:0;transform:rotate(var(--n,0rad));transition:transform .12s linear}#compass b{position:absolute;left:50%;top:3px;transform:translateX(-50%);font:900 14px/1 sans-serif;color:#ff6a5a;text-shadow:0 0 3px #000,0 0 1px #000}#compass i{position:absolute;left:50%;top:19px;width:3px;height:22px;margin-left:-1.5px;background:linear-gradient(#ff6a5a 0 45%,rgba(230,236,248,.85) 45%);border-radius:2px}
 .bldtip{background:rgba(230,185,76,.14);border:1px solid rgba(230,185,76,.55);border-radius:7px;padding:8px 10px;font-size:13px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bldtip .btn{margin:0;padding:4px 10px;font-size:12px;flex:0 0 auto}
@@ -1544,6 +1547,10 @@ function placeSurvivors(){
   G.follow=null;
 }
 const crew=()=>SURV_ORDER.filter(id=>G.surv&&G.surv[id]&&G.surv[id].st!=='lost');
+// 거점에 머무는 동료(피난처로 보낸 사람 제외). 정원 넘는 사람은 바닥에서 잔다.
+const homeCrewIds=()=>crew().filter(id=>G.surv[id].st!=='away');
+const crewCap=()=>2+(hasF('bunk')?2:0)+(hasF('sofa')?1:0);
+const CREW_RAID=2;// 거점 동료 한 명마다 습격 무리 +2(사람 냄새·소리)
 const hinted=id=>SURV_ORDER.indexOf(id)<G.day+(G.furn&&G.furn.radio?1:0);
 const survBuilding=s=>(G.zone!=='gangnam'?(ZC.gangnam?ZC.gangnam.buildings:[]):G.area?STREET.buildings:buildings).find(b=>b.x===s.bx&&b.y===s.by);
 const bagCap=()=>BAG_CAP+((ALLY&&ALLY.id==='doyun')||(G.state==='base'&&G.follow==='doyun')?6:0);
@@ -1613,7 +1620,7 @@ function talkTo(n){
   const d=SURV[n.id],have=d.want.find(i=>P.bag[i]);
   const need=d.want.length?`<br>원하는 것 · ${ITEM_NAMES(d.want)} <b class="${have?'':'no'}">${have?'· 가방에 '+ITEMS[have].n+' 있음':'· 가방에 없음'}</b>`:'';
   openDialogue({id:n.id,name:d.n,role:`${d.role} · ${G.area.b.name} ${G.area.f}층`,lines:d.lines,
-    detail:`거점 · ${d.base}<br>동행 · ${d.field}${need}`,
+    detail:`거점 · ${d.base}<br>동행 · ${d.field}${need}<br>🛏 거점 잠자리 ${homeCrewIds().length}/${crewCap()}${homeCrewIds().length>=crewCap()?' <b class="no">· 꽉 참: 데려오면 바닥에서 잔다(도움 없음)</b>':''} · 밤마다 먹을 것·물 1씩, 습격 무리 +${CREW_RAID}`,
     actions:[{label:'나중에',run:closeDialogue},{label:d.want.length?`${have?ITEMS[have].n:'물건'} 주고 데려가기`:'데려가기',primary:true,disabled:d.want.length&&!have,run:()=>recruit(n.id)}]});
 }
 function talkEnd(){
@@ -1699,12 +1706,14 @@ function drawNpc(n){
 }
 function crewSleep(log){
   // 동료는 잘 때 먹을 것 1·물 1씩 먹는다. 못 먹으면 그날 도움이 없다.
-  const fed=new Set();
-  for(const id of crew()){
+  const fed=new Set(),cap=crewCap(),hc=homeCrewIds();
+  for(const id of hc){
     const f=bestFood(G.stash);
     if(f&&G.stash.water){take(G.stash,f);take(G.stash,'water');fed.add(id)}
     else log.push(`<span class="no">${SURV[id].n}: 먹을 게 없어 굶었다 — 오늘은 도움 없음</span>`);
   }
+  hc.slice(cap).forEach(id=>{fed.delete(id);G.mood[id]=Math.max(0,moodOf(id)-8);log.push(`<span class="no">${SURV[id].n}: 잠자리가 없어 바닥에서 잤다 — 오늘은 도움 없음 · 기분 −8</span>`)});
+  for(const id of crew())if(G.surv[id].st==='away'&&G.surv[id].back){G.surv[id].st='base';G.surv[id].back=0;log.push(`${SURV[id].n}이(가) 피난처에서 거점으로 돌아왔다`)}
   return fed;
 }
 function crewMorning(fed,log){
@@ -1713,14 +1722,21 @@ function crewMorning(fed,log){
   if(fed.has('malsun')){addTo(G.stash,'veg');log.push('말순 할머니가 옥상 밭에서 채소 1개를 거뒀다')}
   for(const id of SURV_ORDER)if(G.surv[id]&&G.surv[id].st==='hurt'){G.surv[id].st='base';log.push(`${SURV[id].n}이(가) 다시 움직일 수 있다`)}
 }
+function crewAway(id){const s=G.surv[id];if(!s||s.st==='lost'||s.st==='away')return;s.st='away';s.back=0;if(G.follow===id)G.follow=null;G.mood[id]=Math.max(0,moodOf(id)-10);toast(`${SURV[id].n}을(를) 남산 아래 피난처로 보냈다 · 기분 −10`,'');saveGame();if(inHome())homeCrew();renderBase()}
+function crewCall(id){const s=G.surv[id];if(!s||s.st!=='away')return;s.back=1;toast(`${SURV[id].n}에게 돌아오라고 무전을 보냈다 — 내일 아침 도착`,'green');saveGame();renderBase()}
+function crewStay(id){const s=G.surv[id];if(s)s.back=0;saveGame();renderBase()}
+function crewCost(){const hc=homeCrewIds(),cap=crewCap(),food=Object.keys(G.stash).reduce((a,k)=>a+(ITEMS[k]&&ITEMS[k].food&&!ITEMS[k].raw&&k!=='rotten'?G.stash[k]||0:0),0);return {n:hc.length,cap,food,water:G.stash.water||0,raid:CREW_RAID*hc.length,floor:Math.max(0,hc.length-cap)}}
 function allyTab(){
+  const hc=homeCrewIds(),cap=crewCap(),cc=crewCost();
   const rows=SURV_ORDER.map(id=>{
     const d=SURV[id],s=G.surv[id];
     if(s.st==='lost'){const b=survBuilding(s);return `<div class="it"><div class="nm">❔ ${hinted(id)?`${d.role}의 구조 신호`:'아직 소식 없음'}<small>${hinted(id)&&b?`📻 「${b.name}」 ${s.f}층 쪽에서 목소리가 들린다 (지도에 ?)`:'무전기에 잡음뿐이다. 내일 다시 들어 보자'}</small></div></div>`}
-    const on=G.follow===id,hurt=s.st==='hurt';
-    return `<div class="it"><div class="nm">${d.n} <small style="display:inline;color:var(--accent)">${d.role}${hurt?' · 부상':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div><button onclick="baseCrewTalk('${id}')">대화</button>${d.noFollow?'':`<button ${hurt?'disabled':''} onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':'같이 가기'}</button>`}</div>`;
+    const on=G.follow===id,hurt=s.st==='hurt',away=s.st==='away',floor=!away&&hc.indexOf(id)>=cap;
+    if(away)return `<div class="it away"><div class="nm">${d.n} <small>🏚 피난처 · ${s.back?'내일 아침 돌아옴':'유지비·도움 없음'}</small><small>돌아오면 · ${d.base}</small></div>${s.back?`<button onclick="crewStay('${id}')">부르기 취소</button>`:`<button onclick="crewCall('${id}')">다시 부르기</button>`}</div>`;
+    return `<div class="it"><div class="nm">${d.n} <small style="color:var(--accent)">${d.role}${hurt?' · 부상':''}${floor?' · <span class="no">잠자리 없음</span>':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div><button onclick="baseCrewTalk('${id}')">대화</button>${d.noFollow?'':`<button ${hurt?'disabled':''} onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':'같이 가기'}</button>`}<button class="sec" onclick="crewAway('${id}')" title="피난처로 보내면 먹을 것·물·잠자리가 들지 않고 습격도 줄지만, 도움도 없다">보내기</button></div>`;
   }).join('');
-  return `<div class="mats">동료 <b>${crew().length}/5</b> · 동료는 잘 때 먹을 것 1·물 1씩 먹는다 · 밖에는 한 명만 데려간다</div><div class="list">${rows}</div>`;
+  const sum=`<div class="crewsum"><span>🏠 거점 <b>${cc.n}</b>명${crew().length>cc.n?` · 🏚 피난처 ${crew().length-cc.n}`:''}</span><span class="${cc.floor?'no':''}">🛏 잠자리 <b>${Math.min(cc.n,cap)}/${cap}</b>${cc.floor?` · ${cc.floor}명 바닥`:''}</span><span class="${cc.food<cc.n?'no':''}">🍚 밤마다 먹을 것 ${cc.n} <small>(창고 ${cc.food})</small></span><span class="${cc.water<cc.n?'no':''}">💧 물 ${cc.n} <small>(창고 ${cc.water})</small></span>${cc.n?`<span>🧟 습격 무리 +${cc.raid}</span>`:''}</div>`;
+  return `${sum}<div class="mats">잠자리: 기본 2 · 이층 침대 +2 · 소파 +1 · 「보내기」하면 피난처에서 지내며 유지비·도움이 없다 · 밖에는 한 명만 데려간다</div><div class="list crewl">${rows}</div>`;
 }
 
 /* ───────── 구역 ─────────
@@ -3711,6 +3727,7 @@ function sndTick(dt){
    FART[id]={w,h,draw(r)}: r(x,y,w,h,색). furnArt(id)가 캔버스를 만들어 둔다. 3D에서는 같은 그림을 세운 판으로 쓴다. */
 const FART={
   bed:{w:32,h:12,draw:r=>{r(1,2,30,8,'#3e5a86');r(1,2,8,8,'#d8cfb8');r(2,3,6,2,'#efe6d0');for(let x=11;x<30;x+=5)r(x,3,1,6,'#2f4870');r(9,2,22,1,'#5a76a2');r(1,9,30,1,'#2a3e60')}},
+  bunk:{w:32,h:40,draw:r=>{r(0,0,3,40,'#5a4030');r(29,0,3,40,'#5a4030');r(2,4,28,10,'#c9c4b6');r(3,5,9,4,'#ece8de');r(2,10,28,5,'#6a7a5a');r(2,22,28,10,'#c9c4b6');r(3,23,9,4,'#ece8de');r(2,28,28,6,'#6a7a5a');r(2,14,28,2,'#4a3422');r(2,34,28,2,'#4a3422');r(26,14,2,20,'#7a5a3a');for(let y=17;y<34;y+=4)r(24,y,6,1,'#8a6a44')}},
   bed2:{w:32,h:28,draw:r=>{r(0,0,32,6,'#6a4a30');r(1,1,30,1,'#8a643f');r(0,6,32,20,'#d9d4c6');r(2,7,12,6,'#f2eee4');r(17,7,12,6,'#f2eee4');r(0,14,32,12,'#5f7fae');for(let x=2;x<32;x+=6)r(x,14,2,12,'#7a98c6');r(0,26,32,2,'#4a3422');r(1,26,2,2,'#2e2014');r(29,26,2,2,'#2e2014')}},
   box:{w:28,h:18,draw:r=>{r(0,2,28,16,'#9a7146');r(0,2,28,3,'#b88a58');for(let y=6;y<18;y+=4)r(0,y,28,1,'#6e4e2e');r(2,6,2,12,'#7a5634');r(24,6,2,12,'#7a5634');r(11,8,6,4,'#c9b9a0');r(12,9,4,2,'#8a7a60')}},
   firepit:{w:14,h:18,draw:r=>{r(1,6,12,12,'#5a5f66');r(1,6,12,2,'#7c828a');r(1,11,12,1,'#3e4248');r(1,15,12,1,'#3e4248');r(3,2,8,4,'#2a2a2e');r(4,1,2,2,'#ff9a3a');r(7,0,2,3,'#ffd060');r(9,2,2,2,'#ff7a2a')}},
@@ -3767,6 +3784,7 @@ const FURN={
   shelf:{n:'찬장',ic:'🗄',at:[9,0,2,1],col:'#6a5038',use:'pack',d:'창고 음식이 하룻밤 늦게 상한다',need:{wood:3,nail:2}},
   sofa:{n:'낡은 소파',ic:'🛋',at:[9,5,3,1],col:'#7a3a3a',use:'ally',d:'동료 기분 매일 밤 +5 더',need:{cloth:3,wood:2}},
   lamp:{n:'LED 조명',ic:'💡',at:[6,3,1,1],col:'#cfc27a',use:null,d:'방이 밝아지고 동료 기분 매일 밤 +3',need:{battery:1,parts:1,scrap:1}},
+  bunk:{n:'이층 침대',ic:'🛏',at:[13,2,2,2],col:'#6a7a5a',use:null,d:'동료 잠자리 +2',need:{wood:4,cloth:3,nail:3}},
   radio:{n:'무전기',ic:'📻',at:[13,5,1,1],col:'#3a4a3a',use:'ally',d:'생존자 신호를 하루 먼저 듣는다',need:{parts:2,battery:1,tape:1}}
 };
 const FURN_START=['bed','box','firepit'];
@@ -3836,7 +3854,7 @@ function drawHomeObj(o){
   if(o.id==='firepit'||o.id==='stove'){const g=.5+.5*Math.sin(performance.now()/110+o.x);ctx.fillStyle=`rgba(255,${150+g*70|0},60,${.55+.3*g})`;ctx.beginPath();ctx.arc(o.x+(o.id==='stove'?-11:0),o.y-(o.id==='stove'?34:30),3+g*2,0,7);ctx.fill()}
 }
 let HOMECREW=[];
-function homeCrew(){HOMECREW=crew().map((id,i)=>({id,x:(HR.x+4+i*2.2)*T,y:(HR.y+3.5)*T,fx:0,fy:1,ph:0,hp:SURV[id].hp||1}))}
+function homeCrew(){HOMECREW=homeCrewIds().map((id,i)=>({id,x:(HR.x+4+i*2.2)*T,y:(HR.y+3.5)*T,fx:0,fy:1,ph:0,hp:SURV[id].hp||1}))}
 
 // 가구 제작법(작업대 말고는 작업대가 있어야 만든다)
 
@@ -4574,9 +4592,9 @@ const raidDay=()=>G.day%3===0;
 const raidNight=()=>(G.day===1||raidDay())&&G.raidWon!==G.day;
 const BARR_HP=[60,160,270,390,520,680];
 const barrLv=()=>G.fac.barr||0;
-const raidSize=()=>{const s=Math.ceil(G.day/3);return G.day===1?4:10+6*s};
+const raidSize=()=>{const s=Math.ceil(G.day/3);return G.day===1?4:10+6*s+CREW_RAID*homeCrewIds().length};
 const raidWaves=()=>G.day===1?1:G.day>=6?3:2;
-const barrMax=()=>Math.round((BARR_HP[Math.min(5,barrLv())]+(crew().includes('gangseok')?60:0))*(1+treeVal('barr')));
+const barrMax=()=>Math.round((BARR_HP[Math.min(5,barrLv())]+(homeCrewIds().includes('gangseok')?60:0))*(1+treeVal('barr')));
 const BARR_FX=[[2,'🔩 못 반격','두드리는 감염자가 못에 찔린다'],[3,'🛡 철판','두드리는 힘 −25%'],[4,'🚧 펜스','문틈 공격 사거리 +16'],[5,'🧱 모래주머니','자폭 피해 1/5']];
 const barrFx=()=>BARR_FX.filter(f=>barrLv()>=f[0]);
 const doorTile=()=>({x:HR.x+(HR.w>>1),y:HR.y+HR.h});
@@ -5241,7 +5259,7 @@ function useFuel(st,field){if((G.gas||0)>0){G.gas--;return}if(st.butane>0){take(
 const moodOf=id=>(G.mood||(G.mood={}))[id]??70;
 const DOG_TALK={malsun:[5,'옛날엔 다 먹었어. 남기지 말고.'],gangseok:[0,'먹어야 산다. 그게 다야.'],jisu:[0,'푹 익히기만 해. 덜 익은 건 안 돼.'],yuna:[-20,'…나 안 먹어. 말 걸지 마.'],doyun:[-8,'배달 가던 집에 개 키우던 애가 있었는데.']};
 function crewReact(r,field){
-  const who=field?(ALLY?[ALLY.id]:[]):crew();if(!who.length)return;
+  const who=field?(ALLY?[ALLY.id]:[]):homeCrewIds();if(!who.length)return;
   const say=(id,d,t)=>{G.mood[id]=clamp(moodOf(id)+d,0,100);toast(`${SURV[id].n}: 「${t}」${d?` (기분 ${d>0?'+':''}${d})`:''}`,d<0?'red':d>0?'green':'')};
   if(r.dogd)for(const id of who){const [d,t]=DOG_TALK[id]||[0,'…'];say(id,d,t)}
   else if(r.out&&r.out.budae)for(const id of who)say(id,10,id==='yuna'?'부대찌개다! 라면사리 내 거.':'부대찌개 냄새 좋네.');
@@ -5312,8 +5330,8 @@ function craftOnce(r,field){
   if(r.fire){skGain('cook',2);if(r.out&&R()<.2*skLv('cook')){const k0=Object.keys(r.out)[0];if(!field||canCarry(k0)){addTo(st,k0);toast(`요리 숙련 — ${ITEMS[k0].n} 하나 더!`,'gold')}}}
   else if(r.c==='tool'||r.c==='def'||r.c==='med'||r.c==='arms'||r.c==='parts'){skGain('craft',2);if(R()<.12*skLv('craft')){const k0=Object.keys(r.need)[0];if(!field||canCarry(k0)){addTo(st,k0);toast(`손재주 — ${ITEMS[k0].n} 하나 아꼈다`,'gold')}}}
   cntAdd('craft');if(r.c==='prep'){(G.cnt=G.cnt||{}).butcher=(G.cnt.butcher||0)+1}if(r.out&&r.out.bandage){(G.cnt=G.cnt||{}).band=(G.cnt.band||0)+1}
-  if(r.out&&r.out.ssukddeok&&!field&&crew().includes('malsun'))addTo(st,'ssukddeok');
-  if(r.out&&r.out.bosin&&!field&&crew().includes('malsun'))addTo(st,'bosin');
+  if(r.out&&r.out.ssukddeok&&!field&&homeCrewIds().includes('malsun'))addTo(st,'ssukddeok');
+  if(r.out&&r.out.bosin&&!field&&homeCrewIds().includes('malsun'))addTo(st,'bosin');
   if(r.n==='들개 손질'&&field)noise(P.x,P.y,120,1,'200,60,60');
   crewReact(r,field);
   if(field){if(r.fire){noise(P.x,P.y,90,1,'255,170,80');for(let k=0;k<6;k++)fx.push({k:'spark',x:P.x,y:P.y-10,vx:(R()-.5)*50,vy:-40-R()*40,t:0,life:.6,col:'#ffb060'})}else noise(P.x,P.y,30,0)}
@@ -5442,7 +5460,7 @@ function sleep(){
   if(G.fac.smoke){let n=0;for(const k of ['dogmeat','ratmeat','birdmeat','fish'])while(n<3&&G.stash[k]){take(G.stash,k);n++}if(n){addTo(G.stash,'jerky',n);log.push(`훈연기: 육포 +${n}`)}}
   spoilTick(log);
   const fed=crewSleep(log);for(const id of [...fed])if(moodOf(id)<30){fed.delete(id);log.push(`<span class="no">${SURV[id].n}: 기분이 상해 오늘은 돕지 않는다 (기분 ${moodOf(id)})</span>`)}
-  for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+8+(hasF('sofa')?5:0)+(hasF('lamp')?3:0));
+  for(const id of homeCrewIds())G.mood[id]=Math.min(100,moodOf(id)+8+(hasF('sofa')?5:0)+(hasF('lamp')?3:0));
   const hunger=fed.has('malsun')?18:25;
   P.food-=hunger;P.water-=25;
   if(P.food<0){P.hp+=P.food;P.food=0;P.cause='starve';log.push('<span class="no">굶주려 체력이 깎였다</span>')}
@@ -6749,6 +6767,7 @@ const MOVE_KEYS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','
    모두 InstancedMesh 두 개(보통·빛나는 것)에 색을 넣어 한 번에 그린다. v3props가 구역·층·가구·빈 상자 수가 바뀌면 다시 만든다. */
 const VOXF={
   bed:[[-.95,0,-.42,1.9,.1,.84,'#2a3e60'],[-.95,.1,-.4,1.9,.12,.8,'#3e5a86'],[-.6,.22,-.38,1.5,.03,.76,'#5a76a2'],[-.92,.22,-.32,.42,.08,.64,'#efe6d0']],
+  bunk:[[-1,0,-1,.12,1.7,2,'#5a4030'],[.88,0,-1,.12,1.7,2,'#5a4030'],[-.9,.3,-.95,1.8,.2,1.9,'#c9c4b6'],[-.9,.5,-.95,1.8,.06,1.9,'#6a7a5a'],[-.9,1.15,-.95,1.8,.2,1.9,'#c9c4b6'],[-.9,1.35,-.95,1.8,.06,1.9,'#6a7a5a'],[-.8,1.36,-.85,.6,.1,.4,'#ece8de'],[-.8,.51,-.85,.6,.1,.4,'#ece8de'],[.7,0,.9,.08,1.5,.08,'#7a5a3a']],
   bed2:[[-1,0,-1,2,.25,2,'#6a4a30'],[-1,0,-1,2,.8,.12,'#6a4a30'],[-.98,.6,-.98,1.96,.08,.1,'#8a643f'],[-.94,.25,-.88,1.88,.18,1.82,'#d9d4c6'],[-.82,.43,-.8,.72,.1,.38,'#f2eee4'],[.1,.43,-.8,.72,.1,.38,'#f2eee4'],[-.97,.3,-.18,1.94,.17,1.12,'#5f7fae'],[-.6,.47,-.18,.12,.005,1.12,'#7a98c6'],[.1,.47,-.18,.12,.005,1.12,'#7a98c6'],[-1,0,.88,.1,.3,.12,'#4a3422'],[.9,0,.88,.1,.3,.12,'#4a3422']],
   box:[[-.425,0,-.2,.85,.3,.4,'#9a7146'],[-.44,.3,-.21,.88,.04,.42,'#b88a58'],[-.36,0,.2,.05,.3,.01,'#6e4e2e'],[.31,0,.2,.05,.3,.01,'#6e4e2e'],[-.425,.14,.2,.85,.02,.01,'#6e4e2e'],[-.08,.18,.205,.16,.08,.01,'#c9b9a0']],
   firepit:[[-.3,0,-.3,.6,.5,.6,'#5a5f66'],[-.32,.5,-.32,.64,.05,.64,'#7c828a'],[-.3,.18,-.3,.6,.03,.61,'#3e4248'],[-.22,.52,-.22,.44,.04,.44,'#2a2a2e'],[-.12,.55,-.06,.12,.18,.12,'#ff8a2a',1],[.02,.55,-.02,.1,.28,.1,'#ffd060',1],[-.02,.55,.08,.08,.14,.08,'#ff6a2a',1]],
