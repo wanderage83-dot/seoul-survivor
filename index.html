@@ -724,14 +724,14 @@ const RECIPES=[
   {c:'parts',stage:1,n:'안감 묶음',need:{cloth:3},out:{paddingkit:2},hand:1,batch:1,d:'야전 붕대와 방어구에 쓰는 안감'},
   {c:'tool',stage:1,n:'휴대 공구',need:{wood:1,scrap:2,binding:1},out:{toolroll:1},hand:1,d:'가방에 넣고 임시 거점에서 작업대를 펼친다'},
   {c:'med',stage:1,n:'현장 붕대 ×2',need:{paddingkit:1,binding:1},out:{bandage:2},hand:1,batch:1,d:'탐색 중에 감을 붕대를 미리 챙긴다'},
-  {c:'def',stage:2,n:'두꺼운 패딩',need:{paddingkit:2,binding:2},out:{padding:1},camp:1,d:'받는 피해와 물릴 위험을 줄인다'},
-  {c:'arms',stage:2,n:'활',need:{blank:3,binding:1,fitting:1},out:{bow:1},camp:1,d:'소리가 작고 사거리가 길다'},
+  {c:'def',stage:2,n:'두꺼운 패딩',sq:'letter',need:{paddingkit:2,binding:2},out:{padding:1},camp:1,d:'받는 피해와 물릴 위험을 줄인다'},
+  {c:'arms',stage:2,n:'활',sq:'dog',need:{blank:3,binding:1,fitting:1},out:{bow:1},camp:1,d:'소리가 작고 사거리가 길다'},
   {c:'arms',stage:2,n:'화살 ×5',need:{blank:1,scrap:1},out:{arrow:5},hand:1,batch:1,d:'활 발사 1회에 화살 1개'},
   {c:'med',stage:3,n:'소독 붕대 묶음 ×3',need:{bandage:3,soju:1},out:{cleanband:3},hand:1,batch:1,d:'체력 회복과 감염 완화를 함께'},
-  {c:'arms',stage:3,n:'권총',need:{fitting:2,parts:2,binding:1},out:{pistol:1},camp:1,d:'빠른 단발 · 총성이 주변에 퍼진다'},
+  {c:'arms',stage:3,n:'권총',sq:'song',need:{fitting:2,parts:2,binding:1},out:{pistol:1},camp:1,d:'빠른 단발 · 총성이 주변에 퍼진다'},
   {c:'arms',stage:3,n:'권총탄 ×6',need:{scrap:1,parts:1},out:{cartridge:6},camp:1,batch:1,d:'권총 발사 1회에 권총탄 1개'},
-  {c:'def',stage:4,n:'방검 조끼',need:{fitting:1,paddingkit:3,binding:2},out:{vest:1},camp:1,d:'무겁지만 받는 피해를 크게 줄인다'},
-  {c:'arms',stage:4,n:'산탄총',need:{fitting:2,parts:3,blank:2},out:{shotgun:1},camp:1,d:'가까이서 강하고 옆으로 퍼진다 · 큰 총성'},
+  {c:'def',stage:4,n:'방검 조끼',sq:'bear',need:{fitting:1,paddingkit:3,binding:2},out:{vest:1},camp:1,d:'무겁지만 받는 피해를 크게 줄인다'},
+  {c:'arms',stage:4,n:'산탄총',sq:'tags',need:{fitting:2,parts:3,blank:2},out:{shotgun:1},camp:1,d:'가까이서 강하고 옆으로 퍼진다 · 큰 총성'},
   {c:'arms',stage:4,n:'산탄 ×3',need:{scrap:2,parts:1},out:{shell:3},camp:1,batch:1,d:'산탄총 발사 1회에 산탄 1개'},
   {c:'arms',stage:5,n:'권총탄 비축 ×15',need:{scrap:2,parts:2},out:{cartridge:15},camp:1,batch:1,d:'기본 제작보다 같은 재료로 탄약을 더 얻는다'},
   {c:'arms',stage:5,n:'산탄 비축 ×8',need:{scrap:3,parts:2},out:{shell:8},camp:1,batch:1,d:'송신소 방어를 위한 산탄 비축'},
@@ -1368,7 +1368,7 @@ function fillFloor(b,f,L){
   if(!st.Z){
     const keep=Z;Z=[];
     const night=G.t>NIGHT,n=(b.big?3:0)+Math.min(night?3:4,Math.round(((L.r()*3|0)+Math.floor(G.day*.5)+(f>1?1:0)+1)*(night?.4:1.05)));
-    const spawn=L.spots.filter(s=>Math.abs(s.x-L.entry.x)+Math.abs(s.y-L.entry.y)>3);
+    let spawn=L.spots.filter(s=>Math.abs(s.x-L.entry.x)+Math.abs(s.y-L.entry.y)>5);if(spawn.length<n)spawn=L.spots.filter(s=>Math.abs(s.x-L.entry.x)+Math.abs(s.y-L.entry.y)>3);// 들어서자마자 질주자에게 물리지 않게 입구에서 5칸 넘게
     for(let k=0;k<n&&spawn.length;k++){
       const {x,y}=spawn.splice(L.r()*spawn.length|0,1)[0];
       spawnZ((x+.5)*T,(y+.5)*T);
@@ -4474,6 +4474,9 @@ const SQ={
     r:{vest:1,anti:2},after:"\"목도리는 이 양반이 맬 거예요. 나는 옆에서 손 잡고요.\""}
 };
 const SQ_ORDER=Object.keys(SQ),SQ_HIGH=new Set(['axe','vest','helmet','backpack']);
+// 보조 퀘스트로 풀리는 고급 제작법: RECIPES의 sq:'퀘스트 id'. 그 퀘스트를 끝내야 만들 수 있다(구역 단계 조건은 그대로).
+const sqRecipes=id=>RECIPES.filter(r=>r.sq===id);
+const sqUnlocked=r=>!r.sq||!!(G&&G.sq&&G.sq[r.sq]&&G.sq[r.sq].st==='done');
 // 상급 장비는 어디서도 줍지 못하고 서브 퀘스트 보상으로만 얻는다
 function sqStripLoot(){for(const k in LOOT)if(LOOT[k].t)LOOT[k].t=LOOT[k].t.filter(([i])=>!SQ_HIGH.has(i));for(let i=BOSS_LOOT.length-1;i>=0;i--)if(SQ_HIGH.has(BOSS_LOOT[i]))BOSS_LOOT.splice(i,1,['cartridge','shell','anti'][i%3])}
 const sqSt=id=>(G.sq||(G.sq={}))[id]?.st||'new';
@@ -4512,7 +4515,7 @@ function sqTalk(id){const q=SQ[id],s=sqSt(id),role=`${q.npc.role} · ${ZONES[q.z
   else openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:[q.after],actions:[{label:'닫기',primary:true,run:closeDialogue}]})}
 function sqFinish(id){const q=SQ[id];G.sq[id].st='done';if(G.trackSub===id)G.trackSub=sqOpen()[0]||null;cntAdd('sq');
   const got=Object.entries(q.r).map(([k,v])=>{giveP(k,v);return `${ITEMS[k].n}${v>1?' '+v+'개':''}`}).join(', ');
-  openDialogue({id:'npc_'+id,name:q.npc.n,role:q.npc.role,lines:q.done,detail:`받은 것 · ${got}`,actions:[{label:'받는다',primary:true,run:()=>{closeDialogue();questFlash('📜 보조 퀘스트 완료',q.t,`받은 것 · ${got}`,'#d9a6ff')}}]});sfx('done');saveGame()}
+  openDialogue({id:'npc_'+id,name:q.npc.n,role:q.npc.role,lines:q.done,detail:`받은 것 · ${got}`+(sqRecipes(id).length?` · 🔓 제작법 ${sqRecipes(id).map(r=>r.n).join('·')}`:''),actions:[{label:'받는다',primary:true,run:()=>{closeDialogue();questFlash('📜 보조 퀘스트 완료',q.t,`받은 것 · ${got}`,'#d9a6ff');const rc=sqRecipes(id);if(rc.length)questFlash('🔓 새 제작법',rc.map(r=>r.n).join(' · '),'거점 🔨 만들기에서 만들 수 있다'+(rc.some(r=>r.stage>craftStage())?' (구역 조건도 채워야 한다)':''),'#ffd36a')}}]});sfx('done');saveGame()}
 // 추적 중인 목표(지도·화면 화살표용)
 function sqTarget(){const id=G.trackSub;if(!id||G.area)return null;const q=SQ[id],s=sqSt(id);if(q.zone!==G.zone||s==='done')return null;
   if(s==='open'&&q.kind==='find'){const c=conts.find(c=>c.sq===id&&!c.empty);if(c)return {x:c.x,y:c.y,lab:q.item}}
@@ -4530,7 +4533,7 @@ function renderQuests(){const tab=G.qtab||'main',mq=mainQuest(),tm=trackedMain()
   const tabs=[['main','🏁 메인 퀘스트'],['sub',`📜 보조 퀘스트 ${sqOpen().length}`]].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.qtab='${k}';renderQuests()">${n}</button>`).join('');
   // 카드: 지금 추적 중인 것은 맨 위에 크게, 나머지는 눌러서 고른다. 끝낸 것은 아래에 접어 둔다
   const card=(o)=>`<button class="qcard${o.on?' on':''}${o.off?' off':''}" ${o.go?`onclick="${o.go}"`:'disabled'}><span class="qi">${o.ic}</span><span class="qt"><b>${o.t}</b>${o.how?`<small>${o.how}</small>`:''}${o.rw?`<small class="rw">🎁 ${o.rw}</small>`:''}</span>${o.on?'<span class="qtag">추적 중</span>':o.go?'<span class="qpick">고르기 ›</span>':''}</button>`;
-  const rwOf=q=>Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ');
+  const rwOf=q=>Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ')+(sqRecipes(SQ_ORDER.find(i=>SQ[i]===q)).map(r=>' · 🔓 제작법 '+r.n).join(''));
   let body='';
   if(tab==='main'){const left=mq.map((x,i)=>({x,i})).filter(o=>!o.x.d),done=mq.filter(x=>x.d);
     const cur=left.find(o=>o.i===tm);
@@ -5267,6 +5270,7 @@ function craftStation(r,field){
 }
 function craftWhy(r,field){
   if(r.tree&&!treeHas(r.tree))return '별자리 필요';
+  if(!sqUnlocked(r))return `🔒 보조 퀘스트 「${SQ[r.sq].t}」`;
   if(r.stage>craftStage())return '구역 미도달';
   const st=field?P.bag:baseStock();
   if(r.furn&&hasF(r.furn))return '설치됨';

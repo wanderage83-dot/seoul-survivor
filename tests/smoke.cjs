@@ -300,7 +300,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     // 지도 연결성: 거점에서 모든 뒤질 것까지 갈 수 있다
     ok(await p.evaluate(()=>{const D=bfs((HOME_TILE.x+.5)*T,(HOME_TILE.y+.5)*T);return conts.every(c=>{const tx=c.x/T|0,ty=c.y/T|0;if(c.car){for(const [i,j] of [[-1,0],[1,0],[0,-1],[0,1],[2,0],[0,2],[-1,1],[1,-1]])if(D[(c.car.y+j)*MW+c.car.x+i]>=0)return true;return false}return D[ty*MW+tx]>=0})}),`${vp.w}: 모든 뒤질 것에 갈 수 있다`);
     // 걷기
-    await p.evaluate(()=>{keys.KeyS=true});await p.waitForTimeout(600);await p.evaluate(()=>{keys.KeyS=false});
+    await p.evaluate(()=>{Z=[];P.hp=100;P.bleed=0;if(G.state!=='field'){$('#modal').classList.remove('on');G.state='field'}keys.KeyS=true});await p.waitForTimeout(600);await p.evaluate(()=>{keys.KeyS=false});
     ok(await p.evaluate(()=>P.y>(HOME_TILE.y+1)*T),`${vp.w}: 이동`);
     // 뒤지기
     const got=await p.evaluate(async()=>{let c=null,win=false;for(const m of conts.filter(c=>c.type==='mart'&&!c.empty&&c.loot==null).slice(0,4)){c=m;P.x=c.x;P.y=c.y+20;Z=[];interact();await __until(()=>G.state==='loot'||!P.search);win=G.state==='loot'&&$('#modal').textContent.includes('전부 줍기');if(win)break}if(!c)return {s:false,c:false};const n0=Object.keys(P.bag).length;if(win)lootAll();closeLoot();return {s:!!P.search,c:(c.empty||c.loot!==null)&&win&&G.state==='field'&&Object.keys(P.bag).length>=n0}});

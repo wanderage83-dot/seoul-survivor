@@ -6,6 +6,7 @@ const {chromium} = require('playwright');
 async function checkCrafting(page) {
   await page.evaluate(() => {
     newGame('normal');
+    G.sq = G.sq || {}; for (const id of SQ_ORDER) G.sq[id] = {st:'done'}; // 퀘스트 제작법 잠금은 tests/sqrecipe.cjs에서
     Z = [];
     openBase();
     G.tab = 'craft';
