@@ -14,7 +14,7 @@ async function checkCrafting(page) {
     renderBase();
   });
   assert.equal(await page.locator('.forge-progress [aria-current]').textContent(), '강남');
-  assert.equal(await page.getByRole('button', {name: '구역 미도달', exact: true}).count(), 8);
+  assert.equal(await page.getByRole('button', {name: '구역 미도달', exact: true}).count(), 10);
   assert.match(await page.locator('#modal').textContent(), /나무판 3개 · 고철 2개/);
 
   await page.locator('.recipe-card').filter({has:page.getByRole('heading',{name:'못방망이',exact:true})})
@@ -144,6 +144,17 @@ async function checkCrafting(page) {
     hud();
     result.spread = left.hp < left.max && right.hp < right.max && behind.hp === behind.max && P.bag.shell === 1;
     result.hud = $('#hotbar .wp em').textContent === '1' && $('#bAtk').textContent.includes('발사');
+    prepare({pipegun:1, slug:3}, G.stash);
+    equipFromBag('pipegun');
+    Z = [];
+    const R0 = R;
+    const pg = addWalker(150,0);
+    R = () => .99; shoot();
+    result.pipegun = pg.hp === pg.max - WEAP.pipegun.dmg && P.bag.slug === 2;
+    const hp1 = pg.hp; R = () => .01; shoot();
+    result.jam = pg.hp === hp1 && P.bag.slug === 1 && P.atkCd > 0;
+    R = R0;
+    result.fist = WEAP.fist.cd >= .8 && WEAP.fist.dmg <= 4;
     const icons = Object.keys(ITEMS).map(id => itemIcon(id));
     result.iconCoverage = icons.every(icon => icon.startsWith('data:image/png;base64,'));
     result.distinct = new Set(['bow','pistol','shotgun','arrow','cartridge','shell','wood','blank','binding','paddingkit','fitting'].map(id=>itemIcon(id))).size === 11;
