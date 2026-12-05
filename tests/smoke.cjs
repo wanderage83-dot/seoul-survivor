@@ -21,7 +21,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.click('#screen .btn.pri');await p.waitForTimeout(200);
     // 새 게임 첫머리 배경 설명 세 장(화면 안) → 다음·시작하기
     const pro=await p.evaluate(()=>{const o={open:!!$('#screen .prolog')&&$('#screen').classList.contains('pro'),fit:true,pages:0};for(let i=0;i<5&&$('#screen.on .prolog');i++){const r=$('#screen .prolog').getBoundingClientRect();if(r.top<-1||r.bottom>innerHeight+1)o.fit=false;o.pages++;$('#screen .prolog .pri').click()}o.pages=o.pages===3;o.started=!!G&&!$('#screen').classList.contains('pro');return o});
-    ok(Object.values(pro).every(Boolean),`${vp.w}: 시작 배경 설명 ${JSON.stringify(pro)}`);await p.waitForTimeout(300);
+    ok(Object.values(pro).every(Boolean),`${vp.w}: 시작 배경 설명 ${JSON.stringify(pro)}`);await p.waitForSelector('#screen.on .tutask');
     // 처음 시작이면 튜토리얼을 볼지 묻는다(세 단추·화면 안) → 「게임 방법 전체 읽기」 → 끝까지 넘기기(각 쪽이 화면 안)
     const ask=await p.evaluate(()=>{const w=$('#screen .tutask'),r=w&&w.getBoundingClientRect();return {open:!!w&&G.state==='pause',btns:w&&w.querySelectorAll('.btn').length===3,fit:!!r&&r.top>=-1&&r.bottom<=innerHeight+1}});
     ok(Object.values(ask).every(Boolean),`${vp.w}: 첫 시작 튜토리얼 묻기 ${JSON.stringify(ask)}`);
@@ -276,7 +276,12 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const dc=conts.find(c=>c.drop);r.drop=G.drop.st==='landed'&&!!dc&&Z.length>n0;dc.empty=true;dropTick(.1);r.dropDone=G.drop.st==='done';G.drop=null;conts.splice(conts.indexOf(dc),1);G.t=t0;Z=[];
       // 떠도는 생존자
       let tries=0;do{spawnWander()}while(!WANDER&&tries++<40);r.wander=!!WANDER;P.x=WANDER.x;P.y=WANDER.y+30;r.near=!!nearWander();P.bag[WANDER.want]=5;interact();while(DIALOGUE&&DIALOGUE.page<DIALOGUE.lines.length-1)$('#modal .pri').click();r.talk=G.state==='talk'&&[...$('#modal').querySelectorAll('button')].some(b=>b.textContent==='거래');const off=WANDER.offer,b0=(P.bag[off]||0)+(G.stash[off]||0);wanderAct('trade');r.trade=!WANDER&&(P.bag[off]||0)+(G.stash[off]||0)>b0&&G.state==='field';
-      {Z=[];G.floors['t,1,1']={conts:[],Z:[1]};const z0=Z.length;duskOut();r.dusk=Z.length>z0+3&&G.floors['t,1,1'].Z===null;delete G.floors['t,1,1'];Z=[]}
+      {Z=[];G.floors['t,1,1']={conts:[],Z:[1]};
+       P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;
+       const doors=buildings.filter(b=>{if(!b.door||b.home)return false;const d=hyp((b.door.x+.5)*T-P.x,(b.door.y+.5)*T-P.y);return d>7*T&&d<30*T});
+       const openDoor=doors.findIndex(b=>walk(b.door.x,b.door.y+1)),random=R;
+       try{if(openDoor>=0)R=()=>(openDoor+.5)/doors.length;duskOut()}finally{R=random}
+       r.dusk=Z.length>3&&G.floors['t,1,1'].Z===null;delete G.floors['t,1,1'];Z=[]}
       G.day=d0;
       // 기록·업적
       localStorage.removeItem('seoul-survivor-ach');localStorage.removeItem('seoul-survivor-best');r.ach=achCheck().length>=0;const html=endStats('hp');r.stats=html.includes('버틴 날')&&html.includes('난이도')&&!!bestGet();

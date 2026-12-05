@@ -307,7 +307,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .prow .pn{min-width:0}.prow .pn b{display:block;font-size:14px}.prow .pn small{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prow .pc{text-align:center;line-height:1.1}.prow .pc .pl{display:block;font-size:10px;color:var(--dim)}.prow .pc b{font-size:16px}.prow .pc.bag b{color:#9fe08a}
 .prow .pb{display:flex;gap:3px}.prow .pb button{padding:6px 6px;font-size:12px;min-width:40px;margin:0;border:1px solid var(--line);background:rgba(255,255,255,.08);color:inherit;border-radius:6px;cursor:pointer}.prow .pb button.go{background:#3d5a34}.prow .pb button:disabled{opacity:.3}
-@media (max-width:520px){.phead,.prow{grid-template-columns:26px minmax(0,1fr) 28px auto 28px;gap:4px}.phead span:nth-child(3){font-size:10px}.prow{padding:4px 5px}.prow .pi img{width:24px;height:24px}.prow .pn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow .pn small,.prow .pc .pl,.prow .pw{display:none}.prow .pc b{font-size:15px}.prow .pb{gap:3px}.prow .pb button{min-width:34px;padding:8px 0;font-size:15px;font-weight:700}.plist{max-height:min(60dvh,560px)}}
+@media (max-width:520px){.phead,.prow{grid-template-columns:26px minmax(0,1fr) 28px auto 28px;gap:4px}.phead span:nth-child(3){font-size:10px}.prow{padding:4px 5px}.prow .pi img{width:24px;height:24px}.prow .pn b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.prow .pn small,.prow .pc .pl,.prow .pw{display:none}.prow .pc b{font-size:15px}.prow .pb{gap:3px}.prow .pb button{min-width:34px;padding:8px 0;font-size:15px;font-weight:700;line-height:20px}.plist{max-height:min(60dvh,560px)}}
 @media (max-height:500px){.packtop{flex-direction:row;align-items:center}.packtop .wrow{flex:1}.pbtns .btn{padding:5px 8px}}
 #compass{pointer-events:none;position:relative;width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(220,228,245,.35);background:rgba(20,30,52,.38);backdrop-filter:blur(2px);flex:none;display:inline-block;vertical-align:middle;opacity:.9}#compass .nd{position:absolute;inset:0;transform:rotate(var(--n,0rad));transition:transform .12s linear}#compass b{position:absolute;left:50%;top:3px;transform:translateX(-50%);font:900 14px/1 sans-serif;color:#ff6a5a;text-shadow:0 0 3px #000,0 0 1px #000}#compass i{position:absolute;left:50%;top:19px;width:3px;height:22px;margin-left:-1.5px;background:linear-gradient(#ff6a5a 0 45%,rgba(230,236,248,.85) 45%);border-radius:2px}
 .bldtip{background:rgba(230,185,76,.14);border:1px solid rgba(230,185,76,.55);border-radius:7px;padding:8px 10px;font-size:13px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bldtip .btn{margin:0;padding:4px 10px;font-size:12px;flex:0 0 auto}
@@ -6859,11 +6859,11 @@ function drawInteriorProp(d){
   const key=d.id+':'+(d.r||0);
   let c=INTERIOR_PROP_CACHE.get(key);
   if(!c){
-    c=document.createElement('canvas');c.width=48;c.height=50;
+    c=document.createElement('canvas');c.width=48;c.height=68;
     const g=c.getContext('2d'),parts=interiorPropParts(d.id);
     // 깊이 순서로 바닥, 앞면, 윗면을 깔아 낮은 해상도에서도 형태를 살린다.
     for(const [x,y,z,w,h,depth,color] of parts.map(p=>rotPart(p,d.r)).sort((a,b)=>(a[2]+a[5])-(b[2]+b[5])||a[1]-b[1])){
-      const ax=Math.round(24+x*32),width=Math.max(1,Math.round(w*32)),front=Math.round(40+(z+depth)*15-y*28);
+      const ax=Math.round(24+x*32),width=Math.max(1,Math.round(w*32)),front=Math.round(58+(z+depth)*15-y*28);
       const height=Math.max(1,Math.round(h*28)),top=Math.max(1,Math.round(depth*15)),fy=front-height;
       g.fillStyle=color;g.fillRect(ax,fy,width,height);
       g.fillStyle='rgba(24,20,33,.22)';g.fillRect(ax,fy,width,height);g.fillRect(ax,front-1,width,1);
@@ -6872,7 +6872,7 @@ function drawInteriorProp(d){
     }
     INTERIOR_PROP_CACHE.set(key,c);
   }
-  ctx.drawImage(c,Math.round(d.x*T-24),Math.round(d.y*T-40));
+  ctx.drawImage(c,Math.round(d.x*T-24),Math.round(d.y*T-58));
 }
 const VOXC_H={bin:.62,parcel:.36,mil:.5,drop:.78,fridge:1.05,desk:.8,cabinet:.95,shelf:1};
 function voxCont(c){
@@ -6986,7 +6986,39 @@ const STREET_PROP_GROUPS={
   alley:['deliveryTote','gasCage','handTruck','fruitCrates','stackedBuckets','loadingPallet','shutterStand'],
   plaza:['trailSign','lowPlanter','roadCase']
 };
+// [x, 높이, z, 너비, 높이 폭, 깊이, 색, 발광] — 동네별 보도 소품.
+const DISTRICT_PROPS={
+  nonStation:[[-.24,0,-.19,.48,.09,.38,'#575c5c'],[-.11,.09,-.09,.22,1.44,.18,'#53605d'],[-.24,1.23,-.12,.48,.4,.24,'#626f40'],[-.19,1.31,.12,.38,.24,.025,'#a9b76a'],[-.04,1.36,.15,.16,.028,.02,'#f1ebca'],[.05,1.28,.15,.034,.1,.02,'#f1ebca']],
+  marketAwning:[[-.46,0,-.26,.053,.94,.053,'#59483f'],[.407,0,-.26,.053,.94,.053,'#59483f'],[-.46,0,.25,.053,.94,.053,'#59483f'],[.407,0,.25,.053,.94,.053,'#59483f'],[-.48,.90,-.28,.96,.08,.60,'#975751'],...Array.from({length:5},(_,i)=>[-.45+i*.18,.885,-.29,.084,.11,.63,'#cdb085']),[-.43,.34,-.22,.86,.08,.40,'#9d754e']],
+  marketTray:[[-.4,0,-.22,.8,.32,.44,'#775d48'],[-.44,.3,-.26,.88,.07,.52,'#af8a5f'],[-.38,.37,-.21,.36,.07,.19,'#8d9270'],[.04,.37,-.21,.32,.09,.20,'#ab6d4c'],[-.35,.37,.02,.67,.075,.19,'#b59b68'],[-.18,.445,.05,.12,.035,.13,'#c7aa79']],
+  furnitureRack:[[-.43,0,-.23,.86,.065,.46,'#75604e'],[-.41,.065,-.21,.055,.87,.42,'#74665a'],[.355,.065,-.21,.055,.87,.42,'#74665a'],[-.38,.20,-.20,.72,.11,.36,'#9d7958'],[-.36,.45,-.16,.70,.09,.30,'#b3946d'],[-.28,.68,-.12,.56,.06,.23,'#bca78a'],[-.41,.90,-.22,.82,.055,.38,'#857063']],
+  deliveryDolly:[[-.28,.08,-.24,.56,.055,.43,'#6c8283'],[-.26,.13,-.24,.055,.72,.055,'#778d8d'],[.205,.13,-.24,.055,.72,.055,'#778d8d'],[-.26,.80,-.244,.52,.055,.06,'#86999a'],[-.27,0,.06,.11,.105,.10,'#303542'],[.16,0,.06,.11,.105,.10,'#303542'],[-.19,.14,-.12,.39,.26,.29,'#a28765'],[-.045,.40,-.12,.07,.01,.29,'#c3a777']],
+  sinsaStation:[[-.27,0,-.17,.54,.09,.34,'#615a54'],[-.125,.09,-.10,.25,1.42,.20,'#66616a'],[-.27,1.16,-.14,.54,.43,.28,'#b76d46'],[-.22,1.23,.142,.44,.28,.023,'#e39a64'],[-.055,1.29,.17,.11,.17,.017,'#fff1d7'],[-.025,1.39,.191,.04,.03,.01,'#e39a64'],[-.025,1.32,.191,.04,.03,.01,'#e39a64']],
+  ginkgoSeat:[[-.43,0,-.24,.86,.25,.48,'#7d7773'],[-.39,.245,-.20,.78,.055,.39,'#5b584e'],[-.43,.29,.10,.86,.064,.14,'#a48061'],[-.43,.29,-.24,.14,.064,.36,'#a48061'],[-.10,.28,-.12,.20,.21,.20,'#71614f'],[-.23,.44,-.22,.46,.28,.38,'#978450'],[-.18,.65,-.17,.36,.16,.29,'#c3a45e']],
+  terraceParasol:[[-.13,0,-.11,.26,.055,.22,'#454b54'],[-.024,.055,-.024,.048,.95,.048,'#76777d'],[-.44,.87,-.35,.88,.07,.70,'#797384'],[-.34,.93,-.28,.68,.08,.56,'#bda7a0'],[-.23,1.01,-.18,.46,.054,.36,'#c8b6a8'],[-.035,1.056,-.032,.07,.045,.07,'#dad3c2'],[-.2,.31,-.18,.4,.05,.36,'#a2846d']],
+  boutiqueDisplay:[[-.42,0,-.21,.84,.14,.42,'#403c48'],[-.39,.14,-.19,.78,.58,.05,'#686074'],[-.39,.14,-.14,.055,.59,.32,'#afa49c'],[.335,.14,-.14,.055,.59,.32,'#afa49c'],[-.39,.72,-.19,.78,.05,.37,'#b6ada3'],[-.13,.14,-.06,.26,.16,.19,'#5c5366'],[-.17,.30,-.08,.34,.3,.21,'#a47889'],[-.055,.60,-.047,.11,.082,.1,'#c3a98f']],
+  galleryTotem:[[-.34,0,-.23,.68,.12,.46,'#6c6b76'],[-.20,.12,-.14,.40,.30,.28,'#59667b'],[-.11,.40,-.13,.40,.18,.26,'#799391'],[.01,.58,-.10,.29,.28,.21,'#8aa6a1'],[-.21,.48,.133,.12,.055,.014,'#c5bda8']]
+};
+const DISTRICT_STATION_LABELS={
+  nonStation:['7 논현역','#626f40',1.48,.177],
+  sinsaStation:['3 신사역','#a45c39',1.47,.205]
+};
+const DISTRICT_PLACEMENTS={
+  nonhyeon:[
+    ['nonStation',35,43],['nonStation',44,42],
+    ['marketAwning',24,37],['marketAwning',29,37],['marketTray',24,38],['marketTray',29,38],
+    ['furnitureRack',46,80],['furnitureRack',54,82],['deliveryDolly',45,77],['deliveryDolly',54,85]
+  ],
+  sinsa:[
+    ['sinsaStation',35,79],['sinsaStation',44,78],
+    ['ginkgoSeat',59,29],['ginkgoSeat',62,37],['ginkgoSeat',59,63],
+    ['terraceParasol',58,25],['terraceParasol',63,57],
+    ['boutiqueDisplay',58,34],['boutiqueDisplay',63,65],
+    ['galleryTotem',24,82],['galleryTotem',30,82]
+  ]
+};
 const DECO={
+  ...DISTRICT_PROPS,
   ...STREET_SMALL_PROPS,
   lamp:[[-.08,0,-.08,.16,.15,.16,'#3a3e44'],[-.04,0,-.04,.08,2.2,.08,'#4a4e54'],[-.03,2.12,-.03,.06,.06,.52,'#4a4e54'],[-.09,2.04,.38,.18,.08,.24,'#3a3e44'],[-.07,2.01,.4,.14,.03,.2,'#fff2c0',1]],
   signal:[[-.04,0,-.04,.08,1.9,.08,'#4a4e54'],[-.03,1.84,-.03,.06,.06,.3,'#4a4e54'],[-.08,1.5,.24,.16,.42,.12,'#2a2c30'],[-.05,1.81,.36,.1,.08,.01,'#ff3a2a',1],[-.05,1.69,.36,.1,.08,.01,'#5a4a20'],[-.05,1.57,.36,.1,.08,.01,'#204a2a']],
@@ -7035,6 +7067,20 @@ function decorList(){
   const roadDir=(x,y,rt)=>{const r=v=>rt.includes(v);return r(at(x,y+1))?0:r(at(x-1,y))?1:r(at(x,y-1))?2:r(at(x+1,y))?3:-1};
   const cell=new Map(),spaced=(id,x,y,g)=>{const k=id+(x/g|0)+','+(y/g|0);if(cell.has(k))return false;cell.set(k,1);return true};
   const add=(id,x,y,r)=>{o.push({id,x:x+.5,y:y+.5,r:r||0});bad.add(y*MW+x)};
+  // 기준 지점 주변의 빈 보도나 골목을 찾는다. 출입구·계단·전리품에는 놓지 않는다.
+  for(const [id,ax,ay] of DISTRICT_PLACEMENTS[G.zone]||[]){
+    let best=null,score=Infinity;
+    for(let y=ay-7;y<=ay+7;y++)for(let x=ax-7;x<=ax+7;x++){
+      if(sd(x,y)||bad.has(y*MW+x)||![1,3].includes(at(x,y)))continue;
+      const d=(x-ax)**2+(y-ay)**2;
+      if(d<score){best={x,y};score=d}
+    }
+    if(best){
+      const {x,y}=best,r=roadDir(x,y,[0,4]);
+      add(id,x,y,r<0?0:r);
+    }
+  }
+  const district=o.slice();
   for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=y*MW+x;if(bad.has(i))continue;const t=tile[i],h=H(x,y,1),h2=H(x,y,2);
     if(solid[i])continue;
     if(isStreet()){
@@ -7075,7 +7121,7 @@ function decorList(){
       item.x+=dx*shift;item.y+=dy*shift;
     }
   }
-  DECO_C={key,list:o,small:o.slice(originalCount)};return o;
+  DECO_C={key,list:o,small:[...district,...o.slice(originalCount)]};return o;
 }
 function rotPart(p,k){if(!k)return p;let x0=p[0],x1=p[0]+p[3],z0=p[2],z1=p[2]+p[5];const pts=[[x0,z0],[x1,z1]].map(([x,z])=>k===1?[-z,x]:k===2?[-x,-z]:[z,-x]);
   const ax=Math.min(pts[0][0],pts[1][0]),az=Math.min(pts[0][1],pts[1][1]);return [ax,p[1],az,Math.abs(pts[0][0]-pts[1][0]),p[4],Math.abs(pts[0][1]-pts[1][1]),p[6],p[7]]}
@@ -7088,6 +7134,16 @@ function v3decor(){
   for(const d of list){const m=G.area?.interior?interiorPropParts(d.id):DECO[d.id];if(!m)continue;const sx=d.sx||1;for(const p0 of m){const p=rotPart(p0,d.r),q={x:d.x+p[0]*sx,y:p[1],z:d.y+p[2],w:p[3]*sx,h:p[4],d:p[5],c:p[6]};
       if(d.id==='lamp'&&p[7]){if(d.lit){q.li=LL.length;lampG.push(q)}else{q.c='#4a4a46';boxes.push(q)}}else(p[7]?glow:boxes).push(q)}
     if(d.id==='lamp'&&d.lit){const hd=rotPart([0,0,.5,0,0,0],d.r);LL.push({x:d.x+hd[0],z:d.y+hd[2],s:d.s})}}
+  for(const d of list){
+    const label=DISTRICT_STATION_LABELS[d.id];if(!label)continue;
+    const [name,bg,height,offset]=label,angle=-d.r*Math.PI/2;
+    V3.districtSignTextures??={};
+    const map=V3.districtSignTextures[d.id]??=v3sign(name,bg);
+    const sign=new T3.Mesh(new T3.PlaneGeometry(.43,.10),new T3.MeshBasicMaterial({map}));
+    sign.rotation.y=angle;
+    sign.position.set(d.x+Math.sin(angle)*offset,height,d.y+Math.cos(angle)*offset);
+    g.add(sign);
+  }
   V3.lampList=LL;
   const mk=(list,mat,shadow)=>{if(!list.length)return;const im=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),mat,list.length),M=new T3.Matrix4(),col=new T3.Color();
     list.forEach((b,i)=>{M.makeScale(b.w,b.h,b.d);M.setPosition(b.x+b.w/2,b.y+b.h/2,b.z+b.d/2);im.setMatrixAt(i,M);col.set(b.c);im.setColorAt(i,col)});
