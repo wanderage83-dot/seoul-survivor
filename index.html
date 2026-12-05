@@ -370,8 +370,8 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 .bar{background:#0d1422;box-shadow:inset 0 0 0 1px #bdc7e529}
 .bar i{box-shadow:inset 0 1px #fff4da40}
 #viewseg button.on{background:linear-gradient(#f3d597,#d9ad60);color:#211a19}
-#mono{position:fixed;z-index:8;left:0;top:0;transform:translate(-50%,-100%);max-width:min(240px,62vw);padding:6px 11px;border-radius:12px;background:rgba(250,246,236,.94);color:#1b1a17;font-size:13px;line-height:1.4;font-weight:600;text-align:center;word-break:keep-all;pointer-events:none;opacity:0;visibility:hidden;box-shadow:0 3px 10px rgba(0,0,0,.4);transition:opacity .25s}
-#mono::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(250,246,236,.94)}
+#mono{position:fixed;z-index:8;left:0;top:0;transform:translate(-50%,-100%);max-width:min(190px,48vw);padding:3px 8px;border-radius:9px;background:rgba(16,20,26,.58);color:#f4efe2;font-size:11.5px;line-height:1.35;font-weight:600;text-align:center;word-break:keep-all;pointer-events:none;opacity:0;visibility:hidden;text-shadow:0 1px 2px #000;transition:opacity .25s}
+#mono::after{content:'';position:absolute;left:50%;bottom:-4px;margin-left:-4px;border:4px solid transparent;border-bottom:0;border-top-color:rgba(16,20,26,.58)}
 #mono.on{visibility:visible;opacity:1;animation:monoIn .28s ease-out}
 @keyframes monoIn{from{transform:translate(-50%,-80%) scale(.85);opacity:0}to{transform:translate(-50%,-100%);opacity:1}}
 @media (prefers-reduced-motion:reduce){#mono.on{animation:none}}
@@ -499,9 +499,9 @@ body.touch #goal:not(.open) .qm b:before{content:'🏁 '}body.touch #goal:not(.o
 .quests .qlist{background:#152033;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.6;color:#9aa6b8}
 .quests .qlist .c{color:#fff;font-weight:700}.quests .qlist .d{color:#7d9a74;text-decoration:line-through}
 .quests .qdone{margin-top:10px;font-size:12px;color:#8a96a8}.quests .qdone summary{cursor:pointer;padding:6px 2px;color:#7d9a74}.quests .qdone div{padding:2px 6px}
-#allymono{position:fixed;z-index:8;left:0;top:0;transform:translate(-50%,-100%);max-width:min(250px,64vw);padding:6px 11px;border-radius:12px;background:rgba(236,244,250,.95);border:2px solid var(--ac,#5aa7e0);color:#14181d;font-size:13px;line-height:1.4;font-weight:600;text-align:center;word-break:keep-all;pointer-events:none;opacity:0;visibility:hidden;box-shadow:0 3px 10px rgba(0,0,0,.4);transition:opacity .25s}
-#allymono b{display:block;font-size:10.5px;color:#3a4654;font-weight:700;margin-bottom:1px}
-#allymono::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:var(--ac,#5aa7e0)}
+#allymono{position:fixed;z-index:8;left:0;top:0;transform:translate(-50%,-100%);max-width:min(200px,50vw);padding:3px 8px;border-radius:9px;background:rgba(16,20,26,.58);border:1px solid var(--ac,#5aa7e0);color:#f4efe2;font-size:11.5px;line-height:1.35;font-weight:600;text-align:center;word-break:keep-all;pointer-events:none;opacity:0;visibility:hidden;text-shadow:0 1px 2px #000;transition:opacity .25s}
+#allymono b{display:inline;font-size:10.5px;color:var(--ac,#5aa7e0);font-weight:700;margin-right:4px}
+#allymono::after{content:'';position:absolute;left:50%;bottom:-4px;margin-left:-4px;border:4px solid transparent;border-bottom:0;border-top-color:var(--ac,#5aa7e0)}
 #allymono.on{visibility:visible;opacity:1;animation:monoIn .28s ease-out}
 #raidhud .rh-top u{text-decoration:none;background:#c0503a;color:#fff;border-radius:6px;padding:0 6px;margin-left:4px;font-size:12px}
 #raidhud .rh-bar.low{animation:rhlow .5s infinite alternate}@keyframes rhlow{to{box-shadow:0 0 0 2px #ff5a4a,0 0 12px #ff3a2a}}
@@ -8392,16 +8392,16 @@ const MONO_LINES={
   kill:['…미안해요. 쉬어요.','하나 처리.','후… 손이 떨리네.','누군가의 가족이었겠지.'],
   hit:['윽! 물렸나?','아파… 방심했어.','떨어져, 떨어지라고!'],
 };
-const MONO_CD={bleed:25,danger:30,hit:20,kill:40};
+const MONO_CD={bleed:40,danger:45,hit:35,kill:70};
 const MONO={on:(()=>{try{return localStorage.getItem(MONO_KEY)!=='0'}catch(e){return true}})(),until:0,last:-99,cd:{},el:null,acc:0,n:{}};
 function monoSet(on){MONO.on=!!on;try{localStorage.setItem(MONO_KEY,on?'1':'0')}catch(e){}if(!on)monoHide()}
 function monoHide(){if(MONO.el)MONO.el.classList.remove('on');MONO.until=0}
 function monoSay(k,force){if(!MONO.on||!G||!P||!MONO_LINES[k])return false;const now=performance.now()/1000;
-  if(!force&&(now-MONO.last<6||now<(MONO.cd[k]||0)))return false;
+  if(!force&&(now-MONO.last<16||now<(MONO.cd[k]||0)||now<(AT.until||0)||now-(AT.last||-99)<6))return false;
   const L=MONO_LINES[k],i=(MONO.n[k]=(MONO.n[k]||0)+1)%L.length;
   if(!MONO.el){MONO.el=document.createElement('div');MONO.el.id='mono';MONO.el.setAttribute('aria-live','polite');document.body.appendChild(MONO.el)}
   MONO.el.textContent=L[i];MONO.el.classList.remove('on');void MONO.el.offsetWidth;MONO.el.classList.add('on');
-  MONO.last=now;MONO.until=now+3.4;MONO.cd[k]=now+(MONO_CD[k]||50);monoPlace();return true}
+  MONO.last=now;MONO.until=now+2.6;MONO.cd[k]=now+(MONO_CD[k]||90);monoPlace();return true}
 function monoPlace(){if(!MONO.el||!P)return;if(eyeView()){MONO.el.style.left=innerWidth/2+'px';MONO.el.style.top=Math.round(innerHeight*.62)+'px';MONO.el.style.opacity='';return}const p=v3on()?v3proj(P.x,P.y,2.3):toScreen(P.x,P.y);if(!p||!isFinite(p.x)||p.behind){MONO.el.style.opacity=0;return}
   const y=v3on()?p.y:p.y-58*zoom*(typeof characterScale2D==='function'?characterScale2D()/.64:1);
   MONO.el.style.left=Math.max(90,Math.min(innerWidth-90,p.x))+'px';MONO.el.style.top=Math.max(60,y)+'px';MONO.el.style.opacity=''}
@@ -8454,15 +8454,15 @@ const ALLY_LINES={
     rain:['빗소리 덕에 우리 발소리도 묻혀요.'],
     zone:{gangnam:['저기 PC방에서 밤새고 나왔어요. 그날 아침에.'],subway:['역무실에 무전기 있을 거예요. 꼭 들러요.'],nonhyeon:['재난문자 보내는 사람, 여기 어디서 듣고 있을까요?'],sinsa:['장터 사람들도 무전 듣고 있을지 몰라요.'],bridge:['여기서부턴 신호가 잘 잡혀요. 남산이 가까워서요.'],namsan:['서하늘 상병… 문자 친 사람이 진짜 있었어요.','송신기 고치는 건 저한테 맡겨요. 이러려고 동아리 했나 봐요.']}}
 };
-const ALLY_CD={danger:22,kill:30,hurt:25,fever:40,thirst:40,zone:55,idle:45,night:60,rain:80,dark:70};
+const ALLY_CD={danger:40,kill:60,hurt:40,fever:60,thirst:60,zone:70,idle:110,night:90,rain:120,dark:100};
 const AT={el:null,until:0,last:-99,cd:{},n:{},acc:0,lastIdle:0};
 function allySay(k,force){if(!MONO.on||!G||!ALLY)return false;const L0=ALLY_LINES[ALLY.id];if(!L0)return false;
   const L=k==='zone'?(L0.zone||{})[G.zone]:L0[k];if(!L||!L.length)return false;const now=performance.now()/1000;
-  if(!force&&(now-AT.last<9||now<(AT.cd[k]||0)||now<MONO.until))return false;
+  if(!force&&(now-AT.last<20||now<(AT.cd[k]||0)||now<MONO.until||now-MONO.last<6))return false;
   const key=k==='zone'?'z:'+G.zone:k,i=(AT.n[key]=(AT.n[key]??-1)+1)%L.length;
   if(!AT.el){AT.el=document.createElement('div');AT.el.id='allymono';AT.el.setAttribute('aria-live','polite');document.body.appendChild(AT.el)}
   const d=SURV[ALLY.id];AT.el.style.setProperty('--ac',d.col);AT.el.innerHTML=`<b>${d.n}</b>${L[i]}`;AT.el.classList.remove('on');void AT.el.offsetWidth;AT.el.classList.add('on');
-  AT.last=now;AT.until=now+4;AT.cd[k]=now+(ALLY_CD[k]||45);allyPlace();return true}
+  AT.last=now;AT.until=now+3;AT.cd[k]=now+(ALLY_CD[k]||90);allyPlace();return true}
 function allyHide(){if(AT.el)AT.el.classList.remove('on');AT.until=0}
 function allyPlace(){if(!AT.el)return;if(!ALLY){allyHide();return}const p=v3on()?v3proj(ALLY.x,ALLY.y,2.3):toScreen(ALLY.x,ALLY.y);if(!p||!isFinite(p.x)||p.behind){AT.el.style.opacity=0;return}
   const y=v3on()?p.y:p.y-58*zoom*(typeof characterScale2D==='function'?characterScale2D()/.64:1);
