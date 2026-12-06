@@ -628,10 +628,11 @@ const ITEMS={
   fitting:{n:'보강 부품',ic:'🧩',mat:1}, toolroll:{n:'휴대 공구',ic:'🧰',tool:1},
   bow:{n:'활',ic:'🏹',wpn:1}, pipegun:{n:'사제 총',ic:'🔫',wpn:1}, slug:{n:'사제탄',ic:'▪',ammo:1}, pistol:{n:'권총',ic:'🔫',wpn:1}, shotgun:{n:'산탄총',ic:'🔫',wpn:1},
   arrow:{n:'화살',ic:'➶',ammo:1}, cartridge:{n:'권총탄',ic:'▰',ammo:1}, shell:{n:'산탄',ic:'▮',ammo:1},
-  pipe:{n:'쇠파이프',ic:'🔧',wpn:1}, bat:{n:'야구방망이',ic:'🏏',wpn:1}, nailbat:{n:'못방망이',ic:'🏏',wpn:1}, shovel:{n:'삽',ic:'⛏',wpn:1}, axe:{n:'소방도끼',ic:'🪓',wpn:1}
+  plank:{n:'각목 몽둥이',ic:'🪵',wpn:1}, pipe:{n:'쇠파이프',ic:'🔧',wpn:1}, bat:{n:'야구방망이',ic:'🏏',wpn:1}, nailbat:{n:'못방망이',ic:'🏏',wpn:1}, shovel:{n:'삽',ic:'⛏',wpn:1}, axe:{n:'소방도끼',ic:'🪓',wpn:1}
 };
 const WEAP={
   fist:{n:'맨주먹',dmg:4,dur:Infinity,cd:.8,reach:36,col:'#e0c09a'},
+  plank:{n:'각목 몽둥이',dmg:10,dur:16,cd:.45,reach:50,col:'#b08a5a'},
   pipe:{n:'쇠파이프',dmg:14,dur:40,cd:.45,reach:54,col:'#b9bcc2'},
   spear:{n:'각목창',dmg:15,dur:30,cd:.5,reach:72,col:'#a07a4a'},
   bat:{n:'야구방망이',dmg:12,dur:30,cd:.4,reach:52,col:'#c9a36a'},
@@ -727,11 +728,13 @@ const RECIPES=[
   {c:'def',n:'쥐덫',need:{scrap:1,string:1},out:{rattrap:1},hand:1,key:'string',d:'골목·지하에 놓으면 1분쯤 뒤 쥐가 걸린다'},
   {c:'med',n:'소독 붕대',need:{bandage:1,soju:1},out:{cleanband:1},hand:1,key:'soju',d:'체력 +30 · 감염 −10'},
   {c:'tool',n:'폭죽 ×2',need:{parts:1,cloth:1,tape:1},out:{fire:2},d:'던져서 좀비를 끌어낸다'},
-  {c:'arms',stage:0,n:'쇠파이프',need:{scrap:2,tape:1},out:{pipe:1},d:'공격 14 · 내구 40'},
-  {c:'arms',stage:0,n:'각목창',need:{wood:1,knife:1,tape:1},out:{spear:1},key:'knife',d:'공격 15 · 내구 30 · 멀리서 찌른다(사거리 72)'},
-  {c:'arms',stage:0,n:'화염병',need:{soju:1,cloth:1},out:{molotov:1},hand:1,key:'soju',d:'던지면 4초 불길 · 좀비 무리를 태운다 · 큰 소리'},
+  {c:'arms',stage:0,n:'각목 몽둥이',hand:1,need:{wood:1,cloth:1},out:{plank:1},d:'나무판에 천을 감아 손잡이를 만든 급조 몽둥이 · 길에서 바로 · 금방 부러진다'},
+  {c:'arms',stage:0,n:'쇠파이프',hand:1,need:{scrap:2,tape:1},out:{pipe:1},d:'공격 14 · 내구 40'},
+  {c:'arms',stage:0,n:'각목창',hand:1,knife:1,need:{wood:1,tape:1},out:{spear:1},key:'knife',d:'공격 15 · 내구 30 · 멀리서 찌른다(사거리 72)'},
+  {c:'arms',stage:0,n:'화염병',hand:1,need:{soju:1,cloth:1},out:{molotov:1},hand:1,key:'soju',d:'던지면 4초 불길 · 좀비 무리를 태운다 · 큰 소리'},
   {c:'arms',stage:0,n:'부탄가스 폭탄',need:{butane:2,tape:1,nail:2},out:{bomb:1},hand:1,key:'butane',d:'1.5초 뒤 폭발 · 넓게 큰 피해 · 가까우면 나도 다친다'},
   {c:'arms',stage:0,n:'못방망이',need:{blank:2,scrap:1},out:{nailbat:1},d:'시작 무기가 닳기 전에 마련할 근접 무기'},
+  {c:'arms',stage:0,n:'급조 못방망이',hand:1,need:{wood:2,nail:3},out:{nailbat:1},d:'나무판 두 장을 겹쳐 못을 박는다 · 길에서 바로 · 작업대 것과 같은 못방망이'},
   {c:'parts',stage:0,n:'손질 목재',need:{wood:2},out:{blank:2},camp:1,batch:1,d:'못방망이·활·화살·산탄총에 쓰는 재료'},
   {c:'parts',stage:0,n:'결속 끈',need:{cloth:1,tape:1},out:{binding:2},hand:1,batch:1,d:'현장에서 묶어 두면 공구와 장비를 만들 때 쓸 수 있다'},
   {c:'parts',stage:0,n:'보강 부품',need:{scrap:2,parts:1},out:{fitting:1},camp:1,batch:1,d:'원거리 무기와 방검 조끼에 쓰는 공용 부품'},
@@ -2038,7 +2041,7 @@ const ATTACK_MOTION={
   fire:{duration:.24,frames:[[-3,10,-4,34,13,0,6],[-2,11,-4,32,15,0,4],[0,14,-4,29,16,0,0],[0,12,-4,28,16,0,0],[0,7,-4,25,13,1,0]]},
   blast:{duration:.42,frames:[[-4,9,-5,33,24,0,8],[-3,10,-5,32,26,0,6],[0,14,-4,29,27,0,0],[0,10,-5,25,23,0,-4],[0,7,-5,24,21,0,-3]]}
 };
-const ATTACK_KIND={fist:'fist',pipe:'sweep',bat:'sweep',nailbat:'sweep',spear:'thrust',shovel:'scoop',axe:'chop',bow:'draw',pipegun:'fire',pistol:'fire',shotgun:'blast'};
+const ATTACK_KIND={fist:'fist',plank:'sweep',pipe:'sweep',bat:'sweep',nailbat:'sweep',spear:'thrust',shovel:'scoop',axe:'chop',bow:'draw',pipegun:'fire',pistol:'fire',shotgun:'blast'};
 const ATTACK_W=112,ATTACK_H=80,ATTACK_FRAMES=5;
 // 방향별 기본 스프라이트에서 기존 손과 파이프가 겹치는 부분.
 const ATTACK_ERASE=[
@@ -2099,7 +2102,7 @@ function paintAttackWeapon(c,id,hand,tip){
   attackStroke(c,hand,tip,4,outline);
   attackStroke(c,hand,tip,2,id==='pipe'?metal:wood);
   if(id==='spear'){attackStroke(c,at(.79),at(.96),5,outline);attackStroke(c,at(.83),tip,2,'#d7d4d4');return}
-  if(id==='bat'||id==='nailbat'){
+  if(id==='bat'||id==='nailbat'||id==='plank'){
     attackStroke(c,at(.48),tip,6,outline);
     attackStroke(c,at(.48),tip,3,id==='bat'?'#cf9c69':'#99725b');
     if(id==='nailbat')for(const t of [.66,.80,.96]){
@@ -2163,7 +2166,7 @@ Object.assign(ITEMS,{
   helmet:{n:'오토바이 헬멧',ic:'⛑'}, padding:{n:'두꺼운 패딩',ic:'🧥'}, vest:{n:'방검 조끼',ic:'🦺'},
   backpack:{n:'등산 배낭',ic:'🎒'}, light:{n:'손전등',ic:'🔦'}, battery:{n:'건전지',ic:'🔋'}
 });
-const WT={pipegun:1.4,slug:.04,blank:.45,binding:.08,paddingkit:.2,bow:1.2,pistol:1,shotgun:3.2,arrow:.04,cartridge:.025,shell:.05,fitting:.35,toolroll:.8,cable:.3,spear:1.4,molotov:.5,bomb:.8,zip:.05,nail:.1,string:.1,bottle:.3,cardoor:6,fence:2,sandbag:4,jang:.5,plankbar:1,tripwire:.3,glass:.5,rattrap:.4,rod:.6,fish:.4,maeuntang:.7,dog:6,dogmeat:.4,suyuk:.6,bosin:.8,jerky:.1,ssuk:.05,ssukddeok:.2,ssukoint:.1,rat:.3,pigeon:.4,ratmeat:.2,birdmeat:.2,knife:.3,burner:1.2,butane:.3,rice:1,kimchi:.4,spam:.3,soju:.4,skewer:.3,ratramen:.6,baeksuk:.6,budae:.7,kjj:.6,jumeok:.2,cleanband:.05,rotten:.3,can:.4,ramen:.2,veg:.3,water:.5,bandage:.05,anti:.05,fire:.2,scrap:1,cloth:.2,wood:.8,tape:.1,parts:.3,pipe:1.5,bat:1,nailbat:1.3,shovel:2,axe:2.5,helmet:1.2,padding:.9,vest:3,backpack:.8,light:.3,battery:.1};
+const WT={plank:.8,pipegun:1.4,slug:.04,blank:.45,binding:.08,paddingkit:.2,bow:1.2,pistol:1,shotgun:3.2,arrow:.04,cartridge:.025,shell:.05,fitting:.35,toolroll:.8,cable:.3,spear:1.4,molotov:.5,bomb:.8,zip:.05,nail:.1,string:.1,bottle:.3,cardoor:6,fence:2,sandbag:4,jang:.5,plankbar:1,tripwire:.3,glass:.5,rattrap:.4,rod:.6,fish:.4,maeuntang:.7,dog:6,dogmeat:.4,suyuk:.6,bosin:.8,jerky:.1,ssuk:.05,ssukddeok:.2,ssukoint:.1,rat:.3,pigeon:.4,ratmeat:.2,birdmeat:.2,knife:.3,burner:1.2,butane:.3,rice:1,kimchi:.4,spam:.3,soju:.4,skewer:.3,ratramen:.6,baeksuk:.6,budae:.7,kjj:.6,jumeok:.2,cleanband:.05,rotten:.3,can:.4,ramen:.2,veg:.3,water:.5,bandage:.05,anti:.05,fire:.2,scrap:1,cloth:.2,wood:.8,tape:.1,parts:.3,pipe:1.5,bat:1,nailbat:1.3,shovel:2,axe:2.5,helmet:1.2,padding:.9,vest:3,backpack:.8,light:.3,battery:.1};
 const GEAR={helmet:{slot:'head',def:.12,bite:0},padding:{slot:'body',def:.08,bite:.3},vest:{slot:'body',def:.25,bite:.15},backpack:{slot:'pack',cap:10},light:{slot:'light'}};
 const SLOTS=[['weapon','무기'],['head','머리'],['body','몸'],['pack','가방'],['light','손전등']];
 LOOT.trunk.t.push(['helmet',.06],['light',.08],['battery',.15]);
@@ -2185,7 +2188,7 @@ const kg=v=>(Math.round(v*10)/10).toFixed(1);
 /* 가방 칸: 가방은 W×H 칸 격자(기본 6×4, 배낭 8×5, 박도윤 동행 +1줄). 물건마다 크기(SZ)와 한 칸 묶음 수(STK).
    P.bag(종류별 개수)이 원본이고 P.lay(칸 배치)는 relayout이 맞춘다: 있던 자리는 그대로, 새로 생긴 묶음은 빈자리에(못 들어가면 회전).
    sortInv('type'|'size'): 정렬(종류별) / 정리(큰 것부터 빈틈없이). 못 들어간 묶음은 x=-1(넘침). */
-const SZ={pipegun:[1,3],bow:[1,3],pistol:[1,2],shotgun:[1,4],toolroll:[2,1],cable:[1,1],spear:[1,4],molotov:[1,2],bomb:[1,1],zip:[1,1],nail:[1,1],string:[1,1],bottle:[1,1],cardoor:[2,3],fence:[1,3],sandbag:[2,1],jang:[1,1],plankbar:[1,2],tripwire:[1,1],glass:[1,1],rattrap:[1,1],rod:[1,3],fish:[1,1],maeuntang:[1,1],dog:[2,2],dogmeat:[1,1],suyuk:[1,1],bosin:[1,1],jerky:[1,1],ssuk:[1,1],ssukddeok:[1,1],ssukoint:[1,1],rat:[1,1],pigeon:[1,1],ratmeat:[1,1],birdmeat:[1,1],knife:[1,2],burner:[2,1],butane:[1,1],rice:[1,2],kimchi:[1,1],spam:[1,1],soju:[1,2],skewer:[1,1],ratramen:[1,1],baeksuk:[1,1],budae:[1,1],kjj:[1,1],jumeok:[1,1],cleanband:[1,1],rotten:[1,1],can:[1,1],ramen:[1,1],veg:[1,1],water:[1,2],bandage:[1,1],anti:[1,1],fire:[1,1],scrap:[2,1],cloth:[1,1],wood:[1,3],tape:[1,1],parts:[1,1],pipe:[1,3],bat:[1,3],nailbat:[1,3],shovel:[1,4],axe:[2,3],helmet:[2,2],padding:[2,2],vest:[2,3],backpack:[2,2],light:[1,2],battery:[1,1]};
+const SZ={plank:[1,3],pipegun:[1,3],bow:[1,3],pistol:[1,2],shotgun:[1,4],toolroll:[2,1],cable:[1,1],spear:[1,4],molotov:[1,2],bomb:[1,1],zip:[1,1],nail:[1,1],string:[1,1],bottle:[1,1],cardoor:[2,3],fence:[1,3],sandbag:[2,1],jang:[1,1],plankbar:[1,2],tripwire:[1,1],glass:[1,1],rattrap:[1,1],rod:[1,3],fish:[1,1],maeuntang:[1,1],dog:[2,2],dogmeat:[1,1],suyuk:[1,1],bosin:[1,1],jerky:[1,1],ssuk:[1,1],ssukddeok:[1,1],ssukoint:[1,1],rat:[1,1],pigeon:[1,1],ratmeat:[1,1],birdmeat:[1,1],knife:[1,2],burner:[2,1],butane:[1,1],rice:[1,2],kimchi:[1,1],spam:[1,1],soju:[1,2],skewer:[1,1],ratramen:[1,1],baeksuk:[1,1],budae:[1,1],kjj:[1,1],jumeok:[1,1],cleanband:[1,1],rotten:[1,1],can:[1,1],ramen:[1,1],veg:[1,1],water:[1,2],bandage:[1,1],anti:[1,1],fire:[1,1],scrap:[2,1],cloth:[1,1],wood:[1,3],tape:[1,1],parts:[1,1],pipe:[1,3],bat:[1,3],nailbat:[1,3],shovel:[1,4],axe:[2,3],helmet:[2,2],padding:[2,2],vest:[2,3],backpack:[2,2],light:[1,2],battery:[1,1]};
 const STK={slug:15,blank:4,binding:8,paddingkit:4,arrow:15,cartridge:24,shell:12,fitting:4,cable:2,molotov:2,bomb:1,zip:5,nail:6,string:4,bottle:3,fence:2,sandbag:1,jang:3,plankbar:2,tripwire:3,glass:2,rattrap:2,fish:3,maeuntang:2,dogmeat:4,suyuk:2,bosin:2,jerky:5,ssuk:5,ssukddeok:4,ssukoint:4,rat:3,pigeon:2,ratmeat:4,birdmeat:4,butane:2,rice:2,kimchi:3,spam:4,soju:2,skewer:4,ratramen:2,baeksuk:2,budae:2,kjj:2,jumeok:4,cleanband:5,rotten:4,can:4,ramen:4,veg:4,water:2,bandage:5,anti:5,fire:3,scrap:3,cloth:5,wood:2,tape:5,parts:5,battery:6};
 const CAT=id=>WEAP[id]?0:GEAR[id]?1:(ITEMS[id].food||ITEMS[id].water)?2:(ITEMS[id].hp||ITEMS[id].inf||id==='battery'||id==='fire')?3:4;
 function gridWH(){const big=P.eq&&P.eq.pack,extra=(ALLY&&ALLY.id==='doyun')||(G&&G.state==='base'&&G.follow==='doyun')?1:0;return [big?8:6,(big?5:4)+extra]}
@@ -2442,6 +2445,7 @@ function paintItemIcon(ctx,key){
       line(c.metal,'M11 28 L26 13 M25 10 H30');break;
     case 'bat': bat(c.sand,false);break;
     case 'nailbat': bat(c.wood,true);break;
+    case 'plank': bat(c.wood,false);break;
     case 'spear':
       turn(-.7,()=>{box(3,18,26,4,1.6,c.wood);form(c.metal,'M25 15 L37 20 L25 25 L28 20Z');
         line(c.sand,'M22 17 V23 M25 17 V23');});break;

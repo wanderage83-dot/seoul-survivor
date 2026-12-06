@@ -155,6 +155,18 @@ async function checkCrafting(page) {
     result.jam = pg.hp === hp1 && P.bag.slug === 1 && P.atkCd > 0;
     R = R0;
     result.fist = WEAP.fist.cd >= .8 && WEAP.fist.dmg <= 4;
+    // 길에서(작업대 없이) 만드는 수제 무기
+    const furn0 = G.furn; G.furn = {};
+    const fieldIx = n => RECIPES.findIndex(r => r.n === n);
+    prepare({wood:4, cloth:1, nail:3, knife:1, tape:1}, {});
+    result.fieldList = ['각목 몽둥이','각목창','급조 못방망이'].every(n => !craftWhy(RECIPES[fieldIx(n)], true));
+    craft(fieldIx('각목 몽둥이'), true);
+    craft(fieldIx('각목창'), true);
+    craft(fieldIx('급조 못방망이'), true);
+    result.fieldCraft = P.bag.plank === 1 && P.bag.spear === 1 && P.bag.nailbat === 1 && P.bag.knife === 1 && !P.bag.wood && !P.bag.nail;
+    result.fieldPlank = WEAP.plank.dmg > WEAP.fist.dmg && ATTACK_KIND.plank === 'sweep';
+    result.fieldHtml = craftList(true).includes('각목 몽둥이');
+    G.furn = furn0;
     const icons = Object.keys(ITEMS).map(id => itemIcon(id));
     result.iconCoverage = icons.every(icon => icon.startsWith('data:image/png;base64,'));
     result.distinct = new Set(['bow','pistol','shotgun','arrow','cartridge','shell','wood','blank','binding','paddingkit','fitting'].map(id=>itemIcon(id))).size === 11;

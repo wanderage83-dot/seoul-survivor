@@ -234,7 +234,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     {const hm=await p.evaluate(()=>{const r={};Z=[];if(G.area)exitToStreet();G.furn={};P.bag={can:1};
       P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.6)*T;enterNow();r.room=inHome()&&G.state==='field'&&P.bag.can===1;openBase();emptyBag();r.room=r.room&&!P.bag.can&&G.stash.can>=1;leaveBase();
       r.walk=!hitsSolid(P.x,P.y,P.r)&&furnList().length===3;
-      const ix=n=>RECIPES.findIndex(q=>q.n===n);r.locked=craftWhy(RECIPES[ix('쇠파이프')],false)==='작업대 필요';
+      const ix=n=>RECIPES.findIndex(q=>q.n===n);r.locked=craftWhy(RECIPES[ix('손질 목재')],false)==='작업대 필요';
       Object.assign(G.stash,{wood:10,scrap:10,cloth:10,nail:5});craft(ix('🛠 작업대'));r.bench=hasF('workbench')&&furnList().includes('workbench')&&craftWhy(RECIPES[ix('쇠파이프')],false)!=='작업대 필요';
       craft(ix('🛌 매트리스 침대'));r.bed2=hasF('bed2')&&!furnList().includes('bed');
       $('#modal').classList.remove('on');G.state='field';
