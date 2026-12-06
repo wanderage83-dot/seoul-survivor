@@ -308,7 +308,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     await p.evaluate(()=>{Z=[];P.hp=100;P.bleed=0;if(G.state!=='field'){$('#modal').classList.remove('on');G.state='field'}keys.KeyS=true});await p.waitForTimeout(600);await p.evaluate(()=>{keys.KeyS=false});
     ok(await p.evaluate(()=>P.y>(HOME_TILE.y+1)*T),`${vp.w}: 이동`);
     // 뒤지기
-    const got=await p.evaluate(async()=>{let c=null,win=false;for(const m of conts.filter(c=>c.type==='mart'&&!c.empty&&c.loot==null).slice(0,4)){c=m;P.x=c.x;P.y=c.y+20;Z=[];interact();await __until(()=>G.state==='loot'||!P.search);win=G.state==='loot'&&$('#modal').textContent.includes('전부 줍기');if(win)break}if(!c)return {s:false,c:false};const n0=Object.keys(P.bag).length;if(win)lootAll();closeLoot();return {s:!!P.search,c:(c.empty||c.loot!==null)&&win&&G.state==='field'&&Object.keys(P.bag).length>=n0}});
+    const got=await p.evaluate(async()=>{let c=null,win=false;for(const m of conts.filter(c=>c.type==='mart'&&!c.empty&&c.loot==null&&![...sqNpcs(),...fsNpcs()].some(n=>hyp(n.x-c.x,n.y-c.y)<90)&&!(WANDER&&hyp(WANDER.x-c.x,WANDER.y-c.y)<90)).slice(0,4)){c=m;P.x=c.x;P.y=c.y+20;Z=[];interact();await __until(()=>G.state==='loot'||!P.search);win=G.state==='loot'&&$('#modal').textContent.includes('전부 줍기');if(win)break}if(!c)return {s:false,c:false};const n0=Object.keys(P.bag).length;if(win)lootAll();closeLoot();return {s:!!P.search,c:(c.empty||c.loot!==null)&&win&&G.state==='field'&&Object.keys(P.bag).length>=n0}});
     ok(!got.s&&got.c,`${vp.w}: 편의점 선반 뒤지기 → 전리품 창 → 전부 줍기`);
     // 소리 → 좀비 조사
     ok(await p.evaluate(()=>{spawnZ(P.x+150,P.y);const z=Z[Z.length-1];z.fx=1;z.fy=0;noise(P.x,P.y,200,1);return z.state==='inv'}),`${vp.w}: 소리를 듣고 조사`);

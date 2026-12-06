@@ -212,7 +212,7 @@ body.touch #hotbar b{display:none}
 .steps i{grid-row:span 2;font-style:normal;width:22px;height:22px;border-radius:50%;background:#7a5a1c;color:#fff3d4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.steps b{font-size:13px}.steps span{font-size:11px;color:var(--dim)}
 .help h2{margin:6px 0 8px;font-size:20px}.help .hb{text-align:left;color:var(--ink);font-size:13px;line-height:1.7;min-height:120px}
 .dots{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.dots i{width:8px;height:8px;border-radius:50%;background:#444;cursor:pointer}.dots i.on{background:var(--accent)}
-#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
+#scare{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.82) 100%)}#scare.on{animation:scareA .9s ease-out}@keyframes scareA{0%{opacity:0;background-color:rgba(255,255,255,0)}6%{opacity:1;background-color:rgba(255,240,240,.22)}20%{background-color:rgba(255,255,255,0)}100%{opacity:0}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}}#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
 #goal{min-width:0;padding:6px 9px;font-size:11px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
 #goal-toggle{pointer-events:auto;display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:2px 0;color:#f0c994;font-weight:700;text-align:left;min-height:24px}
 #chapcard{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:7;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s;text-shadow:0 2px 12px #000;background:linear-gradient(90deg,transparent,rgba(0,0,0,.72) 20%,rgba(0,0,0,.72) 80%,transparent);padding:16px 0}
@@ -3692,6 +3692,8 @@ function sfx(name,o){
       nz(out,t,.1,255,1,.27);
       nz(out,t+.045,.18,650,.8,.13,'bandpass');
       break;
+    case 'sting':osc(out,t,'sawtooth',1180,1240,.6,.38);osc(out,t,'square',1253,1320,.6,.22);osc(out,t,'sine',72,38,.7,.9);nz(out,t,.4,3200,.6,.55,'highpass');break;
+    case 'heart':osc(out,t,'sine',64,40,.13,.8);osc(out,t+.2,'sine',58,36,.13,.55);break;
     case 'zhurt':osc(out,t,'sawtooth',220,90,.25,.3);break;
     case 'scream':{const os=osc(out,t,'sawtooth',700,1500,.9,.35,.05);osc(out,t,'square',710,1400,.9,.12,.05);nz(out,t,.9,3000,.7,.15,'highpass');break}
     case 'bark':osc(out,t,'sawtooth',390,135,.12,.28);nz(out,t,.12,820,1.2,.20);break;
@@ -4938,12 +4940,47 @@ function interact(noDoor){
   if(c.loot&&c.loot.length&&!c.pev){openLoot(c);sfx('pick');return}// 이미 뒤졌지만 남겨 둔 물건: 바로 다시 고른다
   P.search={c,t:0};noise(P.x,P.y,70,1);
 }
+/* ───────── 호러: 튀어나오는 좀비·죽은 척하는 시체·심장 소리 ───────── */
+const HORROR={on:!(localStorage.getItem('seoul-survivor-horror')==='0'),t:-99,hb:0,seen:new Set()};
+const horrorOn=()=>HORROR.on&&(!window.__noAnim||window.__scare);
+function scare(x,y,txt){const now=performance.now()/1000;HORROR.t=now;
+  sfx('sting',{x,y,vol:1.4});sfx('groan',{x,y,vol:1.1});
+  const el=$('#scare');if(el){el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+  shake=Math.max(shake,10);hitStop(.14);buzz(70);if(txt)toast(txt,'red','scare');monoSay('scare',true);(G.cnt=G.cnt||{}).scare=(G.cnt.scare||0)+1}
+function rushZ(x,y,type,cd){spawnZ(x,y,type);const z=Z[Z.length-1];z.state='chase';z.lost=0;z.lx=P.x;z.ly=P.y;z.atkCd=cd;const dx=P.x-x,dy=P.y-y,d=hyp(dx,dy)||1;z.fx=dx/d;z.fy=dy/d;return z}
+// 뒤지던 장롱·사물함에서 튀어나옴: 처음 뒤질 때만, 실내·밤일수록 잦다
+function closetBurst(c){if(!horrorOn()||!G||c.loot||c.ambushed||c.drop||c.car||c.pev||c.sq||c.fs||RAID||inHome()||G.zone==='bridge'&&!G.area)return false;
+  if(G.day===1&&G.t<150)return false;if(performance.now()/1000-HORROR.t<25)return false;
+  const night=G.t>NIGHT,p=(c.tx!==undefined?.07:.025)+(night?.06:0)+(G.area?.02:0)+(window.__scare==='closet'?1:0);
+  if(R()>=p)return false;c.ambushed=1;
+  let x=P.x,y=P.y;for(const k of [.55,.35,.75,.15]){const tx=c.x+(P.x-c.x)*k,ty=c.y+(P.y-c.y)*k;if(!hitsSolid(tx,ty,11)){x=tx;y=ty;break}}
+  const z=rushZ(x,y,night&&R()<.35?'runner':'walker',.7);z.burst=1;
+  fx.push({k:'ring',x:c.x,y:c.y-12,vx:0,vy:0,t:0,life:.4,big:1});
+  scare(x,y,`${LOOT[c.type]?LOOT[c.type].n:'안'}에서 무언가 튀어나왔다!`);noise(c.x,c.y,160,1);return true}
+// 죽은 척하는 시체: 층·거리에 시체처럼 누워 있다가 가까이 오면 일어난다
+function lurkSeed(){const key=G.seed+'|'+G.day+'|'+goKey();if(HORROR.seen.has(key))return;
+  if(G.day===1&&G.t<150)return;HORROR.seen.add(key);
+  const night=G.t>NIGHT,n=G.area?(R()<(night?.55:.35)?1:0)+(G.area.b.big&&R()<.5?1:0):(night?3:1)+(window.__scare==='lurk'?1:0);if(!n)return;
+  const list=G.bodies[goKey()]||(G.bodies[goKey()]=[]),pt=P.x/T|0,py=P.y/T|0;let made=0;
+  for(let k=0;k<160&&made<n;k++){let tx,ty;if(G.area){tx=R()*MW|0;ty=R()*MH|0}else{const a=R()*7,r=8+R()*22;tx=pt+Math.cos(a)*r|0;ty=py+Math.sin(a)*r|0}
+    if(!walk(tx,ty)||Math.abs(tx-pt)+Math.abs(ty-py)<6)continue;if(G.area&&inTileAt(tx,ty))continue;if(HOME_TILE&&G.zone==='gangnam'&&!G.area&&Math.abs(tx-HOME_TILE.x)+Math.abs(ty-HOME_TILE.y)<6)continue;
+    list.push({x:(tx+.5)*T,y:(ty+.5)*T,angle:R()*6.28,type:'walker',lurk:1});made++}}
+const inTileAt=(tx,ty)=>{const t=tile[ty*MW+tx];return t===8||t===9||t===10};
+function lurkTick(dt){if(!horrorOn()||!G||G.state!=='field'||inHome()||RAID)return;lurkSeed();
+  const list=bodiesHere();if(!list.length)return;let near=1e9;
+  for(let i=list.length-1;i>=0;i--){const b=list[i];if(!b.lurk)continue;const d=hyp(b.x-P.x,b.y-P.y);near=Math.min(near,d);
+    if(d<260&&R()<dt*.6)b.angle+=(R()-.5)*.08;// 가끔 움찔
+    const trig=P.sneak&&!P.run?38:P.run?110:72;
+    if(d<trig&&los(P.x,P.y,b.x,b.y)){list.splice(i,1);const z=rushZ(b.x,b.y,'walker',P.sneak&&!P.run?1.3:.45);z.rose=1;scare(b.x,b.y,'시체가… 일어났다!')}}
+  HORROR.hb-=dt;if(near<170&&HORROR.hb<=0){HORROR.hb=near<100?.7:1;sfx('heart',{vol:near<100?.8:.5})}}
+function horrorSet(v){HORROR.on=!!v;try{localStorage.setItem('seoul-survivor-horror',v?'1':'0')}catch(e){}}
 function finishSearch(){
   const sr=P.search;P.search=null;
   if(sr.repair){if(RAID&&raidWood()){take(G.stash.wood?G.stash:P.bag,'wood');if(!P.bag.wood)relayout();RAID.hp=Math.min(RAID.max,RAID.hp+50);skGain('craft',1);sfx('craft');toast('바리케이드를 고쳤다 (+50)','green')}return}
   if(sr.fish){if(R()<.65){if(canCarry('fish')){addTo(P.bag,'fish');seenMark();toast('붕어를 낚았다!','green')}else toast('가방이 꽉 찼다','red')}else toast('입질이 없다… 다시 던져 보자');return}
   if(sr.door){if(canCarry('cardoor')){addTo(P.bag,'cardoor');sr.door.car.doorless=1;seenMark();toast('차 문짝을 뜯었다 (바리케이드 재료)','green')}else toast('문짝(2×3칸)이 가방에 안 들어간다','red');noise(P.x,P.y,140,1);return}
   const c=sr.c;skGain('search',1);(G.cnt=G.cnt||{}).search=(G.cnt.search||0)+1;
+  if(closetBurst(c))return;
   if(c.sq){sqFound(c);return}if(c.fs){fsFound(c);return}
   if(c.pev&&!(G.pev||{})[c.pev]){LOOTC=c;pevFound(c);return}
   if(!c.loot){c.loot=rollLoot(c.type,c.tx!==undefined?FLOOR_LOOT:1);if(R()<treeVal('loot')){const t=LOOT[c.type].t.filter(([i])=>!RARE.has(i));if(t.length){c.loot.push(t[R()*t.length|0][0]);toast('✦ 눈썰미 — 하나 더 찾았다','gold','tloot')}}}
@@ -5034,7 +5071,7 @@ function update(dt){
   // 좀비
   for(const z of Z)updateZ(z,dt,night);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
+  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);lurkTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
@@ -5187,6 +5224,7 @@ function settingsScreen(back){
   ${volume('music','배경음악')}
   ${volume('effects','효과음')}
   ${row('자동 공격',AUTO.on?'켜짐':'꺼짐','autoSet(!AUTO.on)')}
+  ${row('놀래키기(호러)',HORROR.on?'켜짐':'꺼짐','horrorSet(!HORROR.on)')}
   ${row('혼잣말',MONO.on?'켜짐':'꺼짐','monoSet(!MONO.on)')}
   ${row('튜토리얼',TIPS.on?'켜짐':'꺼짐','tipSet(!TIPS.on)')}
   ${row('확대',ZL+'배','ZL=ZLS[(ZLS.indexOf(ZL)+1)%ZLS.length];try{localStorage.setItem(\'seoul-survivor-zoom\',ZL)}catch(e){}resize();zoomLabel()')}
@@ -8425,6 +8463,7 @@ addEventListener('pointerdown',e=>{const vs=$('#viewseg');if(vs&&vs.classList.co
 /* ─── 주인공 혼잣말: 상태·위험에 따라 머리 위 말풍선(겹치지 않게, 종류마다 쉬는 시간) ─── */
 const MONO_KEY='seoul-survivor-mono';
 const MONO_LINES={
+  scare:['으악! 깜짝이야…!','심장 떨어지는 줄 알았네…','뭐, 뭐야! 살아 있었어?!'],
   thirst:['목말라… 입안이 바싹 말랐어.','물. 물 좀 마셔야겠다.','목이 타들어 가네. 생수 어디 없나.'],
   hunger:['배고프다… 속이 쓰려.','뭐라도 먹어야 버티지.','꼬르륵… 조용히 좀 해, 배야. 다 들리겠다.'],
   bleed:['피가 멈추지 않아… 붕대, 붕대 어디 있지?','젠장, 계속 피가 나. 빨리 막아야 해.','손이 끈적해. 이대로면 위험한데.'],
@@ -8547,6 +8586,6 @@ titleScreen();
 load3D();
 requestAnimationFrame(loop);
 </script>
-<div id="fade"><b></b></div>
+<div id="fade"><b></b></div><div id="scare"></div>
 </body>
 </html>
