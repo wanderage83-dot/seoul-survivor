@@ -6778,39 +6778,51 @@ function v3CharacterHeight(k,o){
   return ART[characterArt(k,o)]?h*V3.characterYScale*characterScale3D():o.type==='dog'?.52:1.2;
 }
 // 고밀도 시트는 1인칭에서 화면 가까이 보이는 인물만 요청한다.
-const V3_CLOSE_LIMIT=8,V3_CLOSE_RANGE=7*T;
+const V3_CLOSE_LIMIT=8,V3_CLOSE_RANGE=7*T,V3_CONTACT_LIMIT=4,V3_CONTACT_RANGE=2.6*T;
 const V3_CLOSE_ART=new Set(CHARACTER_ART.filter(id=>id!=='player'&&id!=='z_dog'));
 const V3_CLOSE_IMAGES=new Map();
-function v3CloseArt(name,base){
-  if(!V3_CLOSE_IMAGES.has(name)){
-    V3_CLOSE_IMAGES.set(name,null);
+function v3CloseArt(name,base,density){
+  const folder=density===3?'contact':'close',key=folder+'/'+name;
+  if(!V3_CLOSE_IMAGES.has(key)){
+    V3_CLOSE_IMAGES.set(key,null);
     const image=new Image();
     image.onload=()=>{
-      if(image.width===base.width*2&&image.height===base.height*2)V3_CLOSE_IMAGES.set(name,image);
+      if(image.width===base.width*density&&image.height===base.height*density)V3_CLOSE_IMAGES.set(key,image);
     };
-    image.src='art/close/'+name+'.webp';
+    image.src='art/'+key+'.webp';
   }
-  return V3_CLOSE_IMAGES.get(name);
+  return V3_CLOSE_IMAGES.get(key);
 }
 function v3CloseCandidates(ents){
-  if(V3.view!=='first')return new Set();
+  if(V3.view!=='first')return new Map();
   const near=[];
   for(const [k,o] of ents){
-    const name=characterArt(k,o);if(!V3_CLOSE_ART.has(name)||!ART[name])continue;
-    const dx=o.x-P.x,dy=o.y-P.y,d=dx*dx+dy*dy;
-    if(d>V3_CLOSE_RANGE**2)continue;
-    const q=v3proj(o.x,o.y,v3CharacterHeight(k,o)*.5);
-    if(q.behind||q.x<-100||q.x>W+100||q.y<-100||q.y>H+100)continue;
-    near.push({o,d});
+    const name=characterArt(k,o),zombie=k===3&&name.startsWith('z_');
+    if(!ART[name]||(!V3_CLOSE_ART.has(name)&&!zombie))continue;
+    const dx=o.x-P.x,dy=o.y-P.y,d=dx*dx+dy*dy,contact=zombie&&d<=V3_CONTACT_RANGE**2;
+    if(d>V3_CLOSE_RANGE**2||(!contact&&!V3_CLOSE_ART.has(name)))continue;
+    const h=v3CharacterHeight(k,o),head=v3proj(o.x,o.y,h*.92),feet=v3proj(o.x,o.y,.02);
+    // 몸통 중심이 화면을 벗어나도 머리나 다리가 들어오는 근접 인물은 유지한다.
+    if(head.behind&&feet.behind)continue;
+    const span=clamp(Math.abs(feet.y-head.y)*.3,80,W*.5);
+    if(Math.max(head.x,feet.x)<-span||Math.min(head.x,feet.x)>W+span||Math.max(head.y,feet.y)<0||Math.min(head.y,feet.y)>H)continue;
+    if(contact&&!los(P.x,P.y,o.x,o.y))continue;
+    near.push({o,d,contact,name});
   }
-  near.sort((a,b)=>a.d-b.d);
-  return new Set(near.slice(0,V3_CLOSE_LIMIT).map(({o})=>o));
+  near.sort((a,b)=>Number(b.contact)-Number(a.contact)||a.d-b.d);
+  const selected=new Map();let contactUsed=0;
+  for(const {o,contact,name} of near){
+    if(selected.size>=V3_CLOSE_LIMIT)break;
+    if(contact&&contactUsed<V3_CONTACT_LIMIT){selected.set(o,3);contactUsed++}
+    else if(V3_CLOSE_ART.has(name))selected.set(o,2);
+  }
+  return selected;
 }
-function v3sprite(i,close=false){
-  const pool=close?(V3.closeSprites??=[]):V3.sprites;
+function v3sprite(i,density=1){
+  const pool=density===3?(V3.contactSprites??=[]):density===2?(V3.closeSprites??=[]):V3.sprites;
   if(pool[i])return pool[i];
   const T3=V3.T,c=document.createElement('canvas');
-  const width=!close&&i===0?ATTACK_W:64,height=!close&&i===0?ATTACK_H:52,density=close?2:1;
+  const width=density===1&&i===0?ATTACK_W:64,height=density===1&&i===0?ATTACK_H:52;
   c.width=width*density;c.height=height*density;
   const x=c.getContext('2d');x.imageSmoothingEnabled=false;
   const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;t.colorSpace=T3.SRGBColorSpace;
@@ -6821,15 +6833,17 @@ function v3sprite(i,close=false){
   const sprite={c,x,t,sp,width,height};pool[i]=sprite;return sprite;
 }
 function v3characters(ents,dt,nk){
-  let used=0,closeUsed=0;const fallback=[],scale=characterScale3D(),closeCandidates=v3CloseCandidates(ents);
+  let used=0,closeUsed=0,contactUsed=0;const fallback=[],scale=characterScale3D(),closeCandidates=v3CloseCandidates(ents);
+  V3.closeThreat=[...closeCandidates.values()].includes(3);
   for(const [k,o] of ents){
     if(k===13){v3critter(v3sprite(used++),o,nk);continue}
     const name=characterArt(k,o),base=ART[name];
     if(!base){fallback.push([k,o]);continue}
-    const closeArt=closeCandidates.has(o)?v3CloseArt(name,base):null,im=closeArt||base;
+    const density=closeCandidates.get(o)||1;
+    const closeArt=density>1?v3CloseArt(name,base,density):null,im=closeArt||base;
     const moving=o===P?(!!GO||joy.on||G.state==='trans'||MOVE_KEYS.some(key=>keys[key])):!!o.moving;
     const stride=k===3?enemyPose(o,V3.yaw):null;
-    const frame=stride?stride.frame:walkFrame(o,moving,V3.yaw),fw=im.width/3,fh=im.height/4,sprite=closeArt?v3sprite(closeUsed++,true):v3sprite(used++);
+    const frame=stride?stride.frame:walkFrame(o,moving,V3.yaw),fw=im.width/3,fh=im.height/4,sprite=!closeArt?v3sprite(used++):density===3?v3sprite(contactUsed++,3):v3sprite(closeUsed++,2);
     const pose=o===P?playerAttackFrame(o,V3.yaw,frame):null,{width,height}=sprite.c;
     if(sprite.im!==im||sprite.frame!==frame||sprite.pose!==pose){
       sprite.x.clearRect(0,0,width,height);
@@ -6838,7 +6852,9 @@ function v3characters(ents,dt,nk){
       sprite.im=im;sprite.frame=frame;sprite.pose=pose;sprite.critter=null;sprite.t.needsUpdate=true;
     }
     const flash=k===3&&o.hitT>0||o===P&&P.hurt>0;
-    sprite.sp.material.emissiveIntensity=flash?1.22:.54+nk*.34+(closeArt?.19:0);
+    const detail=density===3?.48:density===2?.28:0;
+    sprite.sp.material.emissiveIntensity=(flash?1.22:.54+nk*.34)+detail*(flash?.5:1);
+    sprite.sp.material.emissive.setHex(density>1?0xfff5ec:0xffe7d8);
     {const v=k===3&&ZVIS[o.type],own=v&&!!ART['z_'+o.type];sprite.sp.material.color.setHex(v&&!own?(o.fuse&&Math.sin(performance.now()/60)>0?0xffffff:v.tint):o.fuse&&Math.sin(performance.now()/60)>0?0xff8a6a:0xffffff);sprite.zs=v?v.s:1}
     sprite.sp.position.set(o.x/T,.01+(stride?.lift||0)*scale/T,o.y/T);
     sprite.sp.scale.set(2.54*sprite.width/64*scale*(sprite.zs||1),V3_CHARACTER_HEIGHT*sprite.height/52*V3.characterYScale*scale*(sprite.zs||1)*(stride?.squash||1),1);
@@ -6847,6 +6863,7 @@ function v3characters(ents,dt,nk){
   }
   for(let i=used;i<V3.sprites.length;i++)V3.sprites[i].sp.visible=false;
   for(let i=closeUsed;i<(V3.closeSprites?.length||0);i++)V3.closeSprites[i].sp.visible=false;
+  for(let i=contactUsed;i<(V3.contactSprites?.length||0);i++)V3.contactSprites[i].sp.visible=false;
   v3chars(fallback,dt);
 }
 function v3critter(sprite,c,nk){
@@ -6857,7 +6874,7 @@ function v3critter(sprite,c,nk){
     sprite.im=image;sprite.critter=c.k;sprite.t.needsUpdate=true;
   }
   const sp=sprite.sp;
-  sp.material.color.setHex(0xffffff);sp.material.emissiveIntensity=.58+nk*.25;
+  sp.material.color.setHex(0xffffff);sp.material.emissive.setHex(0xffe7d8);sp.material.emissiveIntensity=.58+nk*.25;
   sp.position.set(c.x/T,.025+(c.alt||0),c.y/T);
   sp.scale.set(width/T*.86,height/T*.86,1);sp.rotation.set(0,V3.yaw,0);sp.visible=true;
 }
@@ -7462,7 +7479,7 @@ function drawFirstPerson(){
     }else attackStroke(g,[hand[0]-4,hand[1]-2],[hand[0]+3,hand[1]-2],6,'#cc9b89');
     FIRST_HAND_CACHE.set(key,art);
   }
-  const size=clamp(Math.min(W,H)*.45,126,280),cx=W/2,cy=H/2;
+  const size=clamp(Math.min(W,H)*.45,126,280)*(V3.closeThreat&&!live?.86:1),cx=W/2,cy=H/2;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(art,Math.round(cx+size*.05),Math.round(H-size*.96),size,size);
   ctx.fillStyle='rgba(8,12,20,.75)';ctx.fillRect(cx-7,cy-1,14,3);ctx.fillRect(cx-1,cy-7,3,14);

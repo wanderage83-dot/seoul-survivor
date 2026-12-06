@@ -338,7 +338,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(inside).every(Boolean),`${vp.w}: 건물 안 층 이동·뒤지기·나오기 ${JSON.stringify(inside)}`);
     // 저장·불러오기: 상태를 바꾸고 저장 → 새로고침 → 이어하기
     const before=await p.evaluate(()=>{
-      G.day=3;G.t=77;G.stash.wood=7;G.fac.rain=1;G.kills=9;P.hp=63;P.food=P.water=80;P.bag={can:2};P.weapon={id:'axe',dur:31};
+      G.day=3;G.t=77;G.stash.wood=7;G.fac.rain=1;G.kills=9;P.hp=63;P.bleed=0;P.bleedT=0;P.food=P.water=80;P.bag={can:2};P.weapon={id:'axe',dur:31};
       const c=conts.find(c=>c.type==='mart');c.empty=true;c.loot=[];
       const b=buildings.find(b=>b.kind==='villa'&&b.floors>=3&&!b.home);P.x=(b.door.x+.5)*T;P.y=(b.door.y+.5)*T;Z=[];enterNow();
       conts.forEach(c=>{c.empty=true;c.loot=[]});const px=P.x,py=P.y;saveGame();
