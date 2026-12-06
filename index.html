@@ -5032,7 +5032,9 @@ function finishSearch(){
 let noteTry2=0;
 const FLOOR_LOOT=.5,REFILL=.15;
 const RARE=new Set(['fence','sandbag','cable','axe','vest','helmet','backpack','knife','burner','light','padding','shovel']);
-function rollLoot(k,mult=1){mult*=DF().loot;const o=[];for(const [i,p] of LOOT[k].t)if(R()<p*(RARE.has(i)?1:mult))o.push(i);return o}
+// 전체 드롭 ×LOOT_ALL(드문 물건 제외), 나무판은 ×LOOT_WOOD(작업대·수제 무기 재료라 넉넉히)
+const LOOT_ALL=.8,LOOT_WOOD=1.5;
+function rollLoot(k,mult=1){mult*=DF().loot;const o=[];for(const [i,p] of LOOT[k].t)if(R()<p*(RARE.has(i)?1:i==='wood'?mult*LOOT_WOOD:mult*LOOT_ALL))o.push(i);return o}
 const THROWS=['fire','molotov','bomb'];
 const throwKind=()=>P.throwSel&&P.bag[P.throwSel]?P.throwSel:THROWS.find(k=>P.bag[k])||P.throwSel||'fire';
 function throwFire(){if(G&&!G.area&&fsInMarket(P.x,P.y)){toast('🌳 장터 안에서는 누구도 무기를 들지 않는다','gold','mkt');return}
