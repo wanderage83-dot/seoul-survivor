@@ -212,7 +212,7 @@ body.touch #hotbar b{display:none}
 .steps i{grid-row:span 2;font-style:normal;width:22px;height:22px;border-radius:50%;background:#7a5a1c;color:#fff3d4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.steps b{font-size:13px}.steps span{font-size:11px;color:var(--dim)}
 .help h2{margin:6px 0 8px;font-size:20px}.help .hb{text-align:left;color:var(--ink);font-size:13px;line-height:1.7;min-height:120px}
 .dots{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.dots i{width:8px;height:8px;border-radius:50%;background:#444;cursor:pointer}.dots i.on{background:var(--accent)}
-#scare{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.82) 100%)}#scare.on{animation:scareA .9s ease-out}@keyframes scareA{0%{opacity:0;background-color:rgba(255,255,255,0)}6%{opacity:1;background-color:rgba(255,240,240,.22)}20%{background-color:rgba(255,255,255,0)}100%{opacity:0}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}}#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
+#blackout{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#000}#scare{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.82) 100%)}#scare.on{animation:scareA .9s ease-out}@keyframes scareA{0%{opacity:0;background-color:rgba(255,255,255,0)}6%{opacity:1;background-color:rgba(255,240,240,.22)}20%{background-color:rgba(255,255,255,0)}100%{opacity:0}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}}#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
 #goal{min-width:0;padding:6px 9px;font-size:11px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
 #goal-toggle{pointer-events:auto;display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:2px 0;color:#f0c994;font-weight:700;text-align:left;min-height:24px}
 #chapcard{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:7;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s;text-shadow:0 2px 12px #000;background:linear-gradient(90deg,transparent,rgba(0,0,0,.72) 20%,rgba(0,0,0,.72) 80%,transparent);padding:16px 0}
@@ -3693,6 +3693,9 @@ function sfx(name,o){
       nz(out,t+.045,.18,650,.8,.13,'bandpass');
       break;
     case 'sting':osc(out,t,'sawtooth',1180,1240,.6,.38);osc(out,t,'square',1253,1320,.6,.22);osc(out,t,'sine',72,38,.7,.9);nz(out,t,.4,3200,.6,.55,'highpass');break;
+    case 'shatter':nz(out,t,.55,4200,.7,1,'highpass');osc(out,t,'triangle',3100,2500,.09,.35);osc(out,t+.07,'triangle',2700,2100,.08,.3);osc(out,t+.15,'triangle',3500,2900,.07,.25);osc(out,t+.24,'triangle',2300,1900,.08,.2);break;
+    case 'knock':osc(out,t,'sine',92,55,.14,1);nz(out,t,.07,380,1,.55);osc(out,t+.24,'sine',88,52,.14,.9);nz(out,t+.24,.07,360,1,.5);break;
+    case 'flick':nz(out,t,.05,6500,1,.45,'highpass');nz(out,t+.13,.04,6500,1,.35,'highpass');nz(out,t+.31,.06,6000,1,.4,'highpass');osc(out,t,'sawtooth',118,118,.7,.08);break;
     case 'heart':osc(out,t,'sine',64,40,.13,.8);osc(out,t+.2,'sine',58,36,.13,.55);break;
     case 'zhurt':osc(out,t,'sawtooth',220,90,.25,.3);break;
     case 'scream':{const os=osc(out,t,'sawtooth',700,1500,.9,.35,.05);osc(out,t,'square',710,1400,.9,.12,.05);nz(out,t,.9,3000,.7,.15,'highpass');break}
@@ -4973,6 +4976,39 @@ function lurkTick(dt){if(!horrorOn()||!G||G.state!=='field'||inHome()||RAID)retu
     const trig=P.sneak&&!P.run?38:P.run?110:72;
     if(d<trig&&(d<trig*.5||los(P.x,P.y,b.x,b.y))){list.splice(i,1);const z=rushZ(b.x,b.y,'walker',P.sneak&&!P.run?1.3:.45);z.rose=1;scare(b.x,b.y,'시체가… 일어났다!')}}
   HORROR.hb-=dt;if(near<170&&HORROR.hb<=0){HORROR.hb=near<100?.7:1;sfx('heart',{vol:near<100?.8:.5})}}
+// 실내 사건: 창문을 깨고 들어오기 · 정전(깜빡이다 꺼짐 → 불이 들어오면 코앞) · 두드리는 칸 문
+const HEV={fk:'',ev:30,bo:null,knocked:new Set(),kt:0};
+function horrorTick(dt){if(!horrorOn()||!G||G.state!=='field'||!G.area||inHome()||RAID){boDraw(0);return}
+  const fk=G.seed+'|'+G.day+'|'+goKey();if(HEV.fk!==fk){HEV.fk=fk;HEV.ev=22+R()*30;HEV.bo=null;boDraw(0)}
+  if(HEV.bo)boTick(dt);knockTick(dt);
+  const force=window.__scare,fk2=['window','blackout','knock'].includes(force)?force:null;
+  HEV.ev-=dt;if(fk2&&!HEV.done){HEV.ev=0;HEV.done=1}if(HEV.ev>0||HEV.bo)return;
+  if(!fk2&&performance.now()/1000-HORROR.t<20){HEV.ev=8;return}
+  const night=G.t>NIGHT;HEV.ev=(night?55:80)+R()*60;
+  const kinds=fk2?[fk2]:['window','blackout','knock'].filter(k=>k!=='knock'||!HEV.knocked.has(fk));
+  for(const k of kinds.sort(()=>R()-.5))if((k==='window'?winBurst():k==='blackout'?boStart():knockStart(fk)))return}
+function winBurst(){const ptx=P.x/T|0,y=IN_OY+1,xs=winSlots().filter(x=>{const d=Math.abs(x-ptx);return d>=3&&d<=12&&walk(x,y)&&hyp((x+.5)*T-P.x,(y+.5)*T-P.y)>90});if(!xs.length)return false;
+  const x=xs[R()*xs.length|0],wx=(x+.5)*T,wy=(IN_OY+.9)*T;
+  for(let i=0;i<10;i++){const a=R()*3.14,v=80+R()*140;fx.push({k:'spark',x:wx,y:wy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,life:.3+R()*.2,a})}
+  sfx('shatter',{x:wx,y:wy,vol:1.4});const z=rushZ(wx,(y+.5)*T,G.t>NIGHT&&R()<.4?'runner':'walker',.9);z.win=1;noise(wx,wy,200,1);scare(wx,wy,'쨍그랑 — 창문으로 들어온다!');return true}
+// 정전: 3.4초. 처음 1초 깜빡임(.35초마다, 동작 줄이기면 부드럽게) → 캄캄 → 그 사이 가까이에 하나 → 불이 들어오며 놀람
+function boStart(){HEV.bo={t:0,dur:3.4,z:null,o:.6};sfx('flick',{vol:1});monoSay('dark',true);return true}
+function boTick(dt){const b=HEV.bo;b.t+=dt;const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(b.t<1.1){b.k=(b.k||0)-dt;if(b.k<=0){b.k=.35;b.o=red?Math.min(.9,b.t):(R()<.5?.15:.88)}}else if(b.t<2.7)b.o=.94;else b.o=Math.max(0,.94*(1-(b.t-2.7)/.35));
+  if(!b.z&&b.t>1.6){const ptx=P.x/T|0,pty=P.y/T|0;for(let k=0;k<60;k++){const a=R()*6.28,r=3+R()*2;const tx=ptx+Math.round(Math.cos(a)*r),ty=pty+Math.round(Math.sin(a)*r);if(walk(tx,ty)&&!sightB[ty*MW+tx]&&los(P.x,P.y,(tx+.5)*T,(ty+.5)*T)){spawnZ((tx+.5)*T,(ty+.5)*T,'walker');b.z=Z[Z.length-1];b.z.state='idle';b.z.atkCd=1.2;b.z.dark=1;break}}if(!b.z)b.z={none:1}}
+  if(b.t>=2.7&&!b.lit){b.lit=1;sfx('flick',{vol:.7});if(b.z&&!b.z.none&&Z.includes(b.z)){const z=b.z;z.state='chase';z.lost=0;z.lx=P.x;z.ly=P.y;scare(z.x,z.y,'불이 들어오자… 바로 앞에!')}}
+  if(b.t>=b.dur){HEV.bo=null;boDraw(0);return}boDraw(b.o)}
+function boDraw(o){const el=$('#blackout');if(!el)return;if(!o){if(el.style.opacity!=='0')el.style.opacity='0';return}
+  const s=toScreen(P.x,P.y),r=lightActive()?95:34;el.style.background=`radial-gradient(circle at ${s.x|0}px ${(s.y-18)|0}px,rgba(0,0,0,.05) 0,rgba(0,0,0,.6) ${r}px,#000 ${r*2.2|0}px)`;el.style.opacity=o.toFixed(2)}
+// 두드리는 칸 문(화장실 칸·사물함): 가까이 가면 쿵쿵. 열면 65% 감염자, 아니면 숨겨 둔 물건
+function knockStart(fk){const pt=[P.x/T|0,P.y/T|0];const cs=conts.filter(c=>c.tx!==undefined&&!c.empty&&!c.loot&&!c.sq&&!c.fs&&!c.pev&&!c.knock&&(Math.abs(c.tx-pt[0])+Math.abs(c.ty-pt[1]))>=4);if(!cs.length)return false;
+  const c=cs[R()*cs.length|0];c.knock=1;HEV.knocked.add(fk);HEV.kt=0;toast('…쿵. 쿵. 어딘가 문을 두드리는 소리','gold','knock');monoSay('knock',true);return true}
+function knockTick(dt){const c=conts.find(c=>c.knock);if(!c)return;HEV.kt-=dt;const d=hyp(c.x-P.x,c.y-P.y);
+  if(HEV.kt<=0&&d<520){HEV.kt=d<160?1.4:2.4;sfx('knock',{x:c.x,y:c.y,vol:1.2});fx.push({k:'dmg',x:c.x+(R()-.5)*10,y:c.y-34,vx:0,vy:-30,t:0,life:.8,txt:'쿵',col:'#d9cfc0'});c.shk=.25}
+  if(c.shk>0)c.shk-=dt}
+function knockOpen(c){c.knock=0;if(R()<(window.__scare==='knock-empty'?0:.65)||window.__scare==='knock'){let x=P.x,y=P.y;for(const k of [.55,.35,.75]){const tx=c.x+(P.x-c.x)*k,ty=c.y+(P.y-c.y)*k;if(!hitsSolid(tx,ty,11)){x=tx;y=ty;break}}
+    const z=rushZ(x,y,'walker',.6);z.burst=1;z.hp*=1.3;scare(x,y,'문이 벌컥 — 안에 있던 게 튀어나왔다!');noise(c.x,c.y,160,1);return true}
+  c.loot=rollLoot(c.type,1).concat(rollLoot(c.type,1));if(!c.loot.length)c.loot=['water'];toast('…아무도 없다. 누군가 숨겨 둔 물건이 있다','green','knock');return false}
 function horrorSet(v){HORROR.on=!!v;try{localStorage.setItem('seoul-survivor-horror',v?'1':'0')}catch(e){}}
 function finishSearch(){
   const sr=P.search;P.search=null;
@@ -4980,6 +5016,7 @@ function finishSearch(){
   if(sr.fish){if(R()<.65){if(canCarry('fish')){addTo(P.bag,'fish');seenMark();toast('붕어를 낚았다!','green')}else toast('가방이 꽉 찼다','red')}else toast('입질이 없다… 다시 던져 보자');return}
   if(sr.door){if(canCarry('cardoor')){addTo(P.bag,'cardoor');sr.door.car.doorless=1;seenMark();toast('차 문짝을 뜯었다 (바리케이드 재료)','green')}else toast('문짝(2×3칸)이 가방에 안 들어간다','red');noise(P.x,P.y,140,1);return}
   const c=sr.c;skGain('search',1);(G.cnt=G.cnt||{}).search=(G.cnt.search||0)+1;
+  if(c.knock){if(knockOpen(c))return;openLoot(c);return}
   if(closetBurst(c))return;
   if(c.sq){sqFound(c);return}if(c.fs){fsFound(c);return}
   if(c.pev&&!(G.pev||{})[c.pev]){LOOTC=c;pevFound(c);return}
@@ -5071,7 +5108,7 @@ function update(dt){
   // 좀비
   for(const z of Z)updateZ(z,dt,night);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);lurkTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
+  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
@@ -8513,6 +8550,7 @@ addEventListener('pointerdown',e=>{const vs=$('#viewseg');if(vs&&vs.classList.co
 /* ─── 주인공 혼잣말: 상태·위험에 따라 머리 위 말풍선(겹치지 않게, 종류마다 쉬는 시간) ─── */
 const MONO_KEY='seoul-survivor-mono';
 const MONO_LINES={
+  knock:['…안에 누가 있어?','저 문… 뭔가 두드리고 있어.','쿵, 쿵… 열어야 하나?'],
   scare:['으악! 깜짝이야…!','심장 떨어지는 줄 알았네…','뭐, 뭐야! 살아 있었어?!'],
   thirst:['목말라… 입안이 바싹 말랐어.','물. 물 좀 마셔야겠다.','목이 타들어 가네. 생수 어디 없나.'],
   hunger:['배고프다… 속이 쓰려.','뭐라도 먹어야 버티지.','꼬르륵… 조용히 좀 해, 배야. 다 들리겠다.'],
@@ -8636,6 +8674,6 @@ titleScreen();
 load3D();
 requestAnimationFrame(loop);
 </script>
-<div id="fade"><b></b></div><div id="scare"></div>
+<div id="fade"><b></b></div><div id="blackout"></div><div id="scare"></div>
 </body>
 </html>
