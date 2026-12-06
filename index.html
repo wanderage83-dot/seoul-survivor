@@ -4705,12 +4705,33 @@ function raidTick(dt){
       toast(barrLv()>=5?'💥 자폭자가 터졌지만 모래주머니가 막았다':`💥 자폭자가 문 앞에서 터졌다! 바리케이드 −${Math.round(bd)}`,barrLv()>=5?'gold':'red','raid')}}
     if(R0.hp<=0){R0.broken=true;R0.hp=0;solid[d.y*MW+d.x]=0;flowD=null;toast('바리케이드가 뚫렸다! 들어온다 — 다 쓰러뜨려라!','red','raid');sfx('boom',{vol:.6});shake=Math.max(shake,8);raidWaveShow('💥 뚫렸다!','들어온 감염자를 모두 쓰러뜨려라')}
   }
-  // 방 안 동료가 가까운 좀비를 친다(문 앞까지 와 있으면 문틈으로)
-  R0.crewT-=dt;if(R0.crewT<=0){R0.crewT=1.4;for(const c of HOMECREW){let b=null,bd=130;for(const z of Z){const e=hyp(z.x-c.x,z.y-c.y)-(raidGap(z)?60:0);if(e<bd){bd=e;b=z}}if(b){b.hp-=c.id==='gangseok'?16:10;b.hitT=.15;fx.push({k:'txt',x:b.x,y:b.y-30,vx:0,vy:-40,t:0,life:.6,txt:SURV[c.id].n.slice(-2),col:'#9fd7ff'});sfx('hit',{x:b.x,y:b.y,vol:.6});if(b.hp<=0){killZ(b);Z=Z.filter(z=>z!==b)}}}}
+  // 뚫리면 거점 동료가 모두 달려들어 함께 싸운다(crewFight), 그 전엔 문틈으로 가끔 찌른다
+  if(R0.broken)crewFight(dt);
+  R0.crewT-=dt;if(!R0.broken&&R0.crewT<=0){R0.crewT=1.4;for(const c of HOMECREW){let b=null,bd=130;for(const z of Z){const e=hyp(z.x-c.x,z.y-c.y)-(raidGap(z)?60:0);if(e<bd){bd=e;b=z}}if(b){b.hp-=c.id==='gangseok'?16:10;b.hitT=.15;fx.push({k:'txt',x:b.x,y:b.y-30,vx:0,vy:-40,t:0,life:.6,txt:SURV[c.id].n.slice(-2),col:'#9fd7ff'});sfx('hit',{x:b.x,y:b.y,vol:.6});if(b.hp<=0){killZ(b);Z=Z.filter(z=>z!==b)}}}}
   const left=R0.n-R0.arr+Z.filter(z=>z.raid).length;
   if(R0.arr>=R0.n&&!Z.some(z=>z.raid)){raidEnd('🛡 습격을 막아냈다! — 이제 침낭에서 자자');return}
   if(!R0.broken&&R0.t>=R0.dur){raidEnd(`🛡 바리케이드가 버텼다! 남은 ${left}마리가 물러갔다 — 이제 침낭에서 자자`);return}
   R0.uiT-=dt;if(R0.uiT<=0){R0.uiT=.15;raidHud()}raidVig();
+}
+// 바리케이드가 뚫린 뒤: 거점 동료 전원이 가까운 감염자에게 달려가 싸운다. 감염자도 붙으면 동료를 문다(쓰러지면 다친 채 하루 쉼)
+const CREW_FIGHT={reach:40,cd:.8,spd:95,zcd:1.1};
+function crewFight(dt){
+  const R0=RAID;if(!R0.crewCall){R0.crewCall=1;if(HOMECREW.length){const ns=HOMECREW.map(c=>SURV[c.id].n.slice(-2)).join('·');toast(`⚔ ${ns} — 다 같이 막자!`,'gold','raid');raidWaveShow('💥 뚫렸다!',`동료 ${HOMECREW.length}명이 함께 싸운다 — 들어온 감염자를 모두 쓰러뜨려라`)}}
+  for(const c of HOMECREW){if(c.down)continue;const d=SURV[c.id];c.r=c.r||10;c.fight=1;if(c.max==null){c.max=d.hp||80;c.hp=c.max}
+    c.atkCd=(c.atkCd||0)-dt;c.hitT=(c.hitT||0)-dt;c.swing=(c.swing||0)-dt;
+    let b=null,bd=1e9;for(const z of Z){if(z.hp<=0)continue;const e=hyp(z.x-c.x,z.y-c.y);if(e<bd){bd=e;b=z}}
+    const ox=c.x,oy=c.y,reach=Math.max(CREW_FIGHT.reach,(d.reach||40)*.8);
+    if(b){c.fx=(b.x-c.x)/(bd||1);c.fy=(b.y-c.y)/(bd||1);
+      if(bd>reach){const sp=Math.max(CREW_FIGHT.spd,d.spd||0)*dt,mx=c.fx*sp,my=c.fy*sp;if(!move(c,mx,my)){for(const ang of [.8,-.8,1.6,-1.6]){const k=Math.cos(ang),q=Math.sin(ang);if(move(c,mx*k-my*q,mx*q+my*k))break}}}
+      else if(c.atkCd<=0){c.atkCd=Math.max(CREW_FIGHT.cd,d.cd||0);c.swing=.2;const dmg=Math.max(8,d.dmg||8)*(.85+R()*.3);b.hp-=dmg;b.hitT=.15;
+        fx.push({k:'txt',x:b.x,y:b.y-30,vx:0,vy:-40,t:0,life:.7,txt:Math.round(dmg)+'',col:'#9fd7ff'});sfx('hit',{x:b.x,y:b.y,vol:.6});
+        const l=bd||1;move(b,(b.x-c.x)/l*10,(b.y-c.y)/l*10);if(b.hp<=0){killZ(b);Z=Z.filter(z=>z!==b)}}}
+    // 붙어 있는 감염자는 동료도 문다
+    for(const z of Z){if(z.hp<=0||hyp(z.x-c.x,z.y-c.y)>z.r+c.r+8)continue;z.crewCd=(z.crewCd||0)-dt;if(z.crewCd>0)continue;z.crewCd=CREW_FIGHT.zcd;
+      c.hp-=ZT[z.type].dmg*(1+(G.day-1)*.05)*(1+ZT_DMG*(z.tier||0))*.8;c.hitT=.15;for(let i=0;i<3;i++)fx.push({k:'blood',x:c.x,y:c.y-12,vx:(R()-.5)*100,vy:(R()-.5)*100,t:0,life:.45});
+      if(c.hp<=0){c.down=1;c.hp=0;if(G.surv[c.id])G.surv[c.id].st='hurt';if(G.follow===c.id)G.follow=null;toast(`${d.n}이(가) 쓰러졌다 — 다친 채 하루 쉬어야 한다`,'red','crewdown');break}}
+    const mv=hyp(c.x-ox,c.y-oy);if(mv>.25){c.ph=(c.ph||0)+mv*.12;c.walkT=.12}c.walkT=(c.walkT||0)-dt;c.moving=c.walkT>0}
+  HOMECREW=HOMECREW.filter(c=>!c.down);
 }
 const nearDoor=()=>{if(!RAID||RAID.broken)return false;const d=doorTile();return hyp(P.x-(d.x+.5)*T,P.y-(d.y+.5)*T)<60};
 function raidRepair(){if(!nearDoor()||P.search)return;if(!raidWood()){toast('나무판이 없다 — 창고나 가방에 나무판이 있어야 고친다','red');return}P.search={repair:1,t:0,dur:1}}

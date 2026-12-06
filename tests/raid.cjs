@@ -46,6 +46,14 @@ for(const [w,h] of [[390,844],[844,390],[1280,720]]){const errs=[];const p=await
     const x1=blast(1),x5=blast(5);r.bomber=x1>250&&x5<100;
     r.vig=+$('#raidvig').style.opacity>=0;
     RAID.hp=1e9;RAID.max=1e9;RAID.arr=RAID.n;Z=Z.filter(z=>!z.raid);raidTick(.05);r.end=!RAID;
+    // 뚫리면 거점 동료가 다 같이 달려가 싸운다(감염자도 동료를 문다)
+    G.surv.gangseok.st='base';G.surv.jisu.st='base';G.day=4;G.fac.barr=1;raidStart();homeCrew();RAID.t=RAID.lead;RAID.wl=99;RAID.arr=RAID.n;RAID.broken=true;Z=Z.filter(z=>!z.raid);
+    const hc=HOMECREW.slice(),cs=HOMECREW[0],zx=cs.x+4*T,zy=cs.y,zz=spawnZ(zx,zy,'walker'),dd2=doorTile(),dum=spawnZ((dd2.x+.5)*T,(dd2.y+6)*T,'walker');dum.raid=1;dum.hp=dum.max=1e9;zz.raid=1;zz.hp=zz.max=60;zz.speed=0;zz.spd=0;
+    const d0=hyp(cs.x-zz.x,cs.y-zz.y);let minD=d0;for(let i=0;i<120&&zz.hp>0;i++){zz.x=zx;zz.y=zy;dum.x=(dd2.x+.5)*T;dum.y=(dd2.y+6)*T;raidTick(.05);minD=Math.min(minD,hyp(cs.x-zz.x,cs.y-zz.y))}
+    r.dbg=[hc.length,d0|0,minD|0,zz.hp|0,cs.x|0,cs.y|0,solid[(zy/T|0)*MW+(zx/T|0)]];r.crewRun=hc.length===2&&minD<d0-T*2;r.crewKill=zz.hp<=0||!Z.includes(zz);r.crewCall=!!RAID&&RAID.crewCall===1;
+    const big=spawnZ(cs.x+8,cs.y,'walker');big.raid=1;big.hp=big.max=1e9;const h0=cs.hp;for(let i=0;i<400&&!cs.down;i++){big.x=cs.x+8;big.y=cs.y;dum.x=(dd2.x+.5)*T;dum.y=(dd2.y+6)*T;raidTick(.05)}
+    r.crewBit=cs.hp<h0&&cs.down===1&&G.surv[cs.id].st==='hurt'&&!HOMECREW.includes(cs);
+    Z=Z.filter(z=>!z.raid);RAID.arr=RAID.n;raidTick(.05);
     // 거점 창 준비 요약
     G.raidWon=0;G.day=9;G.fac.barr=2;r.prep=/오늘 밤 습격/.test(raidPrep())&&/3파/.test(raidPrep())&&/못 반격/.test(raidPrep());
     return r});
