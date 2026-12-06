@@ -4963,7 +4963,7 @@ function lurkSeed(){const key=G.seed+'|'+G.day+'|'+goKey();if(HORROR.seen.has(ke
   const night=G.t>NIGHT,n=G.area?(R()<(night?.55:.35)?1:0)+(G.area.b.big&&R()<.5?1:0):(night?3:1)+(window.__scare==='lurk'?1:0);if(!n)return;
   const list=G.bodies[goKey()]||(G.bodies[goKey()]=[]),pt=P.x/T|0,py=P.y/T|0;let made=0;
   for(let k=0;k<160&&made<n;k++){let tx,ty;if(G.area){tx=R()*MW|0;ty=R()*MH|0}else{const a=R()*7,r=8+R()*22;tx=pt+Math.cos(a)*r|0;ty=py+Math.sin(a)*r|0}
-    if(!walk(tx,ty)||Math.abs(tx-pt)+Math.abs(ty-py)<6)continue;if(G.area&&inTileAt(tx,ty))continue;if(HOME_TILE&&G.zone==='gangnam'&&!G.area&&Math.abs(tx-HOME_TILE.x)+Math.abs(ty-HOME_TILE.y)<6)continue;
+    if(!walk(tx,ty)||sightB[ty*MW+tx]||Math.abs(tx-pt)+Math.abs(ty-py)<6)continue;if(G.area&&inTileAt(tx,ty))continue;if(HOME_TILE&&G.zone==='gangnam'&&!G.area&&Math.abs(tx-HOME_TILE.x)+Math.abs(ty-HOME_TILE.y)<6)continue;
     list.push({x:(tx+.5)*T,y:(ty+.5)*T,angle:R()*6.28,type:'walker',lurk:1});made++}}
 const inTileAt=(tx,ty)=>{const t=tile[ty*MW+tx];return t===8||t===9||t===10};
 function lurkTick(dt){if(!horrorOn()||!G||G.state!=='field'||inHome()||RAID)return;lurkSeed();
@@ -4971,7 +4971,7 @@ function lurkTick(dt){if(!horrorOn()||!G||G.state!=='field'||inHome()||RAID)retu
   for(let i=list.length-1;i>=0;i--){const b=list[i];if(!b.lurk)continue;const d=hyp(b.x-P.x,b.y-P.y);near=Math.min(near,d);
     if(d<260&&R()<dt*.6)b.angle+=(R()-.5)*.08;// 가끔 움찔
     const trig=P.sneak&&!P.run?38:P.run?110:72;
-    if(d<trig&&los(P.x,P.y,b.x,b.y)){list.splice(i,1);const z=rushZ(b.x,b.y,'walker',P.sneak&&!P.run?1.3:.45);z.rose=1;scare(b.x,b.y,'시체가… 일어났다!')}}
+    if(d<trig&&(d<trig*.5||los(P.x,P.y,b.x,b.y))){list.splice(i,1);const z=rushZ(b.x,b.y,'walker',P.sneak&&!P.run?1.3:.45);z.rose=1;scare(b.x,b.y,'시체가… 일어났다!')}}
   HORROR.hb-=dt;if(near<170&&HORROR.hb<=0){HORROR.hb=near<100?.7:1;sfx('heart',{vol:near<100?.8:.5})}}
 function horrorSet(v){HORROR.on=!!v;try{localStorage.setItem('seoul-survivor-horror',v?'1':'0')}catch(e){}}
 function finishSearch(){
