@@ -6777,27 +6777,59 @@ function v3CharacterHeight(k,o){
   const h=o.type==='dog'?.98:2.2*(ZVIS[o.type]?.s||1);
   return ART[characterArt(k,o)]?h*V3.characterYScale*characterScale3D():o.type==='dog'?.52:1.2;
 }
-function v3sprite(i){
-  if(V3.sprites[i])return V3.sprites[i];
+// 고밀도 시트는 1인칭에서 화면 가까이 보이는 인물만 요청한다.
+const V3_CLOSE_LIMIT=8,V3_CLOSE_RANGE=7*T;
+const V3_CLOSE_ART=new Set(CHARACTER_ART.filter(id=>id!=='player'&&id!=='z_dog'));
+const V3_CLOSE_IMAGES=new Map();
+function v3CloseArt(name,base){
+  if(!V3_CLOSE_IMAGES.has(name)){
+    V3_CLOSE_IMAGES.set(name,null);
+    const image=new Image();
+    image.onload=()=>{
+      if(image.width===base.width*2&&image.height===base.height*2)V3_CLOSE_IMAGES.set(name,image);
+    };
+    image.src='art/close/'+name+'.webp';
+  }
+  return V3_CLOSE_IMAGES.get(name);
+}
+function v3CloseCandidates(ents){
+  if(V3.view!=='first')return new Set();
+  const near=[];
+  for(const [k,o] of ents){
+    const name=characterArt(k,o);if(!V3_CLOSE_ART.has(name)||!ART[name])continue;
+    const dx=o.x-P.x,dy=o.y-P.y,d=dx*dx+dy*dy;
+    if(d>V3_CLOSE_RANGE**2)continue;
+    const q=v3proj(o.x,o.y,v3CharacterHeight(k,o)*.5);
+    if(q.behind||q.x<-100||q.x>W+100||q.y<-100||q.y>H+100)continue;
+    near.push({o,d});
+  }
+  near.sort((a,b)=>a.d-b.d);
+  return new Set(near.slice(0,V3_CLOSE_LIMIT).map(({o})=>o));
+}
+function v3sprite(i,close=false){
+  const pool=close?(V3.closeSprites??=[]):V3.sprites;
+  if(pool[i])return pool[i];
   const T3=V3.T,c=document.createElement('canvas');
-  c.width=i===0?ATTACK_W:64;c.height=i===0?ATTACK_H:52;
+  const width=!close&&i===0?ATTACK_W:64,height=!close&&i===0?ATTACK_H:52,density=close?2:1;
+  c.width=width*density;c.height=height*density;
   const x=c.getContext('2d');x.imageSmoothingEnabled=false;
   const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;t.colorSpace=T3.SRGBColorSpace;
   const geo=new T3.PlaneGeometry(1,1);geo.translate(0,.5,0);
   const mat=lam({map:t,emissive:0xffe7d8,emissiveMap:t,emissiveIntensity:.58,alphaTest:.35,side:T3.DoubleSide});
   const sp=new T3.Mesh(geo,mat);sp.castShadow=true;sp.customDepthMaterial=new T3.MeshDepthMaterial({map:t,alphaTest:.35,depthPacking:T3.RGBADepthPacking,side:T3.DoubleSide});
   V3.scene.add(sp);
-  const sprite={c,x,t,sp};V3.sprites[i]=sprite;return sprite;
+  const sprite={c,x,t,sp,width,height};pool[i]=sprite;return sprite;
 }
 function v3characters(ents,dt,nk){
-  let used=0;const fallback=[],scale=characterScale3D();
+  let used=0,closeUsed=0;const fallback=[],scale=characterScale3D(),closeCandidates=v3CloseCandidates(ents);
   for(const [k,o] of ents){
     if(k===13){v3critter(v3sprite(used++),o,nk);continue}
-    const im=ART[characterArt(k,o)];
-    if(!im){fallback.push([k,o]);continue}
+    const name=characterArt(k,o),base=ART[name];
+    if(!base){fallback.push([k,o]);continue}
+    const closeArt=closeCandidates.has(o)?v3CloseArt(name,base):null,im=closeArt||base;
     const moving=o===P?(!!GO||joy.on||G.state==='trans'||MOVE_KEYS.some(key=>keys[key])):!!o.moving;
     const stride=k===3?enemyPose(o,V3.yaw):null;
-    const frame=stride?stride.frame:walkFrame(o,moving,V3.yaw),fw=im.width/3,fh=im.height/4,sprite=v3sprite(used++);
+    const frame=stride?stride.frame:walkFrame(o,moving,V3.yaw),fw=im.width/3,fh=im.height/4,sprite=closeArt?v3sprite(closeUsed++,true):v3sprite(used++);
     const pose=o===P?playerAttackFrame(o,V3.yaw,frame):null,{width,height}=sprite.c;
     if(sprite.im!==im||sprite.frame!==frame||sprite.pose!==pose){
       sprite.x.clearRect(0,0,width,height);
@@ -6806,14 +6838,15 @@ function v3characters(ents,dt,nk){
       sprite.im=im;sprite.frame=frame;sprite.pose=pose;sprite.critter=null;sprite.t.needsUpdate=true;
     }
     const flash=k===3&&o.hitT>0||o===P&&P.hurt>0;
-    sprite.sp.material.emissiveIntensity=flash?1.22:.54+nk*.34;
+    sprite.sp.material.emissiveIntensity=flash?1.22:.54+nk*.34+(closeArt?.19:0);
     {const v=k===3&&ZVIS[o.type],own=v&&!!ART['z_'+o.type];sprite.sp.material.color.setHex(v&&!own?(o.fuse&&Math.sin(performance.now()/60)>0?0xffffff:v.tint):o.fuse&&Math.sin(performance.now()/60)>0?0xff8a6a:0xffffff);sprite.zs=v?v.s:1}
     sprite.sp.position.set(o.x/T,.01+(stride?.lift||0)*scale/T,o.y/T);
-    sprite.sp.scale.set(2.54*width/64*scale*(sprite.zs||1),V3_CHARACTER_HEIGHT*height/52*V3.characterYScale*scale*(sprite.zs||1)*(stride?.squash||1),1);
+    sprite.sp.scale.set(2.54*sprite.width/64*scale*(sprite.zs||1),V3_CHARACTER_HEIGHT*sprite.height/52*V3.characterYScale*scale*(sprite.zs||1)*(stride?.squash||1),1);
     sprite.sp.rotation.set(0,V3.yaw+(V3.view==='orbit'&&!inHome()?-.16:0),-(stride?.lean||0),'YXZ');
     sprite.sp.visible=true;
   }
   for(let i=used;i<V3.sprites.length;i++)V3.sprites[i].sp.visible=false;
+  for(let i=closeUsed;i<(V3.closeSprites?.length||0);i++)V3.closeSprites[i].sp.visible=false;
   v3chars(fallback,dt);
 }
 function v3critter(sprite,c,nk){
