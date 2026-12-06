@@ -2756,7 +2756,7 @@ function lightTick(dt,dark){
 let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
 function newGame(diff){MQI=-1;TQI=-1;QF.length=0;SQPOS={};SQN={key:'',list:[]};sqStripLoot();
-  G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1,pipe:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
+  G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1,pipe:1,wood:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'nailbat',dur:24},bag:{water:1,can:1,knife:1,bandage:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
   DIALOGUE=null;
@@ -3816,7 +3816,7 @@ const FURN={
   bed:{n:'침낭',ic:'🛏',at:[1,0,2,1],col:'#4a5a7a',use:'sleep',d:'잠자기'},
   box:{n:'창고 상자',ic:'📦',at:[7,0,1,1],col:'#8a6a44',use:'pack',d:'창고·상태'},
   firepit:{n:'간이 화로',ic:'🔥',at:[11,0,1,1],col:'#6a4a3a',use:'cook',d:'손질·요리'},
-  workbench:{n:'작업대',ic:'🛠',at:[1,5,3,1],col:'#7a5a36',use:'craft',d:'무기·도구·방어·의료 제작, 시설 짓기',need:{wood:3,scrap:2}},
+  workbench:{n:'작업대',ic:'🛠',at:[1,5,3,1],col:'#7a5a36',use:'craft',d:'무기·도구·방어·의료 제작, 시설 짓기',need:{wood:2,scrap:1}},
   stove:{n:'가스레인지',ic:'🍳',at:[12,0,2,1],col:'#9aa0a6',use:'cook',d:'부탄가스 1통으로 요리 4번(화로 3번)',need:{scrap:3,parts:1,butane:1}},
   bed2:{n:'매트리스 침대',ic:'🛌',at:[1,2,2,2],col:'#7a8aa8',use:'sleep',d:'잘 때 체력 +10 더',need:{cloth:4,wood:2,nail:2}},
   shelf:{n:'찬장',ic:'🗄',at:[9,0,2,1],col:'#6a5038',use:'pack',d:'창고 음식이 하룻밤 늦게 상한다',need:{wood:3,nail:2}},
@@ -5526,7 +5526,7 @@ function craftList(field){
     return group.length?`<h3 class="craft-stage${i>level?' locked':''}">${stage.name}${i>level?' · 도착하면 해금':''}</h3>`+group.map(draw).join(''):'';
   }).join(''):'';
   const ungrouped=(progress?available.filter(({r})=>r.stage===undefined):available).map(draw).join('');
-  const bench=camp?'가방의 공구와 재료를 사용한다.':hasF('workbench')?'창고 재료를 사용한다.':'제작 → 가구에서 작업대 설치 · 나무판 3개 · 고철 2개';
+  const bench=camp?'가방의 공구와 재료를 사용한다.':hasF('workbench')?'창고 재료를 사용한다.':`🔨 건설 탭에서 작업대 설치 · 나무판 ${FURN.workbench.need.wood}개 · 고철 ${FURN.workbench.need.scrap}개`;
   const controls=`<div class="recipe-tools"><span>제작 가능 ${listed.filter(row=>!row.why).length}/${listed.length}</span><button aria-pressed="${!!G.craftReadyOnly}" onclick="craftReadyOnly(${mode})">제작 가능만</button></div>`;
   return (progress?craftProgress(level,bench):'')+controls+`<div class="list craft">${headings}${ungrouped}${!available.length?'<p class="desc">지금 표시할 제작법이 없다.</p>':''}${lockedByItem.length&&!G.craftReadyOnly?`<div class="it unk"><div class="nm">??? 제작법 ${lockedByItem.length}개 <small>${keys.join('·')}을(를) 구하면 열린다</small></div></div>`:''}</div>`;
 }
@@ -5985,7 +5985,7 @@ function drawGoalMark(){
 // 메인 퀘스트: 엔딩까지의 큰 줄기(작업대·동료 → 구역 이동 → 재료 → 송신). 다음 단계와 「어떻게」를 함께 적는다
 function mainQuest(){
   const found=SURV_ORDER.filter(id=>G.surv[id]&&G.surv[id].st!=='lost').length;
-  return [{t:'옥탑방 작업대 짓기 — 나무판 3·고철 2 모아 창고 상자 → 🔨 건설',d:hasF('workbench')||!!G.seenSin},
+  return [{t:'옥탑방 작업대 짓기 — 나무판 2·고철 1(창고에 나무판 1개 있음) → 🔨 건설',d:hasF('workbench')||!!G.seenSin},
     {t:'동료 한 명 데려오기 — 아침 재난문자 「실종자 찾기」 건물 위층',d:found>=1||!!G.seenNon},
     ...goalSteps()];
 }

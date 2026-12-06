@@ -15,7 +15,7 @@ async function checkCrafting(page) {
   });
   assert.equal(await page.locator('.forge-progress [aria-current]').textContent(), '강남');
   assert.equal(await page.getByRole('button', {name: '구역 미도달', exact: true}).count(), 10);
-  assert.match(await page.locator('#modal').textContent(), /나무판 3개 · 고철 2개/);
+  assert.match(await page.locator('#modal').textContent(), /나무판 2개 · 고철 1개/);
 
   await page.locator('.recipe-card').filter({has:page.getByRole('heading',{name:'못방망이',exact:true})})
     .getByRole('button',{name:/손질 목재 가공법/}).click();
@@ -39,7 +39,7 @@ async function checkCrafting(page) {
       G.stash = stash;
     };
 
-    prepare({}, {wood:12, scrap:13, parts:10, tape:4, cloth:2});
+    prepare({}, {wood:11, scrap:12, parts:10, tape:4, cloth:2});
     craftItem('nailbat');
     result.noBench = !G.stash.nailbat;
     craft(RECIPES.findIndex(r => r.furn === 'workbench'));
