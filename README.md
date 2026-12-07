@@ -278,3 +278,4 @@ node tests/smoke.cjs http://127.0.0.1:8795
 - 체험판 공개 주소: https://seoul-survivor-demo.vercel.app
 - **Steam 데스크톱판**은 `desktop/`(Electron)이 같은 게임을 감싼다. `cd desktop && npm install && npm start`(정식판)·`npm run dist`(Windows 폴더판). three.js까지 앱 안에 넣어 인터넷 없이 돈다. 가게 그림은 `node tools/store-assets.cjs <서버URL>`로 `store/`에 만든다. 자세한 일정·체크리스트는 `notes/2026-12-03_Steam_출시준비.md`.
 - 개발판에서 체험판을 미리 보려면 주소 뒤에 `?demo=1`을 붙인다.
+- **어둠 적응 · 1인칭의 쓸모(2026-12-07):** 손전등이 없거나 건전지가 다 되면 밤거리·건물 안·지하에서 3인칭·2D로는 내 발밑만 겨우 보인다. 👁 1인칭으로 바꾸면 눈이 3초쯤에 걸쳐 어둠에 익어 흑백으로 주변이 보인다. 시점을 바꾸면 적응이 풀린다. 처음 캄캄해질 때 안내가 뜬다.

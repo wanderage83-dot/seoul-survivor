@@ -212,7 +212,8 @@ body.touch #hotbar b{display:none}
 .steps i{grid-row:span 2;font-style:normal;width:22px;height:22px;border-radius:50%;background:#7a5a1c;color:#fff3d4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.steps b{font-size:13px}.steps span{font-size:11px;color:var(--dim)}
 .help h2{margin:6px 0 8px;font-size:20px}.help .hb{text-align:left;color:var(--ink);font-size:13px;line-height:1.7;min-height:120px}
 .dots{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.dots i{width:8px;height:8px;border-radius:50%;background:#444;cursor:pointer}.dots i.on{background:var(--accent)}
-#blackout{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#000}#scare{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.82) 100%)}#scare.on{animation:scareA .9s ease-out}@keyframes scareA{0%{opacity:0;background-color:rgba(255,255,255,0)}6%{opacity:1;background-color:rgba(255,240,240,.22)}20%{background-color:rgba(255,255,255,0)}100%{opacity:0}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}}#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
+#blackout{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#000}
+#nightveil{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s}#scare{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.82) 100%)}#scare.on{animation:scareA .9s ease-out}@keyframes scareA{0%{opacity:0;background-color:rgba(255,255,255,0)}6%{opacity:1;background-color:rgba(255,240,240,.22)}20%{background-color:rgba(255,255,255,0)}100%{opacity:0}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}}#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
 #goal{min-width:0;padding:6px 9px;font-size:11px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
 #goal-toggle{pointer-events:auto;display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:2px 0;color:#f0c994;font-weight:700;text-align:left;min-height:24px}
 #chapcard{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:7;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s;text-shadow:0 2px 12px #000;background:linear-gradient(90deg,transparent,rgba(0,0,0,.72) 20%,rgba(0,0,0,.72) 80%,transparent);padding:16px 0}
@@ -2746,6 +2747,23 @@ function invUnequip(s){
 function invStash(id,n){n=Math.min(n,P.bag[id]||0);for(let k=0;k<n;k++){take(P.bag,id);addTo(G.stash,id)}relayout();if(!P.bag[id])INVSEL=null;sfx('pick');toast(`${ITEMS[id].n} ${n}개 창고에 넣음`,'green');renderInv()}
 function invDrop(id,n){take(P.bag,id,Math.min(n,P.bag[id]||0));if(!P.bag[id])INVSEL=null;toast(`${ITEMS[id].n} 버림`);renderInv()}
 function toggleLight(){if(!P.eq.light){toast('손전등이 없다','red','nolight');return}if(P.bat<=0){toast('건전지가 다 됐다','red','nolight');return}P.lightOn=!P.lightOn;P.lightManual=true}
+/* ───────── 어둠 적응(1인칭의 쓸모) ─────────
+   손전등이 꺼졌거나 없고 어두우면(밤 실내·지하·밤거리) 쿼터뷰·2D는 내 둘레만 겨우 보인다(#nightveil).
+   1인칭(👁)으로 보면 눈이 어둠에 익어(NV.a 0→1, 약 3초) 흑백으로 앞이 보인다. 손전등을 켜거나 밝아지면 풀린다. */
+const NV={a:0,hint:0};
+function nvLevel(){if(!G||!P||lightActive())return 0;if(G.area&&inHome())return 0;
+  if(ZONES[G.zone]&&ZONES[G.zone].dark)return .94;if(G.area)return G.t>=NIGHT-20?.94:0;return G.t>NIGHT+10?.78:0}
+function nvTick(){const now=performance.now(),dt=Math.min(.3,((now-(NV.t||now))/1000));NV.t=now;const lv=nvLevel(),fp=eyeView();
+  NV.a=lv&&fp?Math.min(1,NV.a+dt/3):Math.max(0,NV.a-dt*2);
+  if(lv&&!fp&&!NV.hint&&G.state==='field'){NV.hint=1;toast(P.eq.light&&P.bat<=0?'건전지가 다 됐다 — 👁 1인칭으로 보면 눈이 어둠에 익어 조금은 보인다':'캄캄하다 — 👁 1인칭으로 보면 눈이 어둠에 익어 조금은 보인다','gold','nvhint')}
+  if(!lv)NV.hint=0}
+function nvDraw(){let el=$('#nightveil');if(!el){el=document.createElement('div');el.id='nightveil';document.body.appendChild(el)}
+  const lv=G&&P&&(G.state==='field'||G.state==='trans')?nvLevel():0;
+  if(!lv){if(el.style.opacity!=='0')el.style.opacity='0';if(V3.cv&&V3.cv.style.filter)V3.cv.style.filter='';return}
+  const s=toScreen(P.x,P.y),fp=eyeView();
+  if(fp){const k=1-NV.a;el.style.background=`radial-gradient(ellipse at 50% 55%,rgba(0,0,0,${(.15+.8*k).toFixed(2)}) 0,rgba(0,0,0,${(.55+.42*k).toFixed(2)}) 70%,#000 100%)`;el.style.opacity=lv.toFixed(2);
+    if(V3.cv)V3.cv.style.filter=NV.a>.02?`grayscale(${(.8*NV.a).toFixed(2)}) sepia(${(.25*NV.a).toFixed(2)}) brightness(${(1+.9*NV.a).toFixed(2)}) contrast(1.15)`:''}
+  else{const r=lv>.9?30:58;el.style.background=`radial-gradient(circle at ${s.x|0}px ${(s.y-18)|0}px,rgba(0,0,0,.1) 0,rgba(0,0,0,.75) ${r}px,#000 ${r*2.4|0}px)`;el.style.opacity=lv.toFixed(2);if(V3.cv&&V3.cv.style.filter)V3.cv.style.filter=''}}
 function lightTick(dt,dark){
   if(!P.eq.light)return;
   if(!P.lightManual)P.lightOn=dark&&P.bat>0;
@@ -5136,7 +5154,7 @@ function update(dt){
   for(const z of Z)updateZ(z,dt,night);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
   allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
-  lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);
+  lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);nvTick();
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
     if(d>0&&d<22){const p=(22-d)/2,ux=dx/d,uy=dy/d;move(a,-ux*p,-uy*p);move(b,ux*p,uy*p)}
@@ -7572,6 +7590,7 @@ function render3D(){try{roomWindowTick()}catch(e){}
     V3.roomLight.intensity=inHome()?(G.t<NIGHT?3.1:hasF('lamp')?2.85:1.18):0;
     if(inDark){V3.hemi.intensity*=.9;V3.r.toneMappingExposure=1.33}
   }
+  if(first&&NV.a>0&&nvLevel()){V3.hemi.intensity=Math.max(V3.hemi.intensity,.75*NV.a);V3.r.toneMappingExposure=Math.max(V3.r.toneMappingExposure,1+.5*NV.a)}
   const lit=lightActive();V3.flash.intensity=lit&&nk>.1?(P.bat<15?14:26)*nk:0;V3.flash.position.set(tx,1.2,tz);V3.flash.target.position.set(tx+P.fx*6,0,tz+P.fy*6);
   for(const m of V3.mats.values()){if(m.userData&&m.userData.night)m.emissiveIntensity=m.userData.night===2?nk*.52:nk*.88;else if(m.userData&&m.userData.nb)m.color.setScalar(.5+.65*nk)}
   V3.glow.intensity=nk*(G.area&&!G.area.home&&G.t>=NIGHT-20?.25:.55);V3.glow.position.set(tx,1.4,tz);
@@ -7640,7 +7659,7 @@ function v3world(sx,sy){
   return{x:(position.x+d.x*reach)*T,y:(position.z+d.z*reach)*T};
 }
 
-function render(){
+function render(){try{nvDraw()}catch(e){}
   {const ins=!!indoorCharacters();if(ins!==render._in){render._in=ins;resize()}}
   const is3d=v3on();syncCameraControls(is3d);
   if(is3d){render3D();return}
