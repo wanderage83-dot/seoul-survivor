@@ -528,6 +528,18 @@ body.touch #goal:not(.open) .qm b:before{content:'🏁 '}body.touch #goal:not(.o
 body.raiding #goal{display:none!important}
 @media (max-height:500px){#raidhud{width:min(46vw,360px);padding:6px 9px}#raidhud .rh-tip{font-size:11.5px}#raidhud .rh-btns{margin-top:4px}#raidhud .rh-btns button{padding:6px 8px;font-size:13px}#raidhud .rh-bar{height:14px;margin:4px 0 3px}}
 @media (prefers-reduced-motion:reduce){#raidwave.on{animation:none;opacity:1}#raidhud .rh-bar.low{animation:none}}
+
+/* UI 다듬기 2026-12-08: 상태 막대 아이콘·위험 표시, 휴대폰 2×2, 퀘스트 알림이 화면 가운데를 가리지 않게 */
+#bars span::before{content:attr(data-i);display:inline-block;width:1.35em;text-align:center;font-size:11px;margin-right:2px}
+#bars b.low{color:#ff8a7a;animation:barLow 1.1s ease-in-out infinite}@keyframes barLow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#bars b.low{animation:none}}
+body.touch #bars{grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr) auto;gap:3px 3px;padding:5px 6px}
+body.touch #bars span{font-size:0;line-height:1}
+body.touch #bars span::before{font-size:11px;width:auto;margin:0}
+body.touch #bars b{min-width:2.2ch;font-size:10px}
+body.touch #bars .bar{height:5px}
+@media (max-width:600px) and (min-height:501px){#qflash{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));max-width:min(340px,88vw)}}
+@media (max-height:500px){#qflash{top:calc(6px + env(safe-area-inset-top));min-width:0;width:max-content;max-width:min(400px,46vw);padding:6px 14px 7px;border-width:1.5px}#qflash small{font-size:10.5px;margin-bottom:1px}#qflash b{font-size:16px}#qflash span{font-size:11.5px;margin-top:2px}}
 </style>
 </head>
 <body>
@@ -536,10 +548,10 @@ body.raiding #goal{display:none!important}
   <div class="row">
     <div id="lcol">
       <div id="bars" role="group" aria-label="생존 상태">
-        <span>체력</span><div class="bar"><i id="bHp" style="background:#e0574d"></i></div><b id="nHp"></b>
-        <span>배고픔</span><div class="bar"><i id="bFood" style="background:#e6b94c"></i></div><b id="nFood"></b>
-        <span>갈증</span><div class="bar"><i id="bWater" style="background:#5aa7e0"></i></div><b id="nWater"></b>
-        <span>감염</span><div class="bar"><i id="bInf" style="background:#9be05a"></i></div><b id="nInf"></b>
+        <span data-i="❤">체력</span><div class="bar"><i id="bHp" style="background:#e0574d"></i></div><b id="nHp"></b>
+        <span data-i="🍙">배고픔</span><div class="bar"><i id="bFood" style="background:#e6b94c"></i></div><b id="nFood"></b>
+        <span data-i="💧">갈증</span><div class="bar"><i id="bWater" style="background:#5aa7e0"></i></div><b id="nWater"></b>
+        <span data-i="☣">감염</span><div class="bar"><i id="bInf" style="background:#9be05a"></i></div><b id="nInf"></b>
       </div>
       <div id="goal">
         <button id="goal-toggle" class="gh" aria-expanded="false" aria-controls="goal-status">목표 <small>▾</small></button>
@@ -6087,7 +6099,7 @@ function hud(){viewSegSync();compassTick();
     const button=$('#'+id),pressed=String(!!on);
     if(button.getAttribute('aria-pressed')!==pressed){button.classList.toggle('on',!!on);button.setAttribute('aria-pressed',pressed)}
   }
-  const set=(id,v)=>{$('#b'+id).style.width=clamp(v,0,100)+'%';$('#n'+id).textContent=v|0};
+  const set=(id,v)=>{$('#b'+id).style.width=clamp(v,0,100)+'%';const n=$('#n'+id);n.textContent=v|0;const lo=id==='Inf'?v>=50:v<25;if(n.classList.contains('low')!==lo)n.classList.toggle('low',lo)};
   set('Hp',P.hp);{const hn=$('#nHp');if(P.bleed)hn.textContent=(P.hp|0)+'🩸';$('#bHp').style.background=P.bleed?'#ff3a3a':'#e0574d'}set('Food',P.food);set('Water',P.water);set('Inf',P.inf);
   const night=G.t>NIGHT;const c=$('#clock');c.textContent=`${G.day}일차 ${G.rain?'☔':night?'🌙':'☀'} ${clockText()}`;c.classList.toggle('night',night);
   const zk=zTier(),place=(G.area?`${G.area.b.name} · ${G.area.home?'옥탑방':G.area.f+'층'}`:ZONES[G.zone].n)+(zk>=2?' ⚠'+'★'.repeat(zk-1):'');
