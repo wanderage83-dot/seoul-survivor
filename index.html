@@ -1698,6 +1698,7 @@ function allyNear(a,dx,dy){a=a||ALLY;if(!a)return;const r=a.r||10,l=hyp(dx||0,dy
   if(best){a.x=best[0];a.y=best[1]}else{a.x=P.x;a.y=P.y}a.stuckT=0;a.lx=a.x;a.ly=a.y}
 function spawnAlly(){
   ALLY=null;const id=G.follow;if(!id||!G.surv[id]||G.surv[id].st!=='base'||SURV[id].noFollow)return;
+  if(moodLow(id)){G.follow=null;toast(`😞 ${SURV[id].n}이(가) 기분이 상해 따라나서지 않는다 (기분 ${moodOf(id)})`,'red','moodfollow');return}
   ALLY={id,x:P.x-20,y:P.y+4,r:10,hp:SURV[id].hp,atkCd:0,healT:20,fx:0,fy:1,ph:0,hitT:0};allyNear(ALLY,-1,1);
 }
 function allyDown(){
@@ -1787,7 +1788,7 @@ function allyTab(){
     if(s.st==='lost'){const b=survBuilding(s);return `<div class="it"><div class="nm">❔ ${hinted(id)?`${d.role}의 구조 신호`:'아직 소식 없음'}<small>${hinted(id)&&b?`📻 「${b.name}」 ${s.f}층 쪽에서 목소리가 들린다 (지도에 ?)`:'무전기에 잡음뿐이다. 내일 다시 들어 보자'}</small></div></div>`}
     const on=G.follow===id,hurt=s.st==='hurt',away=s.st==='away',floor=!away&&hc.indexOf(id)>=cap;
     if(away)return `<div class="it away"><div class="nm">${d.n} <small>🏚 피난처 · ${s.back?'내일 아침 돌아옴':'유지비·도움 없음'}</small><small>돌아오면 · ${d.base}</small></div>${s.back?`<button onclick="crewStay('${id}')">부르기 취소</button>`:`<button onclick="crewCall('${id}')">다시 부르기</button>`}</div>`;
-    return `<div class="it"><div class="nm">${d.n} <small style="color:var(--accent)">${d.role}${hurt?' · 부상':''}${floor?' · <span class="no">잠자리 없음</span>':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div><button onclick="baseCrewTalk('${id}')">대화</button>${d.noFollow?'':`<button ${hurt?'disabled':''} onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':'같이 가기'}</button>`}<button class="sec" onclick="crewAway('${id}')" title="피난처로 보내면 먹을 것·물·잠자리가 들지 않고 습격도 줄지만, 도움도 없다">보내기</button></div>`;
+    return `<div class="it"><div class="nm">${d.n} <small style="color:var(--accent)">${d.role}${hurt?' · 부상':''}${floor?' · <span class="no">잠자리 없음</span>':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div><button onclick="baseCrewTalk('${id}')">대화</button>${d.noFollow?'':`<button ${hurt||(!on&&moodLow(id))?'disabled':''} title="${!on&&moodLow(id)?'기분 '+MOOD_FOLLOW+' 밑이면 따라나서지 않는다':''}" onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':moodLow(id)?'😞 거절':'같이 가기'}</button>`}<button class="sec" onclick="crewAway('${id}')" title="피난처로 보내면 먹을 것·물·잠자리가 들지 않고 습격도 줄지만, 도움도 없다">보내기</button></div>`;
   }).join('');
   const sum=`<div class="crewsum"><span>🏠 거점 <b>${cc.n}</b>명${crew().length>cc.n?` · 🏚 피난처 ${crew().length-cc.n}`:''}</span><span class="${cc.floor?'no':''}">🛏 잠자리 <b>${Math.min(cc.n,cap)}/${cap}</b>${cc.floor?` · ${cc.floor}명 바닥`:''}</span><span class="${cc.food<cc.n?'no':''}">🍚 밤마다 먹을 것 ${cc.n} <small>(창고 ${cc.food})</small></span><span class="${cc.water<cc.n?'no':''}">💧 물 ${cc.n} <small>(창고 ${cc.water})</small></span>${cc.n?`<span>🧟 습격 무리 +${cc.raid}</span>`:''}</div>`;
   return `${sum}<div class="mats">잠자리: 기본 2 · 이층 침대 +2 · 소파 +1 · 「보내기」하면 피난처에서 지내며 유지비·도움이 없다 · 밖에는 한 명만 데려간다</div><div class="list crewl">${rows}</div>`;
@@ -2803,7 +2804,7 @@ function lightTick(dt,dark){
 let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
 function newGame(diff){MQI=-1;TQI=-1;QF.length=0;SQPOS={};SQN={key:'',list:[]};sqStripLoot();
-  G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1,pipe:1,wood:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
+  G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1,pipe:1,wood:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,trackSub:'task',cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'nailbat',dur:24},bag:{water:1,can:1,knife:1,bandage:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
   DIALOGUE=null;
@@ -3911,7 +3912,7 @@ function homeSleep(){
   if(G.state==='over')return;enterHome(true);P.x=px;P.y=py;saveGame();
 }
 function sleepAsk(){
-  G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${hasF('bed2')?'매트리스 침대':'침낭'}</h2><small>${G.day}일차 · ${clockText()}</small></div></div><div class="wbody"><p class="desc">잠들면 하루가 지나고 ${G.day+1}일차 아침이 된다. 배고픔·갈증이 줄고 체력이 회복된다.${raidNight()&&G.day===1?'<br><b class="no">문밖에서 긁는 소리가 난다.</b> 작은 무리다(첫 밤 맛보기). 「습격 막기」로 문 앞에서 30초 버티면 경험치를 얻는다. 그냥 자도 오늘은 잃는 게 없다.':raidNight()?`<br><b class="no">오늘 밤은 습격이 온다 — 피할 수 없다!</b><br>${raidPrep()}<br>계단으로 몰려오는 무리를 문 앞에서 막는다. 문틈으로 찌르고, 약해지면 나무판으로 덧댄다. 막으면 아무것도 잃지 않고 무리의 물건을 얻는다.`:G.raidWon===G.day?'<br>🛡 오늘 밤 습격은 막아냈다.':''}</p></div><div class="wfoot"><button onclick="talkEnd()">아직</button>${raidNight()?`${G.day===1?`<button onclick="G.state='base';homeSleep()">그냥 잔다</button>`:''}<button class="pri" onclick="raidStart()">🛡 습격 막기 (방어전)</button>`:`<button class="pri" onclick="G.state='base';homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;$('#modal').classList.add('on');
+  G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${hasF('bed2')?'매트리스 침대':'침낭'}</h2><small>${G.day}일차 · ${clockText()}</small></div></div><div class="wbody"><p class="desc">잠들면 하루가 지나고 ${G.day+1}일차 아침이 된다. 배고픔·갈증이 줄고 체력이 회복된다.${raidNight()&&G.day===1?'<br><b class="no">문밖에서 긁는 소리가 난다.</b> 작은 무리다(첫 밤 맛보기). 「습격 막기」로 문 앞에서 4마리를 쓰러뜨리면 경험치를 얻는다. 그냥 자도 오늘은 잃는 게 없다.':raidNight()?`<br><b class="no">오늘 밤은 습격이 온다 — 피할 수 없다!</b><br>${raidPrep()}<br>계단으로 몰려오는 무리를 문 앞에서 막는다. 문틈으로 찌르고, 약해지면 나무판으로 덧댄다. 막으면 아무것도 잃지 않고 무리의 물건을 얻는다.`:G.raidWon===G.day?'<br>🛡 오늘 밤 습격은 막아냈다.':''}</p></div><div class="wfoot"><button onclick="talkEnd()">아직</button>${raidNight()?`${G.day===1?`<button onclick="G.state='base';homeSleep()">그냥 잔다</button>`:''}<button class="pri" onclick="raidStart()">🛡 습격 막기 (방어전)</button>`:`<button class="pri" onclick="G.state='base';homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;$('#modal').classList.add('on');
 }
 const nearFurn=()=>{if(!inHome())return null;let b=null,bd=1e9;for(const id of furnList()){const r=furnRect(id),cx=clamp(P.x,r.x,r.x+r.w),cy=clamp(P.y,r.y,r.y+r.h),d=hyp(P.x-cx,P.y-cy);if(d<30&&d<bd){bd=d;b=id}}return b};
 function useFurn(id){
@@ -4066,7 +4067,7 @@ function giveP(id,n){let s=0;for(let i=0;i<n;i++){if(canCarry(id))addTo(P.bag,id
 function wanderAct(a){
   const w=WANDER;if(!w){talkEnd();return}
   if(a==='trade'){if((P.bag[w.want]||0)<w.wn)return;take(P.bag,w.want,w.wn);giveP(w.offer,w.on);for(const id of crew())G.mood[id]=Math.min(100,moodOf(id)+2);sfx('pick');toast(`거래했다 — ${ITEMS[w.offer].n} +${w.on}`,'green');cntAdd('trade')}
-  else if(a==='rob'){for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-10);
+  else if(a==='rob'){for(const id of crew())G.mood[id]=Math.max(0,moodOf(id)-10);moodLeave();
     if(Math.random()<.6){giveP(w.offer,w.on+1);toast(`겁에 질려 ${ITEMS[w.offer].n} ${w.on+1}개를 내놓고 달아났다 · 동료들 기분 −10`,'red')}
     else{P.hp-=15;P.hurt=.4;shake=8;P.cause='rob';P.bleed=1;P.bleedT=60;sfx('hurt');toast('칼을 휘두르며 덤벼들었다! 출혈 · 동료들 기분 −10','red')}
     cntAdd('rob')}
@@ -4510,7 +4511,7 @@ function roomCrewTalk(id){
   const m=moodOf(id),nl=NIGHT_TALK[id],line=nl[(G.day+((roomCrewTalk.k=(roomCrewTalk.k||0)+1)))%nl.length].slice(1,-1);
   const moodLine=m>=60?'(표정이 밝다.)':m>=30?'(조금 지쳐 보인다.)':'(말수가 적다. 기분이 많이 상했다.)';
   const hurt=s.st==='hurt',on=G.follow===id,acts=[{label:'닫기',run:closeDialogue}];
-  if(!d.noFollow)acts.push({label:hurt?'다쳐서 쉬는 중':on?'거점에 남기':'같이 나가기',primary:!hurt,disabled:hurt,run:()=>{G.follow=on?null:id;toast(on?`${d.n}은(는) 거점에 남는다`:`${d.n}이(가) 다음 외출에 같이 간다`,'green');closeDialogue()}});
+  const low=!on&&moodLow(id);if(!d.noFollow)acts.push({label:hurt?'다쳐서 쉬는 중':on?'거점에 남기':low?'😞 기분이 상해 거절':'같이 나가기',primary:!hurt&&!low,disabled:hurt||low,run:()=>{G.follow=on?null:id;toast(on?`${d.n}은(는) 거점에 남는다`:`${d.n}이(가) 다음 외출에 같이 간다`,'green');closeDialogue()}});
   openDialogue({id,name:d.n,role:`${d.role} · 옥탑방 · 기분 ${m}`,lines:[line,moodLine],detail:`거점 · ${d.base}<br>${d.noFollow?'거점에만 머문다':'같이 나가면 · '+d.field}`,actions:acts,tags:crewTags(id)});
 }
 function baseCrewTalk(id){
@@ -4600,7 +4601,7 @@ function sqSpot(id,salt){const key=G.seed+'|'+G.zone+'|'+id+'|'+salt;if(SQPOS[ke
 let SQN={key:'',list:[]};
 function sqNpcs(){if(!G||G.area||isRun())return [];const key=G.seed+'|'+G.zone+'|'+G.day+'|'+buildings.length;
   if(SQN.key!==key){SQN={key,list:SQ_ORDER.filter(id=>SQ[id].zone===G.zone&&G.day>=SQ[id].day).map(id=>{const s=sqSpot(id,'npc');return s?{id,sq:1,x:s.x,y:s.y,r:10,fx:0,fy:1,ph:0,n:SQ[id].npc.n,col:SQ[id].npc.col,art:'npc_'+id,badge:'!'}:null}).filter(Boolean)}}
-  for(const o of SQN.list){const s=sqSt(o.id);o.badge=s==='new'?'!':s==='done'?'':s==='got'?'✓':'…'}
+  for(const o of SQN.list){const s=sqSt(o.id),tr=G.trackSub===o.id;o.badge=s==='new'?'!':s==='done'||!tr?'':s==='got'?'✓':'…'}
   return SQN.list}
 const nearSqNpc=()=>sqNpcs().find(o=>hyp(o.x-P.x,o.y-P.y)<44);
 // 찾을 물건 상자·쉬게 해 줄 감염자를 구역에 둔다(taskTick마다, 이미 있으면 그대로)
@@ -4612,52 +4613,48 @@ function sqFound(c){const id=c.sq;c.empty=true;(G.sq[id]||(G.sq[id]={})).st='got
 function sqKilled(z){const id=z.sq;if(sqSt(id)!=='open')return;G.sq[id].st='got';sfx('done');questFlash('📜 보조 퀘스트',`「${SQ[id].z.name}」을(를) 쉬게 했다`,`${SQ[id].npc.n}에게 알리자`,'#d9a6ff')}
 function sqHas(id){const n=SQ[id].need;return Object.entries(n).every(([k,v])=>(P.bag[k]||0)>=v)}
 function sqTalk(id){const q=SQ[id],s=sqSt(id),role=`${q.npc.role} · ${ZONES[q.zone].n.split(' · ')[0]}`;G.sq=G.sq||{};
-  if(s==='new')openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:q.intro,detail:`부탁 · ${sqNext(id).replace(/^.*?· /,'')}`,actions:[{label:'지금은 어렵다',run:closeDialogue},{label:'부탁을 들어준다',primary:true,run:()=>{G.sq[id]={st:'open'};G.trackSub=id;closeDialogue();questFlash('📜 새 보조 퀘스트',q.t,sqNext(id),'#d9a6ff');sqPlace();saveGame()}}]});
+  if(s==='new')openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:q.intro,detail:`부탁 · ${sqNext(id).replace(/^.*?· /,'')}`,actions:[{label:'지금은 어렵다',run:closeDialogue},{label:'부탁을 들어준다',primary:true,run:()=>{G.sq[id]={st:'open'};const pick=!subPick();if(pick)G.trackSub=id;closeDialogue();questFlash('📜 새 보조 퀘스트',q.t,pick?sqNext(id):'📜 퀘스트(T) 목록에서 골라야 화면·지도에 나온다','#d9a6ff');sqPlace();saveGame()}}]});
   else if(s==='open'){const can=q.kind==='give'&&sqHas(id);openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:[q.wait],detail:can?'가방에 부탁받은 물건이 있다':'',actions:[{label:'다시 오겠다',run:closeDialogue},...(q.kind==='give'?[{label:can?'건네준다':'아직 없다',primary:can,disabled:!can,run:()=>{for(const k in q.need)take(P.bag,k,q.need[k]);relayout();sqFinish(id)}}]:[])]})}
   else if(s==='got')sqFinish(id);
   else openDialogue({id:'npc_'+id,name:q.npc.n,role,lines:[q.after],actions:[{label:'닫기',primary:true,run:closeDialogue}]})}
-function sqFinish(id){const q=SQ[id];G.sq[id].st='done';if(G.trackSub===id)G.trackSub=sqOpen()[0]||null;cntAdd('sq');
+function sqFinish(id){const q=SQ[id];G.sq[id].st='done';if(G.trackSub===id)G.trackSub=null;cntAdd('sq');
   const got=Object.entries(q.r).map(([k,v])=>{giveP(k,v);return `${ITEMS[k].n}${v>1?' '+v+'개':''}`}).join(', ');
   openDialogue({id:'npc_'+id,name:q.npc.n,role:q.npc.role,lines:q.done,detail:`받은 것 · ${got}`+(sqRecipes(id).length?` · 🔓 제작법 ${sqRecipes(id).map(r=>r.n).join('·')}`:''),actions:[{label:'받는다',primary:true,run:()=>{closeDialogue();questFlash('📜 보조 퀘스트 완료',q.t,`받은 것 · ${got}`,'#d9a6ff');const rc=sqRecipes(id);if(rc.length)questFlash('🔓 새 제작법',rc.map(r=>r.n).join(' · '),'거점 🔨 만들기에서 만들 수 있다'+(rc.some(r=>r.stage>craftStage())?' (구역 조건도 채워야 한다)':''),'#ffd36a')}}]});sfx('done');saveGame()}
 // 추적 중인 목표(지도·화면 화살표용)
-function sqTarget(){const id=G.trackSub;if(!id||G.area)return null;const q=SQ[id],s=sqSt(id);if(q.zone!==G.zone||s==='done')return null;
+function sqTarget(){const id=G.trackSub;if(!id||G.area||!SQ[id])return null;const q=SQ[id],s=sqSt(id);if(q.zone!==G.zone||s==='done')return null;
   if(s==='open'&&q.kind==='find'){const c=conts.find(c=>c.sq===id&&!c.empty);if(c)return {x:c.x,y:c.y,lab:q.item}}
   if(s==='open'&&q.kind==='kill'){const z=Z.find(z=>z.sq===id);if(z)return {x:z.x,y:z.y,lab:q.z.name}}
   const n=sqNpcs().find(o=>o.id===id);return n?{x:n.x,y:n.y,lab:q.npc.n}:null}
 function drawSqMarks(){if(G.area)return;const t=sqTarget(),now=performance.now();
   if(t){const p=(Math.sin(now/260)+1)/2;ctx.save();ctx.strokeStyle=`rgba(217,166,255,${.6+.4*p})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(t.x,t.y,22+p*6,(22+p*6)*.55,0,0,7);ctx.stroke();ctx.restore()}
   if(V3GROUND)return;
-  for(const z of Z)if(z.sq){ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s='📜 '+z.qname;ctx.strokeText(s,z.x,z.y-46);ctx.fillStyle='#e8c8ff';ctx.fillText(s,z.x,z.y-46);ctx.restore()}
-  for(const c of conts)if(c.sq&&!c.empty){ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s='📜 '+c.label;ctx.strokeText(s,c.x,c.y-30);ctx.fillStyle='#e8c8ff';ctx.fillText(s,c.x,c.y-30);ctx.restore()}}
+  for(const z of Z)if(z.sq&&z.sq===G.trackSub){ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s='📜 '+z.qname;ctx.strokeText(s,z.x,z.y-46);ctx.fillStyle='#e8c8ff';ctx.fillText(s,z.x,z.y-46);ctx.restore()}
+  for(const c of conts)if(c.sq&&c.sq===G.trackSub&&!c.empty){ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';const s='📜 '+c.label;ctx.strokeText(s,c.x,c.y-30);ctx.fillStyle='#e8c8ff';ctx.fillText(s,c.x,c.y-30);ctx.restore()}}
 function sqArrow(){const t=sqTarget();if(t)edgeArrow(t.x,t.y,'📜 '+t.lab,'#d9a6ff',-96)}
 // 퀘스트 창: 메인(단계마다 추적) / 서브(받은 부탁·끝난 부탁·아직 못 만난 수)
 function openQuests(tab){if(!G||G.state!=='field')return;G.state='pause';G.qtab=tab||G.qtab||'main';renderQuests()}
-function renderQuests(){const tab=G.qtab||'main',mq=mainQuest(),tm=trackedMain();
-  const tabs=[['main','🏁 메인 퀘스트'],['sub',`📜 보조 퀘스트 ${sqOpen().length}`]].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.qtab='${k}';renderQuests()">${n}</button>`).join('');
-  // 카드: 지금 추적 중인 것은 맨 위에 크게, 나머지는 눌러서 고른다. 끝낸 것은 아래에 접어 둔다
-  const card=(o)=>`<button class="qcard${o.on?' on':''}${o.off?' off':''}" ${o.go?`onclick="${o.go}"`:'disabled'}><span class="qi">${o.ic}</span><span class="qt"><b>${o.t}</b>${o.how?`<small>${o.how}</small>`:''}${o.rw?`<small class="rw">🎁 ${o.rw}</small>`:''}</span>${o.on?'<span class="qtag">추적 중</span>':o.go?'<span class="qpick">고르기 ›</span>':''}</button>`;
-  const rwOf=q=>Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ')+(sqRecipes(SQ_ORDER.find(i=>SQ[i]===q)).map(r=>' · 🔓 제작법 '+r.n).join(''));
+function renderQuests(){const tab=G.qtab||'main',mq=mainQuest(),tm=trackedMain(),pk=subPick(),ch=subChoices();
+  const nDone=mq.filter(x=>x.d).length+SQ_ORDER.filter(id=>sqSt(id)==='done').length;
+  const tabs=[['main','🏁 메인'],['sub',`📜 보조 ${ch.length}`],['done',`✔ 완료 ${nDone}`]].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="G.qtab='${k}';renderQuests()">${n}</button>`).join('');
+  const card=(o)=>`<button class="qcard${o.on?' on':''}" ${o.go?`onclick="${o.go}"`:'disabled'}><span class="qi">${o.ic}</span><span class="qt"><b>${o.t}</b>${o.how?`<small>${o.how}</small>`:''}${o.rw?`<small class="rw">🎁 ${o.rw}</small>`:''}</span>${o.on?'<span class="qtag">추적 중</span>':o.go?'<span class="qpick">고르기 ›</span>':''}</button>`;
+  const rwOf=id=>{const q=SQ[id];return Object.entries(q.r).map(([k,v])=>ITEMS[k].n+(v>1?' '+v:'')).join(', ')+sqRecipes(id).map(r=>' · 🔓 제작법 '+r.n).join('')};
   let body='';
-  if(tab==='main'){const left=mq.map((x,i)=>({x,i})).filter(o=>!o.x.d),done=mq.filter(x=>x.d);
-    const cur=left.find(o=>o.i===tm);
-    body=`<p class="qhint">화면 왼쪽 목표 칸에 <b>메인 하나</b>가 뜬다. 다른 단계를 하려면 눌러서 고른다.</p>`+
-      (cur?`<div class="qsec">★ 지금 하는 메인</div>`+card({on:1,ic:'🏁',t:cur.x.t.split(' — ')[0],how:cur.x.t.split(' — ')[1]||''}):'')+
-      (left.length>1?`<div class="qsec">다른 단계</div>`+left.filter(o=>o!==cur).map(o=>card({ic:'·',t:o.x.t.split(' — ')[0],how:o.x.t.split(' — ')[1]||'',go:`G.trackMain=${o.i};renderQuests();toast('메인 퀘스트를 바꿨다','gold')`})).join(''):'')+
-      (done.length?`<details class="qdone"><summary>✔ 끝낸 단계 ${done.length}개</summary>${done.map(x=>`<div>✔ ${x.t.split(' — ')[0]}</div>`).join('')}</details>`:'')+
+  if(tab==='main'){const cur=mq[tm];
+    body=`<p class="qhint">메인 퀘스트는 <b>지금 단계 하나</b>만 보인다. 끝내면 다음 단계가 열린다.</p>`+
+      (cur?card({on:1,ic:'🏁',t:`${tm+1}/${mq.length} · ${cur.t.split(' — ')[0]}`,how:cur.t.split(' — ')[1]||''}):'<p class="qhint">모든 메인 퀘스트를 끝냈다.</p>')+
       `<p class="qhint">👥 구한 생존자 ${SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length}/5 (선택)</p>`}
-  else{const met=SQ_ORDER.filter(id=>sqSt(id)!=='new'),open=met.filter(id=>sqSt(id)!=='done'),done=met.filter(id=>sqSt(id)==='done'),unmet=SQ_ORDER.length-met.length;
-    const ts=G.trackSub&&open.includes(G.trackSub)?G.trackSub:null,auto=subQuest();
-    body=`<p class="qhint">목표 칸에 <b>보조 하나</b>가 뜬다. 부탁을 눌러 고르면 그것이 먼저 뜬다.</p>`+
-      `<div class="qsec">★ 지금 목표 칸의 보조</div>`+(auto?card({on:1,ic:auto.tag.split(' ')[0],t:auto.t,how:auto.how,rw:ts?rwOf(SQ[ts]):''}):'<p class="qhint">지금 할 보조 퀘스트가 없다.</p>')+
-      (ts?`<button class="qclear" onclick="G.trackSub=null;renderQuests()">추적 풀기 (첫날 할 일·무전 부탁 먼저)</button>`:'')+
-      (open.filter(id=>id!==ts).length?`<div class="qsec">받은 부탁 · 눌러서 고르기</div>`+open.filter(id=>id!==ts).map(id=>{const q=SQ[id];return card({ic:'📜',t:`${q.t} <em>${q.npc.n}</em>`,how:sqNext(id),rw:rwOf(q),go:`G.trackSub='${id}';renderQuests();toast('보조 퀘스트를 바꿨다','gold')`})}).join(''):'')+
-      (G.task!=null&&G.task<TASKS.length?`<div class="qsec">📋 첫날 할 일 ${G.task+1}/${TASKS.length}</div><div class="qlist">${TASKS.map((k,i)=>`<div class="${i<G.task?'d':i===G.task?'c':''}">${i<G.task?'✔':i===G.task?'▶':'·'} ${k.t}</div>`).join('')}</div>`:'')+
-      (reqOf()?`<div class="qsec">📻 무전 부탁 (${G.req.until-G.day+1}일)</div><div class="qlist"><div class="c">${ITEMS[reqOf().item].n} ${reqOf().n}개 창고에 넣기 · 지금 ${Math.min(reqOf().n,G.stash[reqOf().item]||0)}</div></div>`:'')+
-      (done.length?`<details class="qdone"><summary>✔ 끝낸 부탁 ${done.length}개</summary>${done.map(id=>`<div>✔ ${SQ[id].t} — ${SQ[id].npc.n}</div>`).join('')}</details>`:'')+
+  else if(tab==='sub'){const unmet=SQ_ORDER.filter(id=>sqSt(id)==='new').length;
+    body=`<p class="qhint">보조 퀘스트는 <b>하나만 골라</b> 진행한다. 고른 것만 화면 목표 칸·지도·화살표에 나온다.</p>`+
+      (ch.length?[...(pk?[pk]:[]),...ch.filter(k=>k!==pk)].map(k=>{const f=subInfo(k);return card({on:k===pk,ic:f.ic,t:k==='task'||k==='req'?f.t:`${f.t} <em>${SQ[k].npc.n}</em>`,how:f.how,rw:SQ[k]?rwOf(k):'',go:k===pk?'':`G.trackSub='${k}';renderQuests();toast('보조 퀘스트를 골랐다','gold')`})}).join('')
+        +(pk?`<button class="qclear" onclick="G.trackSub=null;renderQuests()">고른 것 풀기</button>`:''):'<p class="qhint">지금 할 수 있는 보조 퀘스트가 없다.</p>')+
       `<p class="qhint">${unmet?`아직 못 만난 부탁 ${unmet}개 — 거리에서 머리 위 <b>!</b> 뜬 사람에게 말을 걸자. `:''}상급 장비(소방도끼·방검 조끼·헬멧·등산 배낭)는 부탁의 보상으로만 얻는다.</p>`}
+  else{const md=mq.filter(x=>x.d),sd=SQ_ORDER.filter(id=>sqSt(id)==='done'),td=G.task!=null&&G.task>=TASKS.length;
+    body=(md.length?`<div class="qsec">🏁 메인 ${md.length}</div><div class="qlist">${md.map(x=>`<div class="d">✔ ${x.t.split(' — ')[0]}</div>`).join('')}</div>`:'')+
+      (sd.length||td?`<div class="qsec">📜 보조 ${sd.length+(td?1:0)}</div><div class="qlist">${td?`<div class="d">✔ 첫날 할 일 ${TASKS.length}가지</div>`:''}${sd.map(id=>`<div class="d">✔ ${SQ[id].t} — ${SQ[id].npc.n}</div>`).join('')}</div>`:'')+
+      (md.length||sd.length||td?'':'<p class="qhint">아직 끝낸 퀘스트가 없다.</p>')}
   showScreen(`<div class="win big quests"><div class="whead"><h2>퀘스트</h2><button class="x" onclick="closeQuests()" aria-label="닫기">✕</button></div><div class="ctabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot"><button class="pri" onclick="closeQuests()">게임으로 돌아가기</button></div></div>`)}
 function closeQuests(){resume()}
-function trackedMain(){const mq=mainQuest(),i=G.trackMain;return i!=null&&mq[i]&&!mq[i].d?i:mq.findIndex(x=>!x.d)}
+function trackedMain(){return mainQuest().findIndex(x=>!x.d)}
 // 엔딩
 function endingKind(){const c=crew().length,allP=SURV_ORDER.every(id=>G.pev&&G.pev[id]);return c>=5&&allP?'C':c>=3?'A':'B'}
 const ENDINGS={
@@ -4700,7 +4697,7 @@ function raidStart(){
   RAID.gap=(RAID.dur-RAID.lead-10)/W;// 한 파 길이
   Z=[];raidOpen(true);solid[d.y*MW+d.x]=1;
   P.x=(d.x+.5)*T;P.y=(d.y-.5)*T;P.fx=0;P.fy=1;GO=null;
-  toast(first?'🚨 첫 밤 — 계단으로 감염자가 올라온다! 문 앞에서 문틈으로 찌르고, 판자로 막아라':`🚨 습격! ${RAID.n}마리가 ${W}파로 몰려온다 — 바리케이드를 지켜라`,'red','raid');sfx('alarm');
+  toast(first?'🚨 첫 밤 — 계단으로 감염자가 올라온다! 문 앞에서 문틈으로 찔러 다 쓰러뜨려라':`🚨 습격! ${RAID.n}마리가 ${W}파로 몰려온다 — 다 쓰러뜨려야 끝난다`,'red','raid');sfx('alarm');
 }
 // 해 진 뒤 거점 방에 있으면 습격이 저절로 시작된다(습격 밤만)
 function raidAuto(){if(!G||RAID||G.state!=='field'||!inHome()||!raidDay()||G.raidWon===G.day||G.t<NIGHT+20)return;raidStart()}
@@ -4735,7 +4732,7 @@ function raidTick(dt){
   // 파도: 파마다 짧은 간격(초반에 몰아서) 쏟아진다
   const per=Math.ceil(R0.n/R0.W);
   for(let w=0;w<R0.W;w++){const ws=R0.lead+w*R0.gap;if(R0.t<ws)break;
-    if(R0.wl<w){R0.wl=w;R0.wave=w+1;if(!R0.first){raidWaveShow(R0.W>1?`제 ${w+1}파!`:'습격!',w+1===R0.W?'마지막 무리다 — 끝까지 버텨라':`${per}마리가 계단으로 몰려온다`);sfx('alarm');shake=Math.max(shake,5)}}
+    if(R0.wl<w){R0.wl=w;R0.wave=w+1;if(!R0.first){raidWaveShow(R0.W>1?`제 ${w+1}파!`:'습격!',w+1===R0.W?'마지막 무리다 — 다 쓰러뜨려라':`${per}마리가 계단으로 몰려온다`);sfx('alarm');shake=Math.max(shake,5)}}
     const due=Math.min(R0.n,(w*per)+Math.min(per,1+Math.floor((R0.t-ws)/(R0.first?3.5:.7))));
     while(R0.arr<due){R0.arr++;const z=raidSpawn(R0,w===R0.W-1&&R0.arr>=R0.n-1);if(R0.arr===1)sfx('groan',{x:z.x,y:z.y})}}
   const near=Z.filter(z=>z.raid&&z.y>dy-4&&hyp(z.x-dx,z.y-dy)<T*1.8);R0.at=near.length;
@@ -4754,14 +4751,29 @@ function raidTick(dt){
   }
   // 뚫리면 거점 동료가 모두 달려들어 함께 싸운다(crewFight), 그 전엔 문틈으로 가끔 찌른다
   if(R0.broken)crewFight(dt);
-  R0.crewT-=dt;if(!R0.broken&&R0.crewT<=0){R0.crewT=1.4;for(const c of HOMECREW){let b=null,bd=130;for(const z of Z){const e=hyp(z.x-c.x,z.y-c.y)-(raidGap(z)?60:0);if(e<bd){bd=e;b=z}}if(b){b.hp-=c.id==='gangseok'?16:10;b.hitT=.15;fx.push({k:'txt',x:b.x,y:b.y-30,vx:0,vy:-40,t:0,life:.6,txt:SURV[c.id].n.slice(-2),col:'#9fd7ff'});sfx('hit',{x:b.x,y:b.y,vol:.6});if(b.hp<=0){killZ(b);Z=Z.filter(z=>z!==b)}}}}
+  if(!R0.broken)crewGuard(dt);
   const left=R0.n-R0.arr+Z.filter(z=>z.raid).length;
   if(R0.arr>=R0.n&&!Z.some(z=>z.raid)){raidEnd('🛡 습격을 막아냈다! — 이제 침낭에서 자자');return}
-  if(!R0.broken&&R0.t>=R0.dur){raidEnd(`🛡 바리케이드가 버텼다! 남은 ${left}마리가 물러갔다 — 이제 침낭에서 자자`);return}
+  if(R0.arr>=R0.n&&!R0.at&&!R0.broken){R0.idle=(R0.idle||0)+dt;if(R0.idle>25){raidEnd(`🛡 남은 ${left}마리가 흩어졌다 — 이제 침낭에서 자자`);return}}else R0.idle=0;
   R0.uiT-=dt;if(R0.uiT<=0){R0.uiT=.15;raidHud()}raidVig();
 }
 // 바리케이드가 뚫린 뒤: 거점 동료 전원이 가까운 감염자에게 달려가 싸운다. 감염자도 붙으면 동료를 문다(쓰러지면 다친 채 하루 쉼)
 const CREW_FIGHT={reach:40,cd:.8,spd:95,zcd:1.1};
+// 뚫리기 전: 거점 동료가 문 양옆으로 와서 문틈으로 같이 찌른다(제 무기·힘의 70%, 간격 최소 1.2초). 혼자 다 막지는 못한다
+const CREW_GUARD={k:.7,cd:1.2,slots:[-1,1,-2,2,-1,1]};
+function crewGuard(dt){
+  const R0=RAID,d=doorTile(),dx=(d.x+.5)*T,dy=(d.y+.5)*T;if(!HOMECREW.length)return;
+  if(!R0.guardCall&&R0.t>=R0.lead){R0.guardCall=1;toast(`🛡 ${HOMECREW.map(c=>SURV[c.id].n.slice(-2)).join('·')} — 문 옆에 붙어 같이 찌른다`,'gold','raid')}
+  const near=Z.filter(z=>z.raid&&z.hp>0&&z.y>dy-4&&hyp(z.x-dx,z.y-dy)<T*2.4);
+  HOMECREW.forEach((c,i)=>{if(c.down)return;const sd=SURV[c.id];c.r=c.r||10;c.fight=1;
+    const tx=dx+CREW_GUARD.slots[i%6]*T*(i>=4?.6:1),ty=(d.y-.5-(i>=4?1:0))*T,ox=c.x,oy=c.y,dd=hyp(tx-c.x,ty-c.y);
+    if(dd>4){const sp=Math.min(dd,Math.max(CREW_FIGHT.spd,sd.spd||0)*dt);c.fx=(tx-c.x)/dd;c.fy=(ty-c.y)/dd;if(!move(c,c.fx*sp,c.fy*sp)){for(const ang of [.8,-.8,1.6,-1.6]){const k=Math.cos(ang),q=Math.sin(ang);if(move(c,(c.fx*k-c.fy*q)*sp,(c.fx*q+c.fy*k)*sp))break}}}
+    c.pk=(c.pk||0)-dt;c.swing=(c.swing||0)-dt;
+    if(dd<T*1.3&&near.length){let b=near[0],bd=1e9;for(const z of near){const e=hyp(z.x-c.x,z.y-c.y);if(e<bd){bd=e;b=z}}c.fx=(b.x-c.x)/(bd||1);c.fy=(b.y-c.y)/(bd||1);
+      if(c.pk<=0){c.pk=Math.max(CREW_GUARD.cd,(sd.cd||.8)*1.5);c.swing=.2;const dmg=Math.max(6,(sd.dmg||8)*CREW_GUARD.k)*(.85+R()*.3);b.hp-=dmg;b.hitT=.15;
+        fx.push({k:'txt',x:b.x,y:b.y-30,vx:0,vy:-40,t:0,life:.6,txt:SURV[c.id].n.slice(-2)+' '+Math.round(dmg),col:'#9fd7ff'});sfx('hit',{x:b.x,y:b.y,vol:.55});if(b.hp<=0){killZ(b);Z=Z.filter(z=>z!==b)}}}
+    else if(dd<=4){c.fx=0;c.fy=1}
+    const mv=hyp(c.x-ox,c.y-oy);if(mv>.25){c.ph=(c.ph||0)+mv*.12;c.walkT=.12}c.walkT=(c.walkT||0)-dt;c.moving=c.walkT>0})}
 function crewFight(dt){
   const R0=RAID;if(!R0.crewCall){R0.crewCall=1;if(HOMECREW.length){const ns=HOMECREW.map(c=>SURV[c.id].n.slice(-2)).join('·');toast(`⚔ ${ns} — 다 같이 막자!`,'gold','raid');raidWaveShow('💥 뚫렸다!',`동료 ${HOMECREW.length}명이 함께 싸운다 — 들어온 감염자를 모두 쓰러뜨려라`)}}
   for(const c of HOMECREW){if(c.down)continue;const d=SURV[c.id];c.r=c.r||10;c.fight=1;if(c.max==null){c.max=d.hp||80;c.hp=c.max}
@@ -4792,7 +4804,7 @@ function raidHud(){
   const tip=R0.broken?'바리케이드가 뚫렸다! 들어온 감염자를 모두 쓰러뜨려라':pre?`${Math.ceil(R0.lead-R0.t)}초 뒤 계단으로 올라온다 — 문 앞에 서서 기다려라`:nd?(R0.at?`문 두드리는 ${R0.at}마리 — 문틈으로 공격!${k<.5?' 판자가 약하다 → 🔨 덧대기':''}`:'문틈으로 계단을 지켜라 — 다가오면 공격'):'문 앞으로 가라! 문 앞에서만 막을 수 있다';
   const t=Math.max(0,Math.ceil(R0.dur-R0.t)),col=R0.broken?'#555':k>.5?'#7fbf6a':k>.25?'#e6b94c':'#e0574d';
   const fx=barrFx().map(f=>`<i title="${f[2]}">${f[1]}</i>`).join('');
-  const html=`<div class="rh-top"><b>🚨 습격 방어${R0.W>1?` <u>${Math.max(1,R0.wave)}/${R0.W}파</u>`:''}</b><span>${R0.broken?'':'⏱ '+t+'초 · '}🧟 ${left}</span></div>`
+  const html=`<div class="rh-top"><b>🚨 습격 방어${R0.W>1?` <u>${Math.max(1,R0.wave)}/${R0.W}파</u>`:''}</b><span>🧟 남은 ${left}마리</span></div>`
    +`<div class="rh-bar${k<.3&&!R0.broken?' low':''}"><i style="width:${(k*100).toFixed(1)}%;background:${col}"></i><em>🪵 바리케이드 ${barrLv()}단계 · ${R0.broken?'뚫림':Math.ceil(R0.hp)+' / '+R0.max}</em></div>`
    +(fx?`<div class="rh-fx">${fx}</div>`:'')
    +`<div class="rh-tip">${tip}</div>`
@@ -5436,6 +5448,9 @@ const fuelOk=(st,field)=>(G.gas||0)>0||st.butane>0||((!field||CAMPFIRE)&&st.wood
 function useFuel(st,field){if((G.gas||0)>0){G.gas--;return}if(st.butane>0){take(st,'butane');G.gas=!field&&hasF('stove')?3:2;return}if((!field||CAMPFIRE)&&st.wood>0)take(st,'wood')}
 // 동료 기분(0~100, 처음 70). 30 아래면 아침 도움을 쉰다. 밤마다 +8. 개고기 요리·부대찌개·쑥떡에 반응한다
 const moodOf=id=>(G.mood||(G.mood={}))[id]??70;
+// 기분이 MOOD_FOLLOW 밑이면 같이 나가자고 해도 거절한다. 같이 다니던 중 떨어지면 거점으로 돌아간다
+const MOOD_FOLLOW=30,moodLow=id=>moodOf(id)<MOOD_FOLLOW;
+function moodLeave(){if(ALLY&&moodLow(ALLY.id)){const n=SURV[ALLY.id].n;G.follow=null;ALLY=null;toast(`😞 ${n}이(가) 「더는 못 따라가겠어요」 — 거점으로 돌아갔다`,'red','moodfollow')}}
 const DOG_TALK={malsun:[5,'옛날엔 다 먹었어. 남기지 말고.'],gangseok:[0,'먹어야 산다. 그게 다야.'],jisu:[0,'푹 익히기만 해. 덜 익은 건 안 돼.'],yuna:[-20,'…나 안 먹어. 말 걸지 마.'],doyun:[-8,'배달 가던 집에 개 키우던 애가 있었는데.']};
 function crewReact(r,field){
   const who=field?(ALLY?[ALLY.id]:[]):homeCrewIds();if(!who.length)return;
@@ -6074,13 +6089,19 @@ function mqTick(){
   MQI=i<0?q.length:i;
 }
 // 목표 칸: 급한 경고(있을 때만) + 메인 퀘스트 하나 + 보조 퀘스트 하나. 접으면 제목만, 펼치면 방법까지
-function subQuest(){if(!G)return null;
-  const ts=G.trackSub&&SQ[G.trackSub]&&sqSt(G.trackSub)!=='done'?G.trackSub:null;
-  if(ts)return {tag:'📜 보조 퀘스트',t:SQ[ts].t,how:sqNext(ts)};
-  if(G.task!=null&&G.task<TASKS.length){const t=TASKS[G.task].t,m=t.match(/^(.*?)\s*\((.*)\)$/);return {tag:`📋 보조 · 첫날 할 일 ${G.task+1}/${TASKS.length}`,t:m?m[1]:t,how:m?m[2]:''}}
-  const q=reqOf();if(q)return {tag:'📻 보조 · 무전 부탁',t:`${ITEMS[q.item].n} ${q.n}개 창고에 넣기`,how:`지금 ${Math.min(q.n,G.stash[q.item]||0)}/${q.n} · ${G.req.until-G.day+1}일 남음`};
-  const o=sqOpen()[0];if(o)return {tag:'📜 보조 퀘스트',t:SQ[o].t,how:sqNext(o)};
-  if(sqNpcs().some(n=>sqSt(n.id)==='new'))return {tag:'📜 보조 퀘스트',t:'머리 위에 ! 가 뜬 사람 찾기',how:'말을 걸면 부탁을 들을 수 있다'};
+// 고른 보조 퀘스트 키: 'task'(첫날 할 일)·'req'(무전 부탁)·SQ id. 끝났거나 없어졌으면 null
+function subPick(){if(!G)return null;let t=G.trackSub;
+  if(t==='task'&&!(G.task!=null&&G.task<TASKS.length))t=null;
+  else if(t==='req'&&!reqOf())t=null;
+  else if(t&&t!=='task'&&t!=='req'&&(!SQ[t]||!['open','got'].includes(sqSt(t))))t=null;
+  if(t!==G.trackSub)G.trackSub=t||null;return t||null}
+function subChoices(){const o=[];if(G.task!=null&&G.task<TASKS.length)o.push('task');if(reqOf())o.push('req');return o.concat(sqOpen())}
+function subInfo(k){
+  if(k==='task'){const t=TASKS[G.task].t,m=t.match(/^(.*?)\s*\((.*)\)$/);return {tag:`📋 보조 · 첫날 할 일 ${G.task+1}/${TASKS.length}`,ic:'📋',t:m?m[1]:t,how:m?m[2]:''}}
+  if(k==='req'){const q=reqOf();return {tag:'📻 보조 · 무전 부탁',ic:'📻',t:`${ITEMS[q.item].n} ${q.n}개 창고에 넣기`,how:`지금 ${Math.min(q.n,G.stash[q.item]||0)}/${q.n} · ${G.req.until-G.day+1}일 남음`}}
+  return {tag:'📜 보조 퀘스트',ic:'📜',t:SQ[k].t,how:sqNext(k)}}
+function subQuest(){if(!G)return null;const k=subPick();if(k)return subInfo(k);
+  if(subChoices().length)return {tag:'📜 보조 퀘스트',t:'고른 보조 퀘스트가 없다',how:'📜 퀘스트(T)에서 하나 고르자'};
   return null}
 function goalHud(){
   const el=$('#goal');if(!el||!G)return;

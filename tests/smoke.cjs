@@ -259,7 +259,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       const d0=G.day;G.day=3;G.raidWon=0;enterHome(true);const fd=G.fac.barr;G.fac.barr=1;Object.assign(G.stash,{wood:5});
       sleepAsk();r.ask=$('#modal').innerHTML.includes('습격 막기');raidStart();r.start=!!RAID&&G.state==='field'&&RAID.max===160;
       for(let i=0;i<30;i++)raidTick(.25);{const dd=doorTile();for(const z of Z.filter(z=>z.raid)){z.x=(dd.x+.5)*T;z.y=(dd.y+1.4)*T}}for(let i=0;i<10;i++)raidTick(.25);r.bang=RAID&&RAID.hp<RAID.max;const h=RAID.hp;const dd=doorTile();P.x=(dd.x+.5)*T;P.y=(dd.y-.5)*T;r.near=nearDoor();P.search={repair:1,t:0,dur:1};finishSearch();r.fix=RAID.hp>h||RAID.hp===RAID.max;
-      RAID.hp=1e9;RAID.max=1e9;for(let i=0;i<480&&RAID;i++)raidTick(.25);r.won=!RAID&&G.raidWon===3;
+      RAID.hp=1e9;RAID.max=1e9;for(let i=0;i<480&&RAID;i++)raidTick(.25);if(RAID){RAID.arr=RAID.n;Z=Z.filter(z=>!z.raid);raidTick(.05)}r.won=!RAID&&G.raidWon===3;
       const P0={food:P.food,water:P.water};P.food=P.water=100;const s0=JSON.stringify(G.stash);G.state='base';homeSleep();r.noLoss=G.day===4;G.fac.barr=fd;G.day=d0;$('#modal').classList.remove('on');G.state='field';if(inHome())homeOut(true);G.rain=false;Z=[];P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;
       return r});
      ok(Object.values(nw).every(Boolean),`${vp.w}: 효과음·숙련·첫날 할 일·습격 방어전 ${JSON.stringify(nw)}`)}

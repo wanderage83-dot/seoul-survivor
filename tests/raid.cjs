@@ -21,7 +21,7 @@ for(const [w,h] of [[390,844],[844,390],[1280,720]]){const errs=[];const p=await
     // 가방 나무판으로 덧대기
     RAID.hp=10;raidRepair();const t1=performance.now();while(P.search&&performance.now()-t1<3000)await wait(50);r.repair=RAID.hp>=35&&P.bag.wood===1;
     // 버티면 끝(남은 무리 물러감), 방 원래대로
-    RAID.t=RAID.dur;await wait(300);r.held=!RAID&&G.raidWon===G.day&&tile[(d.y+2)*MW+d.x]===7&&!Z.some(z=>z.raid)&&!$('#raidhud').classList.contains('on');
+    RAID.t=RAID.dur+5;await wait(300);r.noTimer=!!RAID;RAID.arr=RAID.n;Z=Z.filter(z=>!z.raid);await wait(300);r.held=!RAID&&G.raidWon===G.day&&tile[(d.y+2)*MW+d.x]===7&&!Z.some(z=>z.raid)&&!$('#raidhud').classList.contains('on');
     // 다시: 뚫리면 들어온다 → 다 잡으면 끝
     G.raidWon=0;raidStart();RAID.t=RAID.lead;RAID.hp=.01;const t2=performance.now();while(RAID&&!RAID.broken&&performance.now()-t2<15000)await wait(100);
     r.broken=!!(RAID&&RAID.broken)&&!solid[d.y*MW+d.x];
@@ -46,6 +46,10 @@ for(const [w,h] of [[390,844],[844,390],[1280,720]]){const errs=[];const p=await
     const x1=blast(1),x5=blast(5);r.bomber=x1>250&&x5<100;
     r.vig=+$('#raidvig').style.opacity>=0;
     RAID.hp=1e9;RAID.max=1e9;RAID.arr=RAID.n;Z=Z.filter(z=>!z.raid);raidTick(.05);r.end=!RAID;
+    // 뚫리기 전: 거점 동료가 문 옆에 서서 문 앞 감염자를 같이 찌른다
+    G.surv.gangseok.st='base';G.surv.jisu.st='base';G.day=4;G.fac.barr=1;raidStart();homeCrew();RAID.t=RAID.lead;RAID.wl=99;RAID.arr=RAID.n;RAID.hp=RAID.max=1e9;Z=Z.filter(z=>!z.raid);
+    {const g=doorTile(),gz=spawnZ((g.x+.5)*T,(g.y+1.2)*T,'walker');gz.raid=1;gz.hp=gz.max=1e6;gz.spd=0;const c0=HOMECREW[0],cd0=hyp(c0.x-(g.x+.5)*T,c0.y-(g.y+.5)*T);for(let i=0;i<200;i++){gz.x=(g.x+.5)*T;gz.y=(g.y+1.2)*T;raidTick(.05)}
+    r.guard=gz.hp<1e6&&!RAID.broken&&hyp(c0.x-(g.x+.5)*T,c0.y-(g.y+.5)*T)<Math.max(T*3,cd0-T);r.gdbg=[1e6-gz.hp|0,cd0|0,hyp(c0.x-(g.x+.5)*T,c0.y-(g.y+.5)*T)|0];raidEnd('');}
     // 뚫리면 거점 동료가 다 같이 달려가 싸운다(감염자도 동료를 문다)
     G.surv.gangseok.st='base';G.surv.jisu.st='base';G.day=4;G.fac.barr=1;raidStart();homeCrew();RAID.t=RAID.lead;RAID.wl=99;RAID.arr=RAID.n;RAID.broken=true;Z=Z.filter(z=>!z.raid);
     const hc=HOMECREW.slice(),cs=HOMECREW[0],zx=cs.x+4*T,zy=cs.y,zz=spawnZ(zx,zy,'walker'),dd2=doorTile(),dum=spawnZ((dd2.x+.5)*T,(dd2.y+6)*T,'walker');dum.raid=1;dum.hp=dum.max=1e9;zz.raid=1;zz.hp=zz.max=60;zz.speed=0;zz.spd=0;
