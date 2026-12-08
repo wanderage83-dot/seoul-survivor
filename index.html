@@ -213,7 +213,7 @@ body.touch #hotbar b{display:none}
 .help h2{margin:6px 0 8px;font-size:20px}.help .hb{text-align:left;color:var(--ink);font-size:13px;line-height:1.7;min-height:120px}
 .dots{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}.dots i{width:8px;height:8px;border-radius:50%;background:#444;cursor:pointer}.dots i.on{background:var(--accent)}
 #blackout{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:#000}
-#nightveil{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s}#scare{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.82) 100%)}#scare.on{animation:scareA .9s ease-out}@keyframes scareA{0%{opacity:0;background-color:rgba(255,255,255,0)}6%{opacity:1;background-color:rgba(255,240,240,.22)}20%{background-color:rgba(255,255,255,0)}100%{opacity:0}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}}#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
+#nightveil{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s}#scare{position:fixed;inset:0;pointer-events:none;z-index:29;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(140,0,0,.82) 100%)}#scare.on{animation:scareA .9s ease-out}@keyframes scareA{0%{opacity:0;background-color:rgba(255,255,255,0)}3%{opacity:1;background-color:rgba(255,255,255,.85)}9%{background-color:rgba(255,230,230,.35)}22%{background-color:rgba(120,0,0,.25)}100%{opacity:0}}#scare.on{animation-duration:1.3s}body.jolt #cv,body.jolt #cv3{animation:joltA .5s cubic-bezier(.2,.9,.3,1)}@keyframes joltA{0%{transform:scale(1)}8%{transform:scale(1.16) translate(-1.5%,1%) rotate(-1.2deg)}20%{transform:scale(1.1) translate(1.2%,-.8%) rotate(.9deg)}34%{transform:scale(1.07) translate(-.6%,.5%)}100%{transform:none}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}body.jolt #cv,body.jolt #cv3{animation:none}}@media (prefers-reduced-motion:reduce){#scare.on{animation-duration:.5s}}#fade{position:fixed;inset:0;background:#05060a;opacity:0;pointer-events:none;z-index:30;display:flex;align-items:center;justify-content:center}#fade.on{pointer-events:auto}#fade b{color:#e8d9b0;font-size:18px;letter-spacing:.08em;opacity:.0;transition:opacity .2s}#fade.on b{opacity:1}
 #goal{min-width:0;padding:6px 9px;font-size:11px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
 #goal-toggle{pointer-events:auto;display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:2px 0;color:#f0c994;font-weight:700;text-align:left;min-height:24px}
 #chapcard{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:7;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s;text-shadow:0 2px 12px #000;background:linear-gradient(90deg,transparent,rgba(0,0,0,.72) 20%,rgba(0,0,0,.72) 80%,transparent);padding:16px 0}
@@ -2835,6 +2835,8 @@ function spawnDay(){
 // 위험 단계: 이야기가 진행될수록(논현→신사→한남대교→남산) 감염자가 질기고·세고·빠르고 특수 감염자가 많아진다.
 // 단계 = max(지금 구역 순서, 가 본 가장 먼 구역 순서−1) — 강남 0·지하 1·논현 2·신사 3·한남대교 4·남산 5. 돌아가도 앞서 간 만큼 조금 세다.
 const ZT_HP=.18,ZT_DMG=.12,ZT_SPD=.035;
+// 호러 연출 빈도 배율(2026-12-08 사용자 「1/3로, 대신 더 깜놀」) — 확률에 곱하고 사건 간격은 나눈다
+const HORROR_RATE=1/3;
 function zTier(){if(!G)return 0;const zi=Math.max(0,ZORD.indexOf(G.zone));let p=0;for(const k in (G.chap||{}))p=Math.max(p,ZORD.indexOf(k));return Math.max(zi,p-1)}
 const zTierDmg=()=>1+ZT_DMG*zTier();
 function pickType(){const r=R(),k=zTier(),run=.12+G.day*.03+.02*k,scr=.07+G.day*.01+.01*k,sp=G.day>=2||k>=2?Math.min(.1+.02*k,.03+G.day*.01+.015*k):0,bo=G.day>=2||k>=2?Math.min(.08+.02*k,.02+G.day*.01+.015*k):0;return r<run?'runner':r<run+scr?'screamer':r<run+scr+sp?'spitter':r<run+scr+sp+bo?'bomber':'walker'}
@@ -3744,6 +3746,7 @@ function sfx(name,o){
       nz(out,t,.1,255,1,.27);
       nz(out,t+.045,.18,650,.8,.13,'bandpass');
       break;
+    case 'shriek':for(const [f,g] of [[880,940],[932,1010],[1245,1330],[1661,1760]])osc(out,t,'sawtooth',f,g*.92,.75,.16);nz(out,t,.75,2400,.9,.5,'bandpass');osc(out,t,'sine',48,30,1.1,1);break;
     case 'sting':osc(out,t,'sawtooth',1180,1240,.6,.38);osc(out,t,'square',1253,1320,.6,.22);osc(out,t,'sine',72,38,.7,.9);nz(out,t,.4,3200,.6,.55,'highpass');break;
     case 'shatter':nz(out,t,.55,4200,.7,1,'highpass');osc(out,t,'triangle',3100,2500,.09,.35);osc(out,t+.07,'triangle',2700,2100,.08,.3);osc(out,t+.15,'triangle',3500,2900,.07,.25);osc(out,t+.24,'triangle',2300,1900,.08,.2);break;
     case 'knock':osc(out,t,'sine',92,55,.14,1);nz(out,t,.07,380,1,.55);osc(out,t+.24,'sine',88,52,.14,.9);nz(out,t+.24,.07,360,1,.5);break;
@@ -5031,14 +5034,16 @@ function interact(noDoor){
 const HORROR={on:!(localStorage.getItem('seoul-survivor-horror')==='0'),t:-99,hb:0,seen:new Set()};
 const horrorOn=()=>HORROR.on&&(!window.__noAnim||window.__scare);
 function scare(x,y,txt){const now=performance.now()/1000;HORROR.t=now;
-  sfx('sting',{x,y,vol:1.4});sfx('groan',{x,y,vol:1.1});
+  sfx('sting',{vol:1.8});sfx('shriek',{vol:1.5});sfx('groan',{x,y,vol:1.3});
   const el=$('#scare');if(el){el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
-  shake=Math.max(shake,10);hitStop(.14);buzz(70);if(txt)toast(txt,'red','scare');monoSay('scare',true);(G.cnt=G.cnt||{}).scare=(G.cnt.scare||0)+1}
+  const red=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!red){document.body.classList.remove('jolt');void document.body.offsetWidth;document.body.classList.add('jolt');clearTimeout(scare.jt);scare.jt=setTimeout(()=>document.body.classList.remove('jolt'),520)}
+  const zz=Z.filter(z=>hyp(z.x-x,z.y-y)<40).at(-1);if(zz)zz.surge=.8;
+  shake=Math.max(shake,red?8:20);hitStop(.24);buzz([110,40,170]);if(txt)toast(txt,'red','scare');monoSay('scare',true);(G.cnt=G.cnt||{}).scare=(G.cnt.scare||0)+1}
 function rushZ(x,y,type,cd){spawnZ(x,y,type);const z=Z[Z.length-1];z.state='chase';z.lost=0;z.lx=P.x;z.ly=P.y;z.atkCd=cd;const dx=P.x-x,dy=P.y-y,d=hyp(dx,dy)||1;z.fx=dx/d;z.fy=dy/d;return z}
 // 뒤지던 장롱·사물함에서 튀어나옴: 처음 뒤질 때만, 실내·밤일수록 잦다
 function closetBurst(c){if(!horrorOn()||!G||c.loot||c.ambushed||c.drop||c.car||c.pev||c.sq||c.fs||RAID||inHome()||G.zone==='bridge'&&!G.area)return false;
-  if(G.day===1&&G.t<150)return false;if(performance.now()/1000-HORROR.t<25)return false;
-  const night=G.t>NIGHT,p=(c.tx!==undefined?.07:.025)+(night?.06:0)+(G.area?.02:0)+(window.__scare==='closet'?1:0);
+  if(G.day===1&&G.t<150)return false;if(performance.now()/1000-HORROR.t<75)return false;
+  const night=G.t>NIGHT,p=((c.tx!==undefined?.07:.025)+(night?.06:0)+(G.area?.02:0))*HORROR_RATE+(window.__scare==='closet'?1:0);
   if(R()>=p)return false;c.ambushed=1;
   let x=P.x,y=P.y;for(const k of [.55,.35,.75,.15]){const tx=c.x+(P.x-c.x)*k,ty=c.y+(P.y-c.y)*k;if(!hitsSolid(tx,ty,11)){x=tx;y=ty;break}}
   const z=rushZ(x,y,night&&R()<.35?'runner':'walker',.7);z.burst=1;
@@ -5047,7 +5052,7 @@ function closetBurst(c){if(!horrorOn()||!G||c.loot||c.ambushed||c.drop||c.car||c
 // 죽은 척하는 시체: 층·거리에 시체처럼 누워 있다가 가까이 오면 일어난다
 function lurkSeed(){const key=G.seed+'|'+G.day+'|'+goKey();if(HORROR.seen.has(key))return;
   if(G.day===1&&G.t<150)return;HORROR.seen.add(key);
-  const night=G.t>NIGHT,n=G.area?(R()<(night?.55:.35)?1:0)+(G.area.b.big&&R()<.5?1:0):(night?3:1)+(window.__scare==='lurk'?1:0);if(!n)return;
+  const night=G.t>NIGHT,n=G.area?(R()<(night?.55:.35)*HORROR_RATE?1:0)+(G.area.b.big&&R()<.5*HORROR_RATE?1:0):(night?1:R()<HORROR_RATE?1:0)+(window.__scare==='lurk'?2:0);if(!n)return;
   const list=G.bodies[goKey()]||(G.bodies[goKey()]=[]),pt=P.x/T|0,py=P.y/T|0;let made=0;
   for(let k=0;k<160&&made<n;k++){let tx,ty;if(G.area){tx=R()*MW|0;ty=R()*MH|0}else{const a=R()*7,r=8+R()*22;tx=pt+Math.cos(a)*r|0;ty=py+Math.sin(a)*r|0}
     if(!walk(tx,ty)||sightB[ty*MW+tx]||Math.abs(tx-pt)+Math.abs(ty-py)<6)continue;if(G.area&&inTileAt(tx,ty))continue;if(HOME_TILE&&G.zone==='gangnam'&&!G.area&&Math.abs(tx-HOME_TILE.x)+Math.abs(ty-HOME_TILE.y)<6)continue;
@@ -5063,12 +5068,12 @@ function lurkTick(dt){if(!horrorOn()||!G||G.state!=='field'||inHome()||RAID)retu
 // 실내 사건: 창문을 깨고 들어오기 · 정전(깜빡이다 꺼짐 → 불이 들어오면 코앞) · 두드리는 칸 문
 const HEV={fk:'',ev:30,bo:null,knocked:new Set(),kt:0};
 function horrorTick(dt){if(!horrorOn()||!G||G.state!=='field'||!G.area||inHome()||RAID){boDraw(0);return}
-  const fk=G.seed+'|'+G.day+'|'+goKey();if(HEV.fk!==fk){HEV.fk=fk;HEV.ev=22+R()*30;HEV.bo=null;boDraw(0)}
+  const fk=G.seed+'|'+G.day+'|'+goKey();if(HEV.fk!==fk){HEV.fk=fk;HEV.ev=(22+R()*30)/HORROR_RATE;HEV.bo=null;boDraw(0)}
   if(HEV.bo)boTick(dt);knockTick(dt);
   const force=window.__scare,fk2=['window','blackout','knock'].includes(force)?force:null;
   HEV.ev-=dt;if(fk2&&!HEV.done){HEV.ev=0;HEV.done=1}if(HEV.ev>0||HEV.bo)return;
-  if(!fk2&&performance.now()/1000-HORROR.t<20){HEV.ev=8;return}
-  const night=G.t>NIGHT;HEV.ev=(night?55:80)+R()*60;
+  if(!fk2&&performance.now()/1000-HORROR.t<60){HEV.ev=8;return}
+  const night=G.t>NIGHT;HEV.ev=((night?55:80)+R()*60)/HORROR_RATE;
   const kinds=fk2?[fk2]:['window','blackout','knock'].filter(k=>k!=='knock'||!HEV.knocked.has(fk));
   for(const k of kinds.sort(()=>R()-.5))if((k==='window'?winBurst():k==='blackout'?boStart():knockStart(fk)))return}
 function winBurst(){const ptx=P.x/T|0,y=IN_OY+1,xs=winSlots().filter(x=>{const d=Math.abs(x-ptx);return d>=3&&d<=12&&walk(x,y)&&hyp((x+.5)*T-P.x,(y+.5)*T-P.y)>90});if(!xs.length)return false;
@@ -5272,7 +5277,7 @@ function updateZ(z,dt,night){
   let vx=0,vy=0,spd=t.spd*(night?1.15:1)*DF().zs*(z.rage?1.35:1)*(1+ZT_SPD*(z.tier||0));
   if(z.state!=='idle')z.sniffing=false;
   if(z.state==='chase'){
-    spd=t.chase*(night?1.15:1)*DF().zs*(z.rage?1.35:1)*(1+ZT_SPD*(z.tier||0));
+    spd=t.chase*(night?1.15:1)*DF().zs*(z.rage?1.35:1)*(1+ZT_SPD*(z.tier||0))*(z.surge>0?1.9:1);if(z.surge>0)z.surge-=dt;
     if(z.sees&&d<240){vx=dx;vy=dy}else{const f=fieldDir(z,flowD,P.x,P.y);if(f){vx=f[0];vy=f[1]}else{vx=dx;vy=dy}}
     const ad=ALLY?hyp(ALLY.x-z.x,ALLY.y-z.y):1e9;
     if(ad<z.r+19&&ad<d&&z.atkCd<=0){z.atkCd=1.1;hurtAlly(z);vx=vy=0}

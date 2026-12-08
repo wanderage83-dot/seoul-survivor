@@ -22,7 +22,7 @@ const r=await p.evaluate(()=>{const o={};newGame('normal');SMSQ.length=0;G.state
  calls.length=0;HORROR.hb=0;o.spot1=spot(130);lurkTick(.016);o.heart=calls.includes('heart')&&bodiesHere().includes(L);
  // 살금살금이면 50에서 안 일어난다
  P.sneak=1;P.run=0;spot(50);lurkTick(.016);o.sneak=bodiesHere().includes(L);
- spot(30)||spot(20)||spot(8)||(P.x=L.x,P.y=L.y);lurkTick(.016);const rz=Z.filter(z=>z.rose).at(-1);o.rise=!bodiesHere().includes(L)&&!!rz&&rz.state==='chase'&&rz.atkCd>1;P.sneak=0;
+ spot(30)||spot(20)||spot(8)||(P.x=L.x,P.y=L.y);lurkTick(.016);const rz=Z.filter(z=>z.rose).at(-1);o.rise=!bodiesHere().includes(L)&&!!rz&&rz.state==='chase'&&rz.atkCd>1;P.sneak=0;o.jolt=!!rz&&rz.surge>0&&document.body.classList.contains('jolt')&&HORROR_RATE<.34;
  // 끄면 아무것도 없다
  horrorSet(false);HORROR.t=-99;const n0=Z.length;const L2=bodiesHere().find(x=>x.lurk);if(L2){P.x=L2.x;P.y=L2.y}lurkTick(.016);o.off=Z.length===n0&&(!L2||bodiesHere().includes(L2));
  horrorSet(true);sfx=sfx0;return o});
