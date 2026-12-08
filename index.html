@@ -538,8 +538,20 @@ body.touch #bars span{font-size:0;line-height:1}
 body.touch #bars span::before{font-size:11px;width:auto;margin:0}
 body.touch #bars b{min-width:2.2ch;font-size:10px}
 body.touch #bars .bar{height:5px}
-@media (max-width:600px) and (min-height:501px){#qflash{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));max-width:min(340px,88vw)}}
+@media (max-width:600px) and (min-height:501px){#qflash{top:auto;bottom:calc(210px + env(safe-area-inset-bottom));max-width:min(340px,88vw)}}
 @media (max-height:500px){#qflash{top:calc(6px + env(safe-area-inset-top));min-width:0;width:max-content;max-width:min(400px,46vw);padding:6px 14px 7px;border-width:1.5px}#qflash small{font-size:10.5px;margin-bottom:1px}#qflash b{font-size:16px}#qflash span{font-size:11.5px;margin-top:2px}}
+
+/* 2026-12-08 2차: 휴대폰 상태 막대는 왼쪽 아래(행동 단추 위)에 길게, 퀘스트 단추는 목표 머리줄에 늘, 1인칭 글자 단추 없앰(시점 단추가 따로 있다) */
+#cam-view{display:none!important}
+#goal{position:relative}
+#goal #goal-toggle{width:calc(100% - 104px)}#goal #goal-q{position:absolute;top:3px;right:0;margin:0;z-index:1}body.touch #goal #goal-toggle{width:calc(100% - 94px)}
+#goal:not(.open) #goal-q{display:inline-block}
+body.touch #goal #goal-q{top:2px;font-size:10.5px;padding:3px 7px;min-height:26px}
+body.touch #play-dock>#bars{justify-self:start;width:min(80vw,330px);grid-template-columns:auto minmax(0,1fr) auto auto minmax(0,1fr) auto;gap:4px 5px;padding:5px 8px;font-size:11px;pointer-events:none}
+body.touch #play-dock>#bars span::before{font-size:13px}
+body.touch #play-dock>#bars b{font-size:12px;min-width:2.4ch}
+body.touch #play-dock>#bars .bar{height:7px}
+@media (max-height:500px){body.touch #play-dock>#bars{width:min(46vw,340px);padding:3px 8px;gap:3px 5px}body.touch #play-dock>#bars .bar{height:6px}}
 </style>
 </head>
 <body>
@@ -555,6 +567,7 @@ body.touch #bars .bar{height:5px}
       </div>
       <div id="goal">
         <button id="goal-toggle" class="gh" aria-expanded="false" aria-controls="goal-status">목표 <small>▾</small></button>
+        <button id="goal-q" class="qbtn" onclick="event.stopPropagation();openQuests()" title="퀘스트 (T)">📜 퀘스트 (T)</button>
         <div id="goal-status"></div>
       </div>
     </div>
@@ -3083,7 +3096,7 @@ $('#zoombtn').addEventListener('click',()=>zoomCycle());
 $('#mini').addEventListener('click',()=>openMap());
 $('#goal-toggle').addEventListener('click',()=>{GOALOPEN=!GOALOPEN;try{localStorage.setItem('seoul-survivor-goal',GOALOPEN?'1':'0')}catch(e){}if(G)goalHud()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G){saveGame();if(G.state==='field')pause()}});
-if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+if(matchMedia('(pointer:coarse)').matches){document.body.classList.add('touch');const pd=$('#play-dock'),dr=pd&&pd.querySelector('.dock-row');if(dr)pd.insertBefore($('#bars'),dr)}
 
 /* ───────── 눌러서 가기(터치·클릭) ─────────
    땅을 누르면 그곳까지 길을 찾아 걷고, 좀비를 누르면 쫓아가 때리고, 상자·문·계단·사람·거점을 누르면 가서 쓴다.
@@ -6074,8 +6087,7 @@ function goalHud(){
   const mq=mainQuest(),mi=trackedMain(),mc=mq[mi<0?mq.length-1:mi],nw=nowTask(),sq=subQuest(),[m1,m2]=mc.t.split(' — ');
   const h=(nw&&nw.u?`<div class="now u">📌 지금: ${nw.t}</div>`:'')+
     `<div class="qm"><em>🏁 메인 퀘스트 ${Math.min(mq.length,(mi<0?mq.length:mi)+1)}/${mq.length}</em><b class="cur">${m1}</b>${m2?`<span class="how">${m2}</span>`:''}</div>`+
-    (sq?`<div class="qs"><em>${sq.tag}</em><b>${sq.t}</b>${sq.how?`<span class="how">${sq.how}</span>`:''}</div>`:'')+
-    `<button class="qbtn" onclick="event.stopPropagation();openQuests()">📜 퀘스트 (T)</button>`;
+    (sq?`<div class="qs"><em>${sq.tag}</em><b>${sq.t}</b>${sq.how?`<span class="how">${sq.how}</span>`:''}</div>`:'');
   const content=$('#goal-status'),toggle=$('#goal-toggle');
   if(content._h!==h){content.innerHTML=h;content._h=h}
   if(toggle.getAttribute('aria-expanded')!==String(GOALOPEN)){

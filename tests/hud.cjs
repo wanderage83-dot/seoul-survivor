@@ -155,7 +155,7 @@ async function checkLayout(page, viewport, touch, first = false) {
 
     await page.evaluate(()=>set3D(true));
     await page.waitForFunction(()=>v3on());
-    await page.locator('#cam-view').tap();
+    await page.evaluate(()=>setViewMode('fp'));
     await page.waitForFunction(()=>eyeView()&&document.body.classList.contains('fps-control'));
     for (const viewport of [{width:390,height:844},{width:568,height:320},{width:844,height:390}]) {
       await checkLayout(page,viewport,true,true);
