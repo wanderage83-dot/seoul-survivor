@@ -239,7 +239,7 @@ body.touch #hotbar b{display:none}
 .big p{color:var(--dim);line-height:1.6;font-size:13px;margin:8px 0}
 .big .keys{font-size:12px;color:var(--dim);text-align:left;background:rgba(255,255,255,.04);border-radius:8px;padding:8px 12px;line-height:1.7}
 .big .btn{display:block;width:100%;margin-top:10px}
-#mini{display:block;width:clamp(68px,22vmin,128px);height:auto;aspect-ratio:1;border-radius:5px;border:1px solid var(--line);cursor:pointer;background:#08080c;pointer-events:auto}
+#mini{display:block;width:clamp(136px,44vmin,256px);height:auto;aspect-ratio:1;border-radius:5px;border:1px solid var(--line);cursor:pointer;background:#08080c;pointer-events:auto}
 /* Touch-first layout keeps passive HUD pixels outside the hit-testing surface. */
 body.touch #hud{padding-top:calc(5px + env(safe-area-inset-top))}
 body.touch #lcol{width:min(44%,174px);gap:4px}
@@ -394,8 +394,8 @@ body:not(.ingame) #viewseg{display:none}
 #viewseg button{min-width:74px;min-height:40px;font-size:13.5px;padding:0 8px;gap:4px;justify-content:flex-start}
 #viewseg button span{font-size:15px}
 @media (max-height:500px){#viewseg button{min-width:68px;min-height:36px;font-size:12.5px;padding:0 6px}}
-body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset-right));top:110px;z-index:7;width:clamp(64px,19vmin,86px);border-radius:6px;opacity:.94;box-shadow:0 2px 8px rgba(0,0,0,.45)}
-@media (max-height:500px){body.touch #mini{width:clamp(58px,17vmin,70px)}}
+body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset-right));top:110px;z-index:7;width:clamp(128px,38vmin,172px);border-radius:6px;opacity:.94;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+@media (max-height:500px){body.touch #mini{width:clamp(116px,34vmin,140px)}}
 #viewseg:not(.open) button:not(.on){display:none}
 #viewseg:not(.open) button.on::after{content:'▾';margin-left:auto;padding-left:4px;font-size:11px;opacity:.75}
 #viewseg.open{box-shadow:0 6px 18px rgba(0,0,0,.5)}
