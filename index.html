@@ -2761,8 +2761,8 @@ function nvDraw(){let el=$('#nightveil');if(!el){el=document.createElement('div'
   const lv=G&&P&&(G.state==='field'||G.state==='trans')?nvLevel():0;
   if(!lv){if(el.style.opacity!=='0')el.style.opacity='0';if(V3.cv&&V3.cv.style.filter)V3.cv.style.filter='';return}
   const s=toScreen(P.x,P.y),fp=eyeView();
-  if(fp){const k=1-NV.a;el.style.background=`radial-gradient(ellipse at 50% 55%,rgba(0,0,0,${((lv>.9?.3:.55)+(lv>.9?.65:.4)*k).toFixed(2)}) 0,rgba(0,0,0,${(.8+.17*k).toFixed(2)}) 65%,#000 100%)`;el.style.opacity=lv.toFixed(2);
-    if(V3.cv)V3.cv.style.filter=NV.a>.02?`grayscale(${(.8*NV.a).toFixed(2)}) sepia(${(.25*NV.a).toFixed(2)}) brightness(${(1+(lv>.9?.35:-.2)*NV.a).toFixed(2)}) contrast(1.05)`:''}
+  if(fp){const k=1-NV.a;el.style.background=`radial-gradient(ellipse at 50% 55%,rgba(0,0,0,${((lv>.9?.2:.3)+(lv>.9?.75:.65)*k).toFixed(2)}) 0,rgba(0,0,0,${(.7+.27*k).toFixed(2)}) 68%,#000 100%)`;el.style.opacity=lv.toFixed(2);
+    if(V3.cv)V3.cv.style.filter=NV.a>.02?`grayscale(${(.8*NV.a).toFixed(2)}) sepia(${(.25*NV.a).toFixed(2)}) brightness(${(1+(lv>.9?.3:.15)*NV.a).toFixed(2)}) contrast(1.05)`:''}
   else{const r=lv>.9?30:58;el.style.background=`radial-gradient(circle at ${s.x|0}px ${(s.y-18)|0}px,rgba(0,0,0,.1) 0,rgba(0,0,0,.75) ${r}px,#000 ${r*2.4|0}px)`;el.style.opacity=lv.toFixed(2);if(V3.cv&&V3.cv.style.filter)V3.cv.style.filter=''}}
 function lightTick(dt,dark){
   if(!P.eq.light)return;
@@ -7625,8 +7625,8 @@ function render3D(){try{roomWindowTick()}catch(e){}
     V3.roomLight.intensity=inHome()?(G.t<NIGHT?3.1:hasF('lamp')?2.85:1.18):0;
     if(inDark){V3.hemi.intensity*=.9;V3.r.toneMappingExposure=1.33}
   }
-  {const nl=first&&NV.a>0?nvLevel():0,deep=nl>.9;if(!V3.eye){V3.eye=new V3.T.PointLight(0xc8d4e6,0,11,1.1);V3.scene.add(V3.eye)}V3.eye.intensity=nl?NV.a*(deep?2.6:.6):0;V3.eye.position.set(tx,1.5,tz);
-  if(nl){V3.hemi.intensity=Math.max(V3.hemi.intensity,(deep?.55:.3)*NV.a);V3.r.toneMappingExposure=Math.max(V3.r.toneMappingExposure,1+(deep?.35:.15)*NV.a)}}
+  {const nl=first&&NV.a>0?nvLevel():0,deep=nl>.9;if(!V3.eye){V3.eye=new V3.T.PointLight(0xc8d4e6,0,11,1.1);V3.scene.add(V3.eye)}V3.eye.intensity=nl?NV.a*(deep?2.6:1.6):0;V3.eye.position.set(tx,1.5,tz);
+  if(nl){V3.hemi.intensity=Math.max(V3.hemi.intensity,(deep?.65:.45)*NV.a);V3.r.toneMappingExposure=Math.max(V3.r.toneMappingExposure,1+(deep?.35:.3)*NV.a)}}
   const lit=lightActive();V3.flash.intensity=lit&&nk>.1?(P.bat<15?14:26)*nk:0;V3.flash.position.set(tx,1.2,tz);V3.flash.target.position.set(tx+P.fx*6,0,tz+P.fy*6);
   for(const m of V3.mats.values()){if(m.userData&&m.userData.night)m.emissiveIntensity=m.userData.night===2?nk*.52:nk*.88;else if(m.userData&&m.userData.nb)m.color.setScalar(.5+.65*nk)}
   V3.glow.intensity=nk*(G.area&&!G.area.home&&G.t>=NIGHT-20?.25:.55);V3.glow.position.set(tx,1.4,tz);
