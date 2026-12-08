@@ -7236,8 +7236,25 @@ const DISTRICT_PLACEMENTS={
     ['galleryTotem',24,82],['galleryTotem',30,82]
   ]
 };
+// 서울 생활 설비. 차도·통로 대신 보도 가장자리와 상가 앞에 붙인다.
+const SEOUL_STREET_PROPS={
+  busArrival:[[-.21,0,-.16,.42,.08,.32,'#4e666c'],[-.06,.08,-.07,.12,1.29,.14,'#586e78'],[-.34,1.05,-.09,.68,.41,.23,'#365365'],[-.30,1.11,.14,.60,.27,.018,'#1b2938'],[-.26,1.33,.159,.52,.035,.012,'#72a595',1],[-.23,1.22,.162,.24,.02,.013,'#b6a06f',1],[-.23,1.16,.162,.38,.02,.013,'#877258']],
+  bikeDock:[[-.43,0,-.21,.86,.055,.42,'#657573'],...Array.from({length:4},(_,i)=>[-.38+i*.22,.055,-.16,.105,.15,.29,'#7a9689']),[-.40,.21,-.14,.08,.54,.08,'#4a756c'],[-.43,.69,-.16,.28,.125,.14,'#87a987']],
+  parcelLockers:[[-.45,0,-.21,.90,1.12,.42,'#465b6d'],[-.46,1.10,-.22,.92,.065,.44,'#688597'],...Array.from({length:9},(_,i)=>[-.41+(i%3)*.27,.10+Math.floor(i/3)*.31,.211,.25,.28,.025,['#8d9caa','#7f8b9b','#6b8596'][i%3]]),[.19,.76,.24,.12,.09,.016,'#465362']],
+  deliveryScooter:[[-.39,.03,-.08,.18,.20,.16,'#343342'],[.24,.03,-.08,.18,.20,.16,'#343342'],[-.29,.17,-.13,.57,.14,.26,'#896764'],[-.22,.30,-.13,.36,.064,.26,'#3d3948'],[.22,.20,-.065,.09,.47,.13,'#686d77'],[.16,.65,-.17,.21,.05,.34,'#414956'],[-.43,.34,-.20,.31,.29,.40,'#665f76'],[-.45,.62,-.22,.35,.05,.44,'#958297']],
+  photoBooth:[[-.43,0,-.27,.86,1.25,.54,'#756880'],[-.44,1.18,-.28,.88,.095,.56,'#b58ca2'],[-.33,.12,.272,.48,.91,.026,'#41374f'],...Array.from({length:5},(_,i)=>[-.32+i*.08,.25,.30,.05,.73,.025,'#99809e']),[.23,.64,.275,.13,.20,.027,'#b8a3b0'],[-.33,1.07,.273,.64,.065,.029,'#d5aab0',1]],
+  cafePickup:[[-.39,0,-.20,.78,.49,.40,'#645466'],[-.41,.49,-.22,.82,.067,.44,'#b9a28c'],[-.36,.08,.202,.70,.24,.019,'#90768a'],[-.24,.56,-.09,.095,.13,.095,'#c1b7a5'],[-.097,.56,-.04,.095,.15,.095,'#ad9b8f'],[.16,.56,-.15,.19,.22,.14,'#5a677a'],[.18,.62,-.006,.14,.09,.023,'#9d889e']],
+  alleyMirror:[[-.075,0,-.075,.15,.08,.15,'#5b5966'],[-.035,.08,-.034,.07,1.29,.068,'#827b76'],[-.20,1.15,-.065,.40,.29,.12,'#a86b56'],[-.15,1.11,.057,.30,.36,.027,'#a86b56'],[-.145,1.153,.084,.29,.278,.019,'#98afb5'],[-.10,1.34,.104,.17,.022,.014,'#c8cbbe']],
+  foodWasteBin:[[-.26,0,-.195,.52,.48,.39,'#566973'],[-.29,.47,-.215,.58,.074,.43,'#9e9268'],[-.17,.52,-.125,.34,.061,.23,'#574f54'],[-.14,.27,.196,.28,.10,.017,'#a7a381'],[-.16,0,.201,.32,.061,.035,'#4d515c']]
+};
+const SEOUL_SHOP_PROPS={
+  gangnam:[['parcelLockers',['mart','office']],['photoBooth',['cinema','apparel']],['foodWasteBin',['meat','fast']]],
+  nonhyeon:[['deliveryScooter',['meat','market']],['foodWasteBin',['market','meat']],['parcelLockers',['furn','mart']]],
+  sinsa:[['cafePickup',['cafe']],['photoBooth',['apparel','beauty']],['deliveryScooter',['fast','cafe']]]
+};
 const DECO={
   ...DISTRICT_PROPS,
+  ...SEOUL_STREET_PROPS,
   ...STREET_SMALL_PROPS,
   lamp:[[-.08,0,-.08,.16,.15,.16,'#3a3e44'],[-.04,0,-.04,.08,2.2,.08,'#4a4e54'],[-.03,2.12,-.03,.06,.06,.52,'#4a4e54'],[-.09,2.04,.38,.18,.08,.24,'#3a3e44'],[-.07,2.01,.4,.14,.03,.2,'#fff2c0',1]],
   signal:[[-.04,0,-.04,.08,1.9,.08,'#4a4e54'],[-.03,1.84,-.03,.06,.06,.3,'#4a4e54'],[-.08,1.5,.24,.16,.42,.12,'#2a2c30'],[-.05,1.81,.36,.1,.08,.01,'#ff3a2a',1],[-.05,1.69,.36,.1,.08,.01,'#5a4a20'],[-.05,1.57,.36,.1,.08,.01,'#204a2a']],
@@ -7286,17 +7303,35 @@ function decorList(){
   const roadDir=(x,y,rt)=>{const r=v=>rt.includes(v);return r(at(x,y+1))?0:r(at(x-1,y))?1:r(at(x,y-1))?2:r(at(x+1,y))?3:-1};
   const cell=new Map(),spaced=(id,x,y,g)=>{const k=id+(x/g|0)+','+(y/g|0);if(cell.has(k))return false;cell.set(k,1);return true};
   const add=(id,x,y,r)=>{o.push({id,x:x+.5,y:y+.5,r:r||0});bad.add(y*MW+x)};
-  // 기준 지점 주변의 빈 보도나 골목을 찾는다. 출입구·계단·전리품에는 놓지 않는다.
-  for(const [id,ax,ay] of DISTRICT_PLACEMENTS[G.zone]||[]){
+  // 출입구·계단·전리품을 피하면서 기준 지점과 가장 가까운 보도 칸을 쓴다.
+  const placeNear=(id,ax,ay,radius,tiles,face)=>{
     let best=null,score=Infinity;
-    for(let y=ay-7;y<=ay+7;y++)for(let x=ax-7;x<=ax+7;x++){
-      if(sd(x,y)||bad.has(y*MW+x)||![1,3].includes(at(x,y)))continue;
+    for(let y=ay-radius;y<=ay+radius;y++)for(let x=ax-radius;x<=ax+radius;x++){
+      if(sd(x,y)||bad.has(y*MW+x)||!tiles.includes(at(x,y)))continue;
       const d=(x-ax)**2+(y-ay)**2;
       if(d<score){best={x,y};score=d}
     }
-    if(best){
-      const {x,y}=best,r=roadDir(x,y,[0,4]);
-      add(id,x,y,r<0?0:r);
+    if(!best)return false;
+    const {x,y}=best,r=roadDir(x,y,[0,4]);
+    add(id,x,y,face??(r<0?0:r));
+    return true;
+  };
+  for(const [id,x,y] of DISTRICT_PLACEMENTS[G.zone]||[])placeNear(id,x,y,7,[1,3]);
+  if(isStreet()&&SEOUL_SHOP_PROPS[G.zone]){
+    for(const {x,y} of STATIONS){
+      placeNear('busArrival',Math.floor(x)-5,Math.floor(y)+1,7,[1]);
+      placeNear('bikeDock',Math.floor(x)+5,Math.floor(y)-2,7,[1]);
+    }
+    for(const [id,uses] of SEOUL_SHOP_PROPS[G.zone]){
+      let placed=0;
+      for(const b of buildings){
+        if(!b.door||!uses.includes(b.loot))continue;
+        if(placeNear(id,b.door.x+2,b.door.y,3,[1,3],0)&&++placed===3)break;
+      }
+    }
+    let mirrors=0;
+    for(const [x,y,w,h] of ALLEYS){
+      if(placeNear('alleyMirror',x+Math.floor(w/2),y+Math.floor(h/2),3,[3])&&++mirrors===5)break;
     }
   }
   const district=o.slice();
