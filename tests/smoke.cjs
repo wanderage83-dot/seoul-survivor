@@ -49,7 +49,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(look).every(Boolean),`${vp.w}: 무채색 기본·재난문자·비·노선도 ${JSON.stringify(look)}`);
     // 가방 무게·장비·손전등
     const inv=await p.evaluate(()=>{
-      const r={};P.bag={};P.lay=[];r.cap=gridWH().join()==='6,4';P.bag.scrap=36;r.full=!canCarry('scrap')&&freeCells()===0;P.bag={axe:1,pipe:2,can:9,water:3,scrap:3,cloth:4};P.lay=[];r.sort=sortInv('type')&&P.lay[0].id==='pipe'||P.lay[0].id==='axe';r.pack=sortInv('size')&&overflow().length===0;
+      const r={};P.bag={};P.lay=[];r.cap=gridWH().join()==='6,4';P.bag.can=96;r.full=!canCarry('can')&&canCarry('scrap')&&freeCells()===0;P.bag={axe:1,pipe:2,can:9,water:3,scrap:3,cloth:4};P.lay=[];r.sort=sortInv('type')&&P.lay[0].id==='pipe'||P.lay[0].id==='axe';r.pack=sortInv('size')&&overflow().length===0;
       P.bag={backpack:1};openInv();r.win=G.state==='inv';invEquip('backpack');r.bigger=gridWH().join()==='8,5'&&!P.bag.backpack;
       P.bag={vest:1};invEquip('vest');r.vest=P.eq.body==='vest'&&gearDef()>=.25;
       Z=[];spawnZ(P.x+15,P.y,'walker');const h=P.hp;hurtPlayer(Z[0]);r.def=h-P.hp<ZT.walker.dmg;Z=[];

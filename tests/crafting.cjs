@@ -82,7 +82,7 @@ async function checkCrafting(page) {
     result.bow = P.bag.bow === 1 && !P.bag.fitting && P.bag.blank === 1 && !P.bag.wood;
     talkEnd();
 
-    prepare({blank:1, scrap:2, can:88}, G.stash);
+    prepare({blank:1, scrap:2, can:96}, G.stash);
     result.full = craftWhy(recipe('arrow'), 1) === '가방 공간 부족';
     craftItem('arrow', 1);
     result.atomic = P.bag.blank === 1 && P.bag.scrap === 2 && !P.bag.arrow;
