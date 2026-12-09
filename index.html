@@ -4047,7 +4047,17 @@ function drawHomeObj(o){
   if(o.id==='firepit'||o.id==='stove'){const g=.5+.5*Math.sin(performance.now()/110+o.x);ctx.fillStyle=`rgba(255,${150+g*70|0},60,${.55+.3*g})`;ctx.beginPath();ctx.arc(o.x+(o.id==='stove'?-11:0),o.y-(o.id==='stove'?34:30),3+g*2,0,7);ctx.fill()}
 }
 let HOMECREW=[];
-function homeCrew(){HOMECREW=homeCrewIds().map((id,i)=>({id,x:(HR.x+4+i*2.2)*T,y:(HR.y+3.5)*T,fx:0,fy:1,ph:0,hp:SURV[id].hp||1,down:crewHurt(id)?1:0,inj:crewHurt(id)?1:0}))}
+// 옥탑방 동료 자리: 가구 칸(solid)·서 있는 소품 곁·문 앞을 피하고 서로 2칸 넘게 떨어진 빈 칸(가운데 줄부터)
+function crewSpots(n){
+  const out=[],props=roomProps().filter(p=>!p.flat&&!p.wall).map(p=>[(HR.x+p.at[0])*T,(HR.y+p.at[1])*T]),door=[(HR.x+(HR.w>>1)+.5)*T,(HR.y+HR.h)*T];
+  const rows=[3,4,6,2,5,7,1,8,0];
+  const ok=(tx,ty,gap)=>{if(solid[ty*MW+tx])return false;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(solid[(ty+dy)*MW+tx+dx]&&tile[(ty+dy)*MW+tx+dx]!==6&&gap>1.5)return false;
+    const x=(tx+.5)*T,y=(ty+.5)*T;if(props.some(([a,b])=>hyp(a-x,b-y)<T*1.1))return false;if(hyp(door[0]-x,door[1]-y)<T*2.2)return false;return out.every(o=>hyp(o.x-x,o.y-y)>=T*gap)};
+  for(const gap of [2.2,1.5,1])for(const ry of rows)for(let i=0;i<HR.w&&out.length<n;i++){const tx=HR.x+((4+i*2)%HR.w),ty=HR.y+ry;if(ok(tx,ty,gap))out.push({x:(tx+.5)*T,y:(ty+.5)*T})}
+  while(out.length<n)out.push({x:(HR.x+4+out.length*2.2)*T,y:(HR.y+3.5)*T});
+  return out;
+}
+function homeCrew(){const ids=homeCrewIds(),sp=crewSpots(ids.length);HOMECREW=ids.map((id,i)=>({id,x:sp[i].x,y:sp[i].y,fx:0,fy:1,ph:0,hp:SURV[id].hp||1,down:crewHurt(id)?1:0,inj:crewHurt(id)?1:0}))}
 
 // 가구 제작법(작업대 말고는 작업대가 있어야 만든다)
 
@@ -5833,7 +5843,7 @@ function craft(i,field,count=1){
 function craftOnce(r,field){
   if(!field){pullFromBag(r.need);if(r.knife&&!G.stash.knife)pullFromBag({knife:1});if(r.fire&&!((G.gas||0)>0)&&!G.stash.butane&&!G.stash.wood)pullFromBag(P.bag.butane?{butane:1}:{wood:1})}
   const st=field?P.bag:G.stash;
-  if(r.furn){for(const k in r.need)take(st,k,r.need[k]);G.furn=G.furn||{};G.furn[r.furn]=1;skGain('craft',3);sfx('craft');toast(`${FURN[r.furn].n} 설치 — ${FURN[r.furn].d}`,'gold');if(FURN[r.furn].bench)questFlash('⚒',`${FURN[r.furn].n} 완성`,`건설 탭 「⚒ 강화」에서 레벨을 올리고 강화하자 · ${RECIPES.filter(x=>x.bench&&x.bench[0]===r.furn&&x.bench[1]===1).map(x=>x.n).join('·')||'강화가 열렸다'}`,'#e0b060');if(inHome()){homeLayout();freeSpot(P)}return}
+  if(r.furn){for(const k in r.need)take(st,k,r.need[k]);G.furn=G.furn||{};G.furn[r.furn]=1;skGain('craft',3);sfx('craft');toast(`${FURN[r.furn].n} 설치 — ${FURN[r.furn].d}`,'gold');if(FURN[r.furn].bench)questFlash('⚒',`${FURN[r.furn].n} 완성`,`건설 탭 「⚒ 강화」에서 레벨을 올리고 강화하자 · ${RECIPES.filter(x=>x.bench&&x.bench[0]===r.furn&&x.bench[1]===1).map(x=>x.n).join('·')||'강화가 열렸다'}`,'#e0b060');if(inHome()){homeLayout();freeSpot(P);homeCrew()}return}
   if(r.act==='repair')P.weapon.dur=Math.min(WEAP[P.weapon.id].dur,P.weapon.dur+15+4*skLv('craft'));
   for(const k in r.need)take(st,k,r.need[k]);
   if(r.fire)useFuel(st,field);

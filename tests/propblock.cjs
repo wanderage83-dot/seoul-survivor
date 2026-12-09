@@ -20,5 +20,12 @@ ok(r.floors>=40&&r.blocked>r.floors,`가구 막힘 ${r.blocked}개 / ${r.floors}
 ok(r.reachOk,'입구·위 계단·모든 상자까지 길이 이어진다');
 ok(r.pass===0,'종이·젖은 바닥·벽시계 등은 통과');
 ok(r.walk===true,'막힌 가구 칸으로 걸어 들어가지 못한다');
+const hc=await p.evaluate(()=>{const o={};newGame('normal');SMSQ.length=0;G.state='field';for(const id of SURV_ORDER)G.surv[id].st='base';
+ const res=[];for(const set of [[],Object.keys(FURN).filter(k=>FURN[k].need)]){G.furn={};for(const k of set)G.furn[k]=1;G.stash={water:5,can:6,wood:6,bandage:3};enterHome(true);
+  const rs=furnList().map(furnRect),ps=roomProps().filter(p=>!p.flat&&!p.wall).map(p=>[(HR.x+p.at[0])*T,(HR.y+p.at[1])*T]);
+  res.push(HOMECREW.length===5&&HOMECREW.every(c=>!rs.some(r=>c.x>r.x-12&&c.x<r.x+r.w+12&&c.y>r.y-12&&c.y<r.y+r.h+12)&&!ps.some(([a,b])=>hyp(a-c.x,b-c.y)<T)&&!hitsSolid(c.x,c.y,8))
+   &&HOMECREW.every((c,i)=>HOMECREW.every((d,j)=>i===j||hyp(c.x-d.x,c.y-d.y)>=T)));homeOut&&homeOut(true)}
+ return res});
+ok(hc.every(Boolean),'옥탑방 동료가 가구·소품과 겹치지 않는다 '+JSON.stringify(hc));
 ok(!errs.length,'오류 없음 '+errs.slice(0,3).join(' | '));
 await b.close();process.exit(bad?1:0)})();
