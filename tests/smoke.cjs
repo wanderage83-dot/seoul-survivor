@@ -136,7 +136,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       G.surv.yuna.st='base';G.surv.malsun.st='base';G.mood={};Object.assign(G.stash,{dogmeat:4,jang:2,water:4,veg:1,knife:1,butane:2});
       craft(ix('보신탕'));r.dogMood=moodOf('yuna')===50&&moodOf('malsun')===75&&G.stash.bosin===2;
       Object.assign(G.stash,{spam:1,ramen:1,kimchi:1});craft(ix('부대찌개'));r.budae=moodOf('yuna')===60;
-      G.mood.yuna=10;delete G.stash.dogmeat;G.stash.fish=1;G.stash.ratmeat=1;G.stash.jerky=0;const lg=[];
+      G.mood.yuna=15;delete G.stash.dogmeat;G.stash.fish=1;G.stash.ratmeat=1;G.stash.jerky=0;const lg=[];
       G.stash.can=5;G.stash.water=5;sleep();r.smoked=(G.stash.jerky||0)>=2&&!G.stash.fish;r.farm=G.stash.rat>=1;r.sulk=$('#modal').textContent.includes('기분이 상해');
       G.surv.yuna.st='lost';G.surv.malsun.st='lost';G.rain=false;
       r.soju=(P.bag.soju=1,useItem('soju',P.bag),P.bag.bottle===1);delete P.bag.bottle;

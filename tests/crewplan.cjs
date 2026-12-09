@@ -48,5 +48,13 @@ const hs=await p.evaluate(()=>{const o={};newGame('normal');SMSQ.length=0;G.stat
  crewInjure('gangseok','x');G.stash.bandage=1;crewMorning(new Set(),[]);o.bandage=s.st==='base'&&!G.stash.bandage;
  crewInjure('gangseok','x');homeCrew();o.noRaid=HOMECREW.find(c=>c.id==='gangseok').down===1;return o});
 ok(Object.values(hs).every(Boolean),`${w}: 동료 부상·위험 단계 ${JSON.stringify(hs)}`);
+const lv=await p.evaluate(async()=>{const o={};newGame('normal');SMSQ.length=0;G.state='field';$('#screen').classList.remove('on');
+ for(const id of ['gangseok','jisu'])G.surv[id].st='base';G.mood.gangseok=8;G.mood.jisu=50;G.stash={water:5,can:4,bandage:3,battery:2,anti:1,wood:6};
+ const tot=()=>Object.values(G.stash).reduce((a,b)=>a+b,0),t0=tot();sleep();const s=G.surv.gangseok;
+ o.left=s.st==='left'&&!crew().includes('gangseok')&&crew().includes('jisu');o.stolen=s.stolen&&s.stolen.length>=1&&tot()<t0-2;
+ o.warn=(()=>{G.mood.jisu=11;const l=[];for(const id of homeCrewIds()){G.mood[id]=Math.min(100,moodOf(id)+8);if(moodOf(id)<MOOD_WARN)l.push(id)}return l.includes('jisu')})();
+ G.state='field';$('#screen').classList.remove('on');openBase();G.tab='ally';renderBase();await new Promise(z=>setTimeout(z,100));o.tab=$('#modal').textContent.includes('떠났다');$('#screen').classList.remove('on');G.state='field';
+ G.follow='gangseok';spawnAlly();o.noFollow=!ALLY;return o});
+ok(Object.values(lv).every(Boolean),`${w}: 기분 바닥 이탈·도둑 ${JSON.stringify(lv)}`);
 ok(!errs.length,`${w}: 콘솔 오류 없음 ${errs.slice(0,2).join(' | ')}`);await p.close()}
 await b.close();if(bad)process.exit(1)})();

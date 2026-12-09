@@ -1594,7 +1594,15 @@ function placeSurvivors(){
   }
   G.follow=null;
 }
-const crew=()=>SURV_ORDER.filter(id=>G.surv&&G.surv[id]&&G.surv[id].st!=='lost');
+const crew=()=>SURV_ORDER.filter(id=>G.surv&&G.surv[id]&&G.surv[id].st!=='lost'&&G.surv[id].st!=='left');
+// 기분이 바닥나면 파국: 밤사이 창고 물건 몇 개를 훔쳐 떠난다(2026-12-09). st 'left'는 다시 돌아오지 않고 구출 수·엔딩에서 빠진다
+const MOOD_LEAVE=10,MOOD_WARN=20,STEAL_PICK=['anti','bandage','water','can','jerky','rice','battery','cartridge','shell','slug','butane','parts','tape','molotov','scrap'];
+function crewLeave(id,log){const s=G.surv[id];if(!s)return;s.st='left';s.leftDay=G.day;if(G.follow===id)G.follow=null;if(ALLY&&ALLY.id===id)ALLY=null;
+  const got=[];const pool=STEAL_PICK.filter(k=>G.stash[k]>0);const extra=Object.keys(G.stash).filter(k=>G.stash[k]>0&&!pool.includes(k)&&ITEMS[k]);
+  for(const k of [...pool.sort(()=>R()-.5),...extra.sort(()=>R()-.5)]){if(got.length>=3)break;const n=Math.min(G.stash[k],1+(R()*Math.min(3,G.stash[k])|0));for(let i=0;i<n;i++)take(G.stash,k);got.push(ITEMS[k].n+(n>1?' '+n:''))}
+  s.stolen=got;cntAdd('crewLeft');
+  log.push(`<span class="no">💔 ${SURV[id].n}이(가) 밤사이 짐을 싸서 떠났다${got.length?` — 창고에서 ${got.join('·')}을(를) 챙겨 갔다`:''}. 다시 돌아오지 않는다</span>`);
+  setTimeout(()=>questFlash('💔 동료가 떠났다',SURV[id].n,got.length?'창고에서 '+got.join('·')+' 사라짐':'기분이 바닥나 떠났다','#c0392b'),400)}
 // 거점에 머무는 동료(피난처로 보낸 사람 제외). 정원 넘는 사람은 바닥에서 잔다.
 const homeCrewIds=()=>crew().filter(id=>G.surv[id].st!=='away');
 const crewCap=()=>2+(hasF('bunk')?2:0)+(hasF('sofa')?1:0);
@@ -1775,7 +1783,7 @@ function crewSleep(log){
   for(const id of hc){
     const f=bestFood(G.stash);
     if(f&&G.stash.water){take(G.stash,f);take(G.stash,'water');fed.add(id)}
-    else log.push(`<span class="no">${SURV[id].n}: 먹을 게 없어 굶었다 — 오늘은 도움 없음</span>`);
+    else{G.mood[id]=Math.max(0,moodOf(id)-10);log.push(`<span class="no">${SURV[id].n}: 먹을 게 없어 굶었다 — 오늘은 도움 없음 · 기분 −10</span>`)}
   }
   hc.filter(crewHurt).forEach(id=>{fed.delete(id);log.push(`<span class="no">${SURV[id].n}: 다쳐서 누워 있다 — 오늘은 도움 없음</span>`)});
   hc.slice(cap).forEach(id=>{fed.delete(id);G.mood[id]=Math.max(0,moodOf(id)-8);log.push(`<span class="no">${SURV[id].n}: 잠자리가 없어 바닥에서 잤다 — 오늘은 도움 없음 · 기분 −8</span>`)});
@@ -1788,7 +1796,7 @@ function crewMorning(fed,log){
   if(fed.has('malsun')){addTo(G.stash,'veg');log.push('말순 할머니가 옥상 밭에서 채소 1개를 거뒀다')}
   for(const id of SURV_ORDER){const s=G.surv[id];if(!s||s.st!=='hurt')continue;s.hurt=(s.hurt||1)-1;if(s.hurt>0&&G.stash.bandage){take(G.stash,'bandage');s.hurt=0;log.push(`창고 붕대 1개로 ${SURV[id].n}을(를) 치료했다`)}if(s.hurt<=0){s.st='base';s.hurt=0;log.push(`${SURV[id].n}이(가) 다시 움직일 수 있다`)}else log.push(`<span class="no">${SURV[id].n}: 아직 다친 채 누워 있다 — ${s.hurt}일 더 (붕대가 있으면 바로)</span>`)}
 }
-function crewAway(id){const s=G.surv[id];if(!s||s.st==='lost'||s.st==='away')return;s.st='away';s.back=0;if(G.follow===id)G.follow=null;G.mood[id]=Math.max(0,moodOf(id)-10);toast(`${SURV[id].n}을(를) 남산 아래 피난처로 보냈다 · 기분 −10`,'');saveGame();if(inHome())homeCrew();renderBase()}
+function crewAway(id){const s=G.surv[id];if(!s||s.st==='lost'||s.st==='left'||s.st==='away')return;s.st='away';s.back=0;if(G.follow===id)G.follow=null;G.mood[id]=Math.max(0,moodOf(id)-10);toast(`${SURV[id].n}을(를) 남산 아래 피난처로 보냈다 · 기분 −10`,'');saveGame();if(inHome())homeCrew();renderBase()}
 function crewCall(id){const s=G.surv[id];if(!s||s.st!=='away')return;s.back=1;toast(`${SURV[id].n}에게 돌아오라고 무전을 보냈다 — 내일 아침 도착`,'green');saveGame();renderBase()}
 function crewStay(id){const s=G.surv[id];if(s)s.back=0;saveGame();renderBase()}
 function crewCost(){const hc=homeCrewIds(),cap=crewCap(),food=Object.keys(G.stash).reduce((a,k)=>a+(ITEMS[k]&&ITEMS[k].food&&!ITEMS[k].raw&&k!=='rotten'?G.stash[k]||0:0),0);return {n:hc.length,cap,food,water:G.stash.water||0,raid:CREW_RAID*hc.length,floor:Math.max(0,hc.length-cap)}}
@@ -1797,9 +1805,10 @@ function allyTab(){
   const rows=SURV_ORDER.map(id=>{
     const d=SURV[id],s=G.surv[id];
     if(s.st==='lost'){const b=survBuilding(s);return `<div class="it"><div class="nm">❔ ${hinted(id)?`${d.role}의 구조 신호`:'아직 소식 없음'}<small>${hinted(id)&&b?`📻 「${b.name}」 ${s.f}층 쪽에서 목소리가 들린다 (지도에 ?)`:'무전기에 잡음뿐이다. 내일 다시 들어 보자'}</small></div></div>`}
+    if(s.st==='left')return `<div class="it away"><div class="nm">💔 ${d.n} <small class="no">${s.leftDay||''}일차 밤에 떠났다${s.stolen&&s.stolen.length?' · '+s.stolen.join('·')+' 가져감':''}</small><small>다시 돌아오지 않는다</small></div></div>`;
     const on=G.follow===id,hurt=s.st==='hurt',away=s.st==='away',floor=!away&&hc.indexOf(id)>=cap;
     if(away)return `<div class="it away"><div class="nm">${d.n} <small>🏚 피난처 · ${s.back?'내일 아침 돌아옴':'유지비·도움 없음'}</small><small>돌아오면 · ${d.base}</small></div>${s.back?`<button onclick="crewStay('${id}')">부르기 취소</button>`:`<button onclick="crewCall('${id}')">다시 부르기</button>`}</div>`;
-    return `<div class="it"><div class="nm">${d.n} <small style="color:var(--accent)">${d.role}${hurt?' · 부상':''}${floor?' · <span class="no">잠자리 없음</span>':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div><button onclick="baseCrewTalk('${id}')">대화</button>${d.noFollow?'':`<button ${hurt||(!on&&moodLow(id))?'disabled':''} title="${!on&&moodLow(id)?'기분 '+MOOD_FOLLOW+' 밑이면 따라나서지 않는다':''}" onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':moodLow(id)?'😞 거절':'같이 가기'}</button>`}<button class="sec" onclick="crewAway('${id}')" title="피난처로 보내면 먹을 것·물·잠자리가 들지 않고 습격도 줄지만, 도움도 없다">보내기</button></div>`;
+    return `<div class="it"><div class="nm">${d.n} <small style="color:var(--accent)">${d.role}${hurt?' · 부상':''}${floor?' · <span class="no">잠자리 없음</span>':''} · ${moodOf(id)>=60?'😊':moodOf(id)>=30?'😐':'😞'} 기분 ${moodOf(id)}${moodOf(id)<MOOD_WARN?' <span class="no">⚠ 떠날 것 같다</span>':''}</small><small>거점: ${d.base}</small><small>밖: ${d.field}</small></div><button onclick="baseCrewTalk('${id}')">대화</button>${d.noFollow?'':`<button ${hurt||(!on&&moodLow(id))?'disabled':''} title="${!on&&moodLow(id)?'기분 '+MOOD_FOLLOW+' 밑이면 따라나서지 않는다':''}" onclick="G.follow=${on?'null':`'${id}'`};renderBase()">${on?'✔ 같이 감':moodLow(id)?'😞 거절':'같이 가기'}</button>`}<button class="sec" onclick="crewAway('${id}')" title="피난처로 보내면 먹을 것·물·잠자리가 들지 않고 습격도 줄지만, 도움도 없다">보내기</button></div>`;
   }).join('');
   const sum=`<div class="crewsum"><span>🏠 거점 <b>${cc.n}</b>명${crew().length>cc.n?` · 🏚 피난처 ${crew().length-cc.n}`:''}</span><span class="${cc.floor?'no':''}">🛏 잠자리 <b>${Math.min(cc.n,cap)}/${cap}</b>${cc.floor?` · ${cc.floor}명 바닥`:''}</span><span class="${cc.food<cc.n?'no':''}">🍚 밤마다 먹을 것 ${cc.n} <small>(창고 ${cc.food})</small></span><span class="${cc.water<cc.n?'no':''}">💧 물 ${cc.n} <small>(창고 ${cc.water})</small></span>${cc.n?`<span>🧟 습격 무리 +${cc.raid}</span>`:''}</div>`;
   return `${sum}<div class="mats">잠자리: 기본 2 · 이층 침대 +2 · 소파 +1 · 「보내기」하면 피난처에서 지내며 유지비·도움이 없다 · 밖에는 한 명만 데려간다</div><div class="list crewl">${rows}</div>`;
@@ -1946,13 +1955,13 @@ function travel(l){
   saveGame();
 }
 /* 마지막: 남산 송신소 */
-function finalNeed(){const y=G.surv&&G.surv.yuna&&G.surv.yuna.st!=='lost';return y?{parts:5,tape:2,battery:2,cable:1}:{parts:8,tape:4,battery:3,cable:1}}
+function finalNeed(){const y=G.surv&&G.surv.yuna&&crew().includes('yuna');return y?{parts:5,tape:2,battery:2,cable:1}:{parts:8,tape:4,battery:3,cable:1}}
 function finalAsk(l){
   if(G.final)return;
   if(!G.metHa){haneulTalk(()=>finalAsk(l));return}
   const need=finalNeed(),ok=Object.entries(need).every(([k,v])=>(P.bag[k]||0)>=v);
   G.state='talk';P.search=null;
-  const yuna=G.surv&&G.surv.yuna&&G.surv.yuna.st!=='lost';
+  const yuna=G.surv&&G.surv.yuna&&crew().includes('yuna');
   $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>KBC 남산 송신소</h2><small>남산 정상</small></div></div><div class="wbody">
     <div class="list"><div class="it">송신기는 살아 있다. 끊어진 배선과 부서진 부품만 고치면 구조 신호를 보낼 수 있다.</div>
     <div class="it">신호를 보내는 90초 동안 소리를 듣고 좀비가 몰려온다. 송신소 곁(빛 원 안)을 지켜야 한다.</div></div>
@@ -4349,7 +4358,7 @@ function fsTalk(id){const f=fsS(),role=FS_NPC[id].role,n=FS_NPC[id].n,pid='npc_'
   if(id==='trader')return fsTrade();
   if(id==='minjae')return say(['엄마 떡집 시루는 아직 안 깨졌대요. 언젠가 떡 쪄 드릴게요. 꼭요.']);
   if(id==='misuk'){
-    if(f.freed){const L=['우리 민재를… 정말 고마워요. 이 은혜를 어떻게 갚아요.'];const has=k=>G.surv&&G.surv[k]&&G.surv[k].st!=='lost';
+    if(f.freed){const L=['우리 민재를… 정말 고마워요. 이 은혜를 어떻게 갚아요.'];const has=k=>G.surv&&G.surv[k]&&crew().includes(k);
       if(has('doyun'))L.push('옆 반찬가게 도윤 엄마는 첫 주에 남산 아래 대피소로 간다고 떠났어요. 아들 오면 꼭 전해 달라고, 가게 문에 쪽지 붙여 놨어요.');
       if(has('malsun'))L.push('말순 언니도 살아 있어요? 사십 년 시장 터줏대감이 그렇게 쉽게 갈 리가 없지. 안부 전해 줘요.');
       L.push('신사 장터에 가거든 노은비 대표를 찾아요. 철거반 얘기는 그 사람도 알아야 해요.');return say(L)}
@@ -4472,7 +4481,7 @@ const PEV={
   yuna:{zone:'subway',where:null,at:[40,73],label:'역무실 무전기',note:'역무실 무전기를 켜자 잡음 사이로 목소리: "…남산 송신소, 서하늘 상병… 부품… 기다립니다…" 유나가 주파수를 수첩에 적는다.',r:['battery','parts'],talk:"\"제가 그랬죠, 자동 문자 아니라고. 사람이에요. 우릴 기다리는 사람이요. 서하늘 상병… 이름도 예쁘다.\""},
   gangseok:{zone:'bridge',where:b=>b.name==='검문소 막사',label:'검문소 근무 일지',note:'근무 일지에 강석의 이름이 있다. 폭파 전날 밤 "탈영" 도장. 그 아래 메모: "이남에 사람이 있다고 보고했다. 묵살."',r:['sandbag','fence'],fx:()=>{G.pevBarr=1},talk:"\"나는 도망친 게 아니라… 아니, 도망친 거 맞다. 보고는 했는데 아무도 안 들었어. 그래서 나도 그냥 떠났지. 이번엔 안 도망친다.\""}};
 function pevSpot(id){const p=PEV[id];if(p.where){const b=buildings.find(p.where);if(b)return {x:(b.door.x+.5)*T+(b.w>4?T:0),y:(b.door.y+.5)*T}}if(p.at){for(let r=0;r<8;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const tx=p.at[0]+i,ty=p.at[1]+j;if(walk(tx,ty))return {x:(tx+.5)*T,y:(ty+.5)*T}}}return null}
-function pevPlace(){if(G.area)return;G.pev=G.pev||{};for(const id in PEV){const p=PEV[id];if(p.zone!==G.zone||G.pev[id]||!G.surv[id]||G.surv[id].st==='lost'||conts.some(c=>c.pev===id))continue;const s=pevSpot(id);if(!s)continue;conts.push({x:s.x,y:s.y,type:'pev',pev:id,label:p.label,loot:p.r.slice(),empty:false,reach:40})}}
+function pevPlace(){if(G.area)return;G.pev=G.pev||{};for(const id in PEV){const p=PEV[id];if(p.zone!==G.zone||G.pev[id]||!G.surv[id]||!crew().includes(id)||conts.some(c=>c.pev===id))continue;const s=pevSpot(id);if(!s)continue;conts.push({x:s.x,y:s.y,type:'pev',pev:id,label:p.label,loot:p.r.slice(),empty:false,reach:40})}}
 function pevFound(c){const id=c.pev,p=PEV[id];(G.pev=G.pev||{})[id]=1;(G.pevTalk=G.pevTalk||[]).push(id);if(p.fx)p.fx();sfx('done');noteShowRaw(`💬 ${SURV[id].n}의 사연`,p.label,p.note)}
 function noteShowRaw(t,s,body){G.state='talk';$('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>${t}</h2><small>${s}</small></div></div><div class="wbody"><p class="desc note">${body}</p></div><div class="wfoot"><button class="pri" onclick="talkEnd();if(LOOTC&&LOOTC.loot&&LOOTC.loot.length)openLoot(LOOTC)">물건 챙기기</button></div></div>`;$('#modal').classList.add('on')}
 const pevMarks=()=>G.area?[]:conts.filter(c=>c.pev&&!c.empty);
@@ -4521,7 +4530,7 @@ function haneulTalk(after){
 // 옥탑방에서 동료를 누르면 대화 — 기분·사연 한마디, 같이 나갈지 정한다
 const nearCrewHome=()=>inHome()?HOMECREW.find(c=>hyp(c.x-P.x,c.y-P.y)<48):null;
 function roomCrewTalk(id){
-  const d=SURV[id],s=G.surv[id];if(!d||!s||s.st==='lost')return;
+  const d=SURV[id],s=G.surv[id];if(!d||!s||s.st==='lost'||s.st==='left')return;
   const m=moodOf(id),nl=NIGHT_TALK[id],line=nl[(G.day+((roomCrewTalk.k=(roomCrewTalk.k||0)+1)))%nl.length].slice(1,-1);
   const moodLine=m>=60?'(표정이 밝다.)':m>=30?'(조금 지쳐 보인다.)':'(말수가 적다. 기분이 많이 상했다.)';
   const hurt=s.st==='hurt',on=G.follow===id,acts=[{label:'닫기',run:closeDialogue}];
@@ -4529,7 +4538,7 @@ function roomCrewTalk(id){
   openDialogue({id,name:d.n,role:`${d.role} · 옥탑방 · 기분 ${m}`,lines:[line,moodLine],detail:`거점 · ${d.base}<br>${d.noFollow?'거점에만 머문다':'같이 나가면 · '+d.field}`,actions:acts,tags:crewTags(id)});
 }
 function baseCrewTalk(id){
-  const survivor=SURV[id];if(!survivor||G.surv[id].st==='lost')return;
+  const survivor=SURV[id];if(!survivor||G.surv[id].st==='lost'||G.surv[id].st==='left')return;
   const lines=NIGHT_TALK[id],exit=()=>{DIALOGUE=null;G.state='base';renderBase()};
   openDialogue({id,name:survivor.n,role:survivor.role+(G.surv[id].st==='away'?' · 피난처':' · 옥탑방'),lines:[lines[G.day%lines.length].slice(1,-1)],tags:crewTags(id),
     onDismiss:exit,actions:[{label:'돌아가기',primary:true,run:closeDialogue}]});
@@ -4656,7 +4665,7 @@ function renderQuests(){const tab=G.qtab||'main',mq=mainQuest(),tm=trackedMain()
   if(tab==='main'){const cur=mq[tm];
     body=`<p class="qhint">메인 퀘스트는 <b>지금 단계 하나</b>만 보인다. 끝내면 다음 단계가 열린다.</p>`+
       (cur?card({on:1,ic:'🏁',t:`${tm+1}/${mq.length} · ${cur.t.split(' — ')[0]}`,how:cur.t.split(' — ')[1]||''}):'<p class="qhint">모든 메인 퀘스트를 끝냈다.</p>')+
-      `<p class="qhint">👥 구한 생존자 ${SURV_ORDER.filter(id=>G.surv[id].st!=='lost').length}/5 (선택)</p>`}
+      `<p class="qhint">👥 구한 생존자 ${crew().length}/5 (선택)</p>`}
   else if(tab==='sub'){const unmet=SQ_ORDER.filter(id=>sqSt(id)==='new').length;
     body=`<p class="qhint">보조 퀘스트는 <b>하나만 골라</b> 진행한다. 고른 것만 화면 목표 칸·지도·화살표에 나온다.</p>`+
       (ch.length?[...(pk?[pk]:[]),...ch.filter(k=>k!==pk)].map(k=>{const f=subInfo(k);return card({on:k===pk,ic:f.ic,t:k==='task'||k==='req'?f.t:`${f.t} <em>${SQ[k].npc.n}</em>`,how:f.how,rw:SQ[k]?rwOf(k):'',go:k===pk?'':`G.trackSub='${k}';renderQuests();toast('보조 퀘스트를 골랐다','gold')`})}).join('')
@@ -5670,7 +5679,8 @@ function sleep(){
   if(G.fac.smoke){let n=0;for(const k of ['dogmeat','ratmeat','birdmeat','fish'])while(n<3&&G.stash[k]){take(G.stash,k);n++}if(n){addTo(G.stash,'jerky',n);log.push(`훈연기: 육포 +${n}`)}}
   spoilTick(log);
   const fed=crewSleep(log);for(const id of [...fed])if(moodOf(id)<30){fed.delete(id);log.push(`<span class="no">${SURV[id].n}: 기분이 상해 오늘은 돕지 않는다 (기분 ${moodOf(id)})</span>`)}
-  for(const id of homeCrewIds())G.mood[id]=Math.min(100,moodOf(id)+8+(hasF('sofa')?5:0)+(hasF('lamp')?3:0));
+  for(const id of homeCrewIds())if(moodOf(id)<=MOOD_LEAVE){fed.delete(id);crewLeave(id,log)}
+  for(const id of homeCrewIds()){G.mood[id]=Math.min(100,moodOf(id)+8+(hasF('sofa')?5:0)+(hasF('lamp')?3:0));if(moodOf(id)<MOOD_WARN)log.push(`<span class="no">⚠ ${SURV[id].n}: 짐을 싸는 눈치다 (기분 ${moodOf(id)}) — 기분이 ${MOOD_LEAVE} 아래로 떨어지면 물건을 챙겨 떠난다</span>`)}
   const hunger=fed.has('malsun')?18:25;
   P.food-=hunger;P.water-=25;
   if(P.food<0){P.hp+=P.food;P.food=0;P.cause='starve';log.push('<span class="no">굶주려 체력이 깎였다</span>')}
@@ -6062,7 +6072,7 @@ function drawGoalMark(){
 }
 // 메인 퀘스트: 엔딩까지의 큰 줄기(작업대·동료 → 구역 이동 → 재료 → 송신). 다음 단계와 「어떻게」를 함께 적는다
 function mainQuest(){
-  const found=SURV_ORDER.filter(id=>G.surv[id]&&G.surv[id].st!=='lost').length;
+  const found=crew().length;
   return [{t:'옥탑방 작업대 짓기 — 나무판 2·고철 1(창고에 나무판 1개 있음) → 🔨 건설',d:hasF('workbench')||!!G.seenSin},
     {t:'동료 한 명 데려오기 — 아침 재난문자 「실종자 찾기」 건물 위층',d:found>=1||!!G.seenNon},
     ...goalSteps()];
