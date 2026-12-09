@@ -309,6 +309,7 @@ body.touch .wbody{touch-action:pan-y;overscroll-behavior:contain}
 @media (max-height:500px){.win.street-title{padding:10px 14px}}
 .packtop{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}.pbtns{display:flex;gap:6px}.pbtns .btn{flex:1;margin:0;padding:7px 8px;font-size:13px}
 .baghint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(230,185,76,.12);border:1px solid rgba(230,185,76,.4);border-radius:6px;padding:6px 8px;font-size:12px;margin-bottom:6px}.baghint .btn{margin:0;padding:3px 8px;font-size:12px;flex:0 0 auto}
+.stashwho{margin:0 0 6px;font-size:12px;color:var(--dim)}.stashwho b{color:#ffd76a}
 .pouch{margin:6px 0 2px;padding:6px;border:1px dashed rgba(255,255,255,.2);border-radius:8px}.pouch>small{display:block;color:var(--dim);font-size:11px;margin-bottom:4px}.pouch .pml{display:flex;flex-wrap:wrap;gap:4px}.pouch .pe{font-size:11px;color:var(--dim)}.pouch .pm{position:relative;width:40px;height:40px;padding:0;margin:0;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:6px;display:grid;place-items:center}.pouch .pm img{width:26px;height:26px;image-rendering:pixelated}.pouch .pm.sel{outline:2px solid #e6b94c}.pouch .pm em{position:absolute;right:2px;bottom:0;font-size:10px;font-style:normal;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 .phead,.prow{display:grid;grid-template-columns:34px minmax(0,1fr) 46px auto 46px;align-items:center;gap:6px}
 .phead{font-size:11px;color:var(--dim);padding:2px 6px}.phead span:first-child{grid-column:1/3}.phead span:nth-child(3){text-align:center}.phead span{text-align:center}.phead span:first-child{text-align:left}
@@ -3914,7 +3915,7 @@ function homeLayout(){
   return {x:dx,y:dy};
 }
 function enterHome(silent){
-  trapsLeave();
+  trapsLeave();if(STASH_N[G.zone])stashSwitch(G.zone);
   const b=(G.zone==='nonhyeon'&&G.homeNon&&nhomeB())||buildings.find(b=>b.home)||(STREET&&STREET.buildings.find(b=>b.home));
   if(!G.area)STREET={tile:tile.slice(),solid:solid.slice(),sightB:sightB.slice(),mk:mk.slice(),buildings,cars,trees,conts,decals,exits,Z};
   buildings=[];cars=[];trees=[];exits=[];decals=[];conts=[];Z=[];noises=[];thrown=[];alarms=[];NPCS=[];
@@ -5074,9 +5075,14 @@ function mvTick(){const k=mvStep();if(k<0)return;G.mv=G.mv||{};
   if(k===1&&!G.mv.ready){G.mv.ready=1;questFlash('🏠 거처 옮기기','이사 준비가 끝났다',`논현역 앞 「${mvName()}」 꼭대기층까지 정리하자`,'#ffd76a')}
   if(k===1&&G.area&&!G.area.home&&G.area.b&&G.area.b.nhome&&G.zone==='nonhyeon'&&G.area.f>=G.area.b.floors&&!Z.some(z=>!z.dead&&z.hp>0)){G.mv.clear=1;sfx('done');questFlash('🏠 거처 옮기기',`「${mvName()}」를 정리했다`,'가방에 나무판 4·천 3·고철 2를 챙겨 1층 문 앞에서 「짐 풀기」','#ffd76a');saveGame()}}
 function mvFinish(){const b=nhomeB();if(!b||!mvReady(b))return;for(const [k,n] of Object.entries(MV_NEED))for(let i=0;i<n;i++)take(P.bag,k);relayout();
+  G.stashes=G.stashes||{};const ns=G.stashes.nonhyeon=G.stashes.nonhyeon||{};for(const [k,n] of Object.entries(MV_NEED))addTo(ns,k,n);
   G.homeNon=1;G.mv.done=G.day;if(G.trackSub==='move')G.trackSub=null;cntAdd('moved');sfx('done');
-  questFlash('🏠 거처를 옮겼다',`「${b.name}」 = 옥탑방 거점`,'창고·가구·시설·동료는 그대로. 논현에서 들어가면 논현으로 나온다','#ffd76a');
+  questFlash('🏠 거처를 옮겼다',`「${b.name}」 = 옥탑방 거점`,'방·가구·시설·동료는 그대로, 창고만 따로(가져온 짐이 논현 창고에). 논현에서 들어가면 논현으로 나온다','#ffd76a');
   doTrans({walk:{x:(b.door.x+.5)*T,y:b.door.y*T+2},label:`${b.name} · 옥탑방 거점`,fn:()=>enterHome()})}
+// 보관소는 입구마다 따로(2026-12-09 사용자): 방·가구·시설·동료는 하나, 창고만 강남/논현 각각. G.stash = 지금(마지막으로 들어간) 입구의 창고, 다른 쪽은 G.stashes[구역]
+const STASH_N={gangnam:'강남',nonhyeon:'논현'},stashAt=()=>G.stashAt||'gangnam';
+function stashSwitch(k){if(!G||!STASH_N[k]||stashAt()===k)return;G.stashes=G.stashes||{};G.stashes[stashAt()]=G.stash;G.stash=G.stashes[k]||{};delete G.stashes[k];G.stashAt=k}
+const otherStash=()=>{const o=Object.keys(STASH_N).find(k=>k!==stashAt());return {k:o,s:(G.stashes&&G.stashes[o])||{}}};
 function nearHome(){const h=homeHere();return !!h&&!G.area&&hyp(P.x-(h.x+.5)*T,P.y-(h.y+.5)*T)<48}
 function nearCont(){let b=null,bd=1e9;for(const c of conts){const d=hyp(c.x-P.x,c.y-P.y);if(d<(c.reach||36)&&d<bd){b=c;bd=d}}return b}
 function interact(noDoor){
@@ -5499,10 +5505,10 @@ function renderBase0(){
       <div class="pc"><span class="pl">창고</span><b>${sN}</b></div>
       <div class="pb"><button ${bN?'':'disabled'} onclick="pack('${id}',-${bN})" title="가방에 든 ${ITEMS[id].n} 전부 창고로">«<span class="pw"> 전부</span></button><button ${bN?'':'disabled'} onclick="pack('${id}',-1)" title="1개 창고로">‹<span class="pw"> 1</span></button><button class="go" ${can?'':'disabled'} onclick="pack('${id}',1)" title="1개 가방으로"><span class="pw">1 </span>›</button><button class="go" ${can&&sN>1?'':'disabled'} onclick="pack('${id}',${big})" title="${big}개 가방으로"><span class="pw">${big} </span>»</button></div>
       <div class="pc bag"><span class="pl">가방</span><b>${bN}</b></div></div>`}).join('');
-    body=`<div class="packtop">${wbar()}<div class="pbtns pbulk"><button class="btn" ${nBag?'':'disabled'} onclick="emptyBag()">⇩ 가방 전부 창고로</button><button class="btn" ${Object.keys(P.bag).some(k=>packKind(k)==='materials')?'':'disabled'} onclick="storeMats()">⇩ 재료만 창고로</button><button class="btn pri" onclick="packOuting()" title="물 2·먹을 것 2·붕대 2·항생제 1까지 가방에 채운다">🎒 외출 준비</button><button class="btn" onclick="openInv(true)">🎒 가방·장비</button></div></div>
+    body=`${G.homeNon?`<p class="stashwho">📦 지금 <b>${STASH_N[stashAt()]} 창고</b> · ${STASH_N[otherStash().k]} 창고(${Object.keys(otherStash().s).length}종)는 따로 — 그쪽 입구로 들어가야 꺼낸다</p>`:''}<div class="packtop">${wbar()}<div class="pbtns pbulk"><button class="btn" ${nBag?'':'disabled'} onclick="emptyBag()">⇩ 가방 전부 창고로</button><button class="btn" ${Object.keys(P.bag).some(k=>packKind(k)==='materials')?'':'disabled'} onclick="storeMats()">⇩ 재료만 창고로</button><button class="btn pri" onclick="packOuting()" title="물 2·먹을 것 2·붕대 2·항생제 1까지 가방에 채운다">🎒 외출 준비</button><button class="btn" onclick="openInv(true)">🎒 가방·장비</button></div></div>
     <div class="ctabs">${pick}</div><div class="phead"><span>물건</span><span>창고</span><span>← 넣기 · 챙기기 →</span><span>가방</span></div><div class="plist">${list||'<p class="desc">여기에 해당하는 물건이 없다.</p>'}</div>`;
   }
-  m.innerHTML=`<div class="win"><div class="whead"><div><h2>옥상 거점 · 청운 오피스텔</h2><small>${G.day}일차 · ${clockText()} · 처치 ${G.kills} · 💾 자동 저장됨</small></div></div><div class="tabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot">${inHome()?`<button class="pri" onclick="leaveBase()">닫기 · 방으로</button><small class="sleephint">🛏 잠은 침낭에서</small>`:`<button onclick="leaveBase()">밖으로 나가기</button><button class="pri" onclick="homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;
+  m.innerHTML=`<div class="win"><div class="whead"><div><h2>옥상 거점 · ${G.homeNon?STASH_N[stashAt()]+' 입구':'청운 오피스텔'}</h2><small>${G.day}일차 · ${clockText()} · 처치 ${G.kills} · 💾 자동 저장됨</small></div></div><div class="tabs">${tabs}</div><div class="wbody">${body}</div><div class="wfoot">${inHome()?`<button class="pri" onclick="leaveBase()">닫기 · 방으로</button><small class="sleephint">🛏 잠은 침낭에서</small>`:`<button onclick="leaveBase()">밖으로 나가기</button><button class="pri" onclick="homeSleep()">잠자기 → ${G.day+1}일차</button>`}</div></div>`;
   m.classList.add('on');
 }
 /* 제작: 거점은 창고(+거점 화덕: 부탄가스나 나무판을 땐다), 길에서는 가방(+휴대용 버너와 부탄가스, 소리 남).
@@ -5919,7 +5925,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},tree:G.tree||[],bossDone:G.bossDone||{},homeNon:G.homeNon||0,mv:G.mv||null},
+      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},tree:G.tree||[],bossDone:G.bossDone||{},homeNon:G.homeNon||0,mv:G.mv||null,stashes:G.stashes||{},stashAt:G.stashAt||'gangnam'},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
