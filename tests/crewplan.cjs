@@ -40,5 +40,13 @@ const tg=await p.evaluate(()=>{const o={};$('#screen').classList.remove('on');G.
  G.surv.jisu.st='base';roomCrewTalk('jisu');o.room=chk()&&$('.pf-tags.r').textContent.includes('기분');talkEnd();
  G.surv.doyun.st='away';G.surv.doyun.back=0;roomCrewTalk('doyun');o.away=chk()&&$('.pf-tags.l').textContent.includes('피난처');talkEnd();return o});
 ok(Object.values(tg).every(Boolean),`${w}: 대화 꼬리표 ${JSON.stringify(tg)}`);
+const hs=await p.evaluate(()=>{const o={};newGame('normal');SMSQ.length=0;G.state='field';
+ o.stage1=stage()===1&&DF().zn<DIFFS.normal.zn*.75&&DF().zd<DIFFS.normal.zd*.8;G.day=3;o.stage3=stage()===3;G.day=7;o.stage5=stage()===5&&DF().zn===DIFFS.normal.zn;G.day=2;
+ G.surv.gangseok.st='base';G.mood.gangseok=70;G.follow='gangseok';spawnAlly();allyDown();const s=G.surv.gangseok;o.down=s.st==='hurt'&&s.hurt===2&&moodOf('gangseok')===55&&!ALLY&&G.follow==null;
+ G.follow='gangseok';spawnAlly();o.noFollow=!ALLY;o.noBarr=barrMax()===Math.round(BARR_HP[Math.min(5,barrLv())]*(1+treeVal('barr')));
+ const lg=[];G.stash.bandage=0;crewSleep(lg);o.noHelp=lg.join('|').includes('누워');crewMorning(new Set(),lg);o.night1=s.st==='hurt';crewMorning(new Set(),lg);o.night2=s.st==='base';
+ crewInjure('gangseok','x');G.stash.bandage=1;crewMorning(new Set(),[]);o.bandage=s.st==='base'&&!G.stash.bandage;
+ crewInjure('gangseok','x');homeCrew();o.noRaid=HOMECREW.find(c=>c.id==='gangseok').down===1;return o});
+ok(Object.values(hs).every(Boolean),`${w}: 동료 부상·위험 단계 ${JSON.stringify(hs)}`);
 ok(!errs.length,`${w}: 콘솔 오류 없음 ${errs.slice(0,2).join(' | ')}`);await p.close()}
 await b.close();if(bad)process.exit(1)})();

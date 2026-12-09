@@ -718,7 +718,13 @@ const zArt=t=>ART['z_'+t]?'z_'+t:ZVIS[t]?ZVIS[t].art:'z_'+t;
 const DIFFS={easy:{n:'쉬움',d:'물건이 많고 좀비가 적고 느리고 약하다. 배고픔·갈증이 천천히 준다.',loot:1.25,zn:.85,zs:.92,zd:.8,zh:.9,hun:.85},
   normal:{n:'보통',d:'좀비가 많고 질기다. 무기 없이 버티기는 어렵다.',loot:.9,zn:1.15,zs:1.05,zd:1.15,zh:1.2,hun:1.05},
   hard:{n:'어려움',d:'물건이 적고 좀비가 많고 빠르고 세다. 배고픔·갈증이 빨리 준다.',loot:.7,zn:1.45,zs:1.15,zd:1.4,zh:1.45,hun:1.25}};
-const DF=()=>DIFFS[(G&&G.diff)||'normal']||DIFFS.normal;
+// 날짜에 따라 5단계로 서서히 어려워진다(2026-12-09 「초반이 어렵다」): 1일 1단계 · 2일 2 · 3~4일 3 · 5~6일 4 · 7일부터 5(=고른 난이도 그대로)
+const STAGES=[{zn:.6,zh:.7,zd:.62,zs:.9,loot:1.3,hun:.85},{zn:.7,zh:.8,zd:.74,zs:.93,loot:1.2,hun:.9},{zn:.82,zh:.88,zd:.85,zs:.96,loot:1.1,hun:.95},{zn:.92,zh:.95,zd:.94,zs:.98,loot:1.04,hun:1},{zn:1,zh:1,zd:1,zs:1,loot:1,hun:1}];
+const stage=()=>{const d=(G&&G.day)||1;return d<=1?1:d<=2?2:d<=4?3:d<=6?4:5};
+const DF_C={};
+const DF=()=>{const k=((G&&G.diff)||'normal')+stage();if(DF_C[k])return DF_C[k];const b=DIFFS[(G&&G.diff)||'normal']||DIFFS.normal,m=STAGES[stage()-1],o={...b,stage:stage()};for(const f in m)o[f]=(b[f]||1)*m[f];return DF_C[k]=o};
+function stageNote(){if(!G)return;const s=stage();if((G.stageSeen||1)>=s){G.stageSeen=Math.max(G.stageSeen||1,s);return}G.stageSeen=s;
+  const t=s>=5?'이제부터 진짜 서울이다 — 감염자가 가장 많고 세다':'감염자가 조금 더 많아지고 세졌다';questFlash('⚠ 위험 단계',`${s}/5단계`,t,'#e0634c')}
 const CRAFT_STAGES=[
   {zone:'gangnam',name:'강남',hint:'공구점과 차량에서 나무판과 고철을 모아 작업대를 놓고, 가공 재료를 마련한다.'},
   {zone:'subway',flag:'seenSub',name:'지하철',hint:'휴대 공구를 챙기면 이후 임시 거점에서 장비를 제작할 수 있다.'},
@@ -1701,9 +1707,13 @@ function spawnAlly(){
   if(moodLow(id)){G.follow=null;toast(`😞 ${SURV[id].n}이(가) 기분이 상해 따라나서지 않는다 (기분 ${moodOf(id)})`,'red','moodfollow');return}
   ALLY={id,x:P.x-20,y:P.y+4,r:10,hp:SURV[id].hp,atkCd:0,healT:20,fx:0,fy:1,ph:0,hitT:0};allyNear(ALLY,-1,1);
 }
+// 동료가 크게 다치면(따라다니다·습격 때 모두): 이틀 쉼(창고 붕대가 있으면 하루), 기분 −15, 쉬는 동안 아침 도움·능력·동행·습격 전투 없음
+const CREW_HURT={nights:2,mood:15};
+function crewInjure(id,where){const s=G.surv[id];if(!s)return;s.st='hurt';s.hurt=CREW_HURT.nights;G.mood[id]=Math.max(0,moodOf(id)-CREW_HURT.mood);if(G.follow===id)G.follow=null;cntAdd('crewHurt');
+  toast(`🩸 ${SURV[id].n}이(가) ${where||'크게 다쳤다'} — 이틀 쉬어야 한다(창고에 붕대가 있으면 하루) · 기분 −${CREW_HURT.mood} · 쉬는 동안 도움 없음`,'red','crewdown');monoSay('hurt',true)}
+const crewHurt=id=>G.surv[id]&&G.surv[id].st==='hurt';
 function allyDown(){
-  const d=SURV[ALLY.id];G.surv[ALLY.id].st='hurt';G.follow=null;
-  toast(`${d.n}이(가) 크게 다쳐 거점으로 물러났다. 하루 쉬어야 한다`,'red');ALLY=null;
+  const id=ALLY.id;ALLY=null;crewInjure(id,'크게 다쳐 거점으로 물러났다');
 }
 function hurtAlly(z){
   ALLY.hp-=ZT[z.type].dmg*(1+(G.day-1)*.05)*(1+ZT_DMG*(z.tier||0));ALLY.hitT=.15;
@@ -1767,6 +1777,7 @@ function crewSleep(log){
     if(f&&G.stash.water){take(G.stash,f);take(G.stash,'water');fed.add(id)}
     else log.push(`<span class="no">${SURV[id].n}: 먹을 게 없어 굶었다 — 오늘은 도움 없음</span>`);
   }
+  hc.filter(crewHurt).forEach(id=>{fed.delete(id);log.push(`<span class="no">${SURV[id].n}: 다쳐서 누워 있다 — 오늘은 도움 없음</span>`)});
   hc.slice(cap).forEach(id=>{fed.delete(id);G.mood[id]=Math.max(0,moodOf(id)-8);log.push(`<span class="no">${SURV[id].n}: 잠자리가 없어 바닥에서 잤다 — 오늘은 도움 없음 · 기분 −8</span>`)});
   for(const id of crew())if(G.surv[id].st==='away'&&G.surv[id].back){G.surv[id].st='base';G.surv[id].back=0;log.push(`${SURV[id].n}이(가) 피난처에서 거점으로 돌아왔다`)}
   return fed;
@@ -1775,7 +1786,7 @@ function crewMorning(fed,log){
   if(fed.has('doyun')){const got=[];for(let k=0;k<2;k++){const id=['scrap','cloth','wood','tape','parts'][R()*5|0];addTo(G.stash,id);got.push(ITEMS[id].n)}log.push(`박도윤이 밤새 골목을 돌아 ${got.join('·')}을(를) 구해 왔다`)}
   if(fed.has('yuna')){addTo(G.stash,'fire');log.push('유나가 폭죽 1개를 만들었다')}
   if(fed.has('malsun')){addTo(G.stash,'veg');log.push('말순 할머니가 옥상 밭에서 채소 1개를 거뒀다')}
-  for(const id of SURV_ORDER)if(G.surv[id]&&G.surv[id].st==='hurt'){G.surv[id].st='base';log.push(`${SURV[id].n}이(가) 다시 움직일 수 있다`)}
+  for(const id of SURV_ORDER){const s=G.surv[id];if(!s||s.st!=='hurt')continue;s.hurt=(s.hurt||1)-1;if(s.hurt>0&&G.stash.bandage){take(G.stash,'bandage');s.hurt=0;log.push(`창고 붕대 1개로 ${SURV[id].n}을(를) 치료했다`)}if(s.hurt<=0){s.st='base';s.hurt=0;log.push(`${SURV[id].n}이(가) 다시 움직일 수 있다`)}else log.push(`<span class="no">${SURV[id].n}: 아직 다친 채 누워 있다 — ${s.hurt}일 더 (붕대가 있으면 바로)</span>`)}
 }
 function crewAway(id){const s=G.surv[id];if(!s||s.st==='lost'||s.st==='away')return;s.st='away';s.back=0;if(G.follow===id)G.follow=null;G.mood[id]=Math.max(0,moodOf(id)-10);toast(`${SURV[id].n}을(를) 남산 아래 피난처로 보냈다 · 기분 −10`,'');saveGame();if(inHome())homeCrew();renderBase()}
 function crewCall(id){const s=G.surv[id];if(!s||s.st!=='away')return;s.back=1;toast(`${SURV[id].n}에게 돌아오라고 무전을 보냈다 — 내일 아침 도착`,'green');saveGame();renderBase()}
@@ -3943,7 +3954,7 @@ function drawHomeObj(o){
   if(o.id==='firepit'||o.id==='stove'){const g=.5+.5*Math.sin(performance.now()/110+o.x);ctx.fillStyle=`rgba(255,${150+g*70|0},60,${.55+.3*g})`;ctx.beginPath();ctx.arc(o.x+(o.id==='stove'?-11:0),o.y-(o.id==='stove'?34:30),3+g*2,0,7);ctx.fill()}
 }
 let HOMECREW=[];
-function homeCrew(){HOMECREW=homeCrewIds().map((id,i)=>({id,x:(HR.x+4+i*2.2)*T,y:(HR.y+3.5)*T,fx:0,fy:1,ph:0,hp:SURV[id].hp||1}))}
+function homeCrew(){HOMECREW=homeCrewIds().map((id,i)=>({id,x:(HR.x+4+i*2.2)*T,y:(HR.y+3.5)*T,fx:0,fy:1,ph:0,hp:SURV[id].hp||1,down:crewHurt(id)?1:0,inj:crewHurt(id)?1:0}))}
 
 // 가구 제작법(작업대 말고는 작업대가 있어야 만든다)
 
@@ -4104,7 +4115,7 @@ function endStats(k){
   const better=!b||rec.win&&!b.win||rec.win===!!b.win&&(rec.day>b.day||rec.day===b.day&&rec.kills>b.kills);if(better)try{localStorage.setItem('seoul-survivor-best',JSON.stringify(rec))}catch(e){}
   const c=G.cnt||{},cause=k==='win'?'':k==='inf'?'감염':P.cause?(CAUSE[P.cause]||(ZT[P.cause]?ZT[P.cause].n+'에게 물림':P.cause)):'알 수 없음',have=achGet();
   const row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
-  return `<div class="stats">${row('버틴 날',G.day+'일')}${row('난이도',DF().n)}${row('처치',G.kills)}${row('구출한 동료',crew().length+'/5')}${row('뒤진 곳',c.search||0)}${row('만든 것',c.craft||0)}${row('습격 방어',c.raid||0)}${row('의뢰',c.req||0)}${cause?row('사인',cause):''}</div>
+  return `<div class="stats">${row('버틴 날',G.day+'일')}${row('난이도',DF().n+' · 위험 '+stage()+'/5')}${row('처치',G.kills)}${row('구출한 동료',crew().length+'/5')}${row('뒤진 곳',c.search||0)}${row('만든 것',c.craft||0)}${row('습격 방어',c.raid||0)}${row('의뢰',c.req||0)}${cause?row('사인',cause):''}</div>
    <p class="best">${better?'🏆 새 최고 기록!':`최고 기록 ${b.day}일${b.win?' · 탈출':''} · 처치 ${b.kills}`}</p>
    <div class="ach">${ACH.map(a=>`<i class="${have.includes(a.id)?'on':''}" title="${a.d}">🏅 ${a.n}</i>`).join('')}</div>`;
 }
@@ -4679,7 +4690,7 @@ const BARR_HP=[60,160,270,390,520,680];
 const barrLv=()=>G.fac.barr||0;
 const raidSize=()=>{const s=Math.ceil(G.day/3);return G.day===1?4:10+6*s+CREW_RAID*homeCrewIds().length};
 const raidWaves=()=>G.day===1?1:G.day>=6?3:2;
-const barrMax=()=>Math.round((BARR_HP[Math.min(5,barrLv())]+(homeCrewIds().includes('gangseok')?60:0))*(1+treeVal('barr')));
+const barrMax=()=>Math.round((BARR_HP[Math.min(5,barrLv())]+(homeCrewIds().includes('gangseok')&&!crewHurt('gangseok')?60:0))*(1+treeVal('barr')));
 const BARR_FX=[[2,'🔩 못 반격','두드리는 감염자가 못에 찔린다'],[3,'🛡 철판','두드리는 힘 −25%'],[4,'🚧 펜스','문틈 공격 사거리 +16'],[5,'🧱 모래주머니','자폭 피해 1/5']];
 const barrFx=()=>BARR_FX.filter(f=>barrLv()>=f[0]);
 const doorTile=()=>({x:HR.x+(HR.w>>1),y:HR.y+HR.h});
@@ -4791,7 +4802,7 @@ function crewFight(dt){
     // 붙어 있는 감염자는 동료도 문다
     for(const z of Z){if(z.hp<=0||hyp(z.x-c.x,z.y-c.y)>z.r+c.r+8)continue;z.crewCd=(z.crewCd||0)-dt;if(z.crewCd>0)continue;z.crewCd=CREW_FIGHT.zcd;
       c.hp-=ZT[z.type].dmg*(1+(G.day-1)*.05)*(1+ZT_DMG*(z.tier||0))*.8;c.hitT=.15;for(let i=0;i<3;i++)fx.push({k:'blood',x:c.x,y:c.y-12,vx:(R()-.5)*100,vy:(R()-.5)*100,t:0,life:.45});
-      if(c.hp<=0){c.down=1;c.hp=0;if(G.surv[c.id])G.surv[c.id].st='hurt';if(G.follow===c.id)G.follow=null;toast(`${d.n}이(가) 쓰러졌다 — 다친 채 하루 쉬어야 한다`,'red','crewdown');break}}
+      if(c.hp<=0){c.down=1;c.hp=0;crewInjure(c.id,'습격 중에 쓰러졌다');break}}
     const mv=hyp(c.x-ox,c.y-oy);if(mv>.25){c.ph=(c.ph||0)+mv*.12;c.walkT=.12}c.walkT=(c.walkT||0)-dt;c.moving=c.walkT>0}
   HOMECREW=HOMECREW.filter(c=>!c.down);
 }
@@ -5980,7 +5991,7 @@ function readMorning(){try{const d=JSON.parse(localStorage.getItem(MORN_KEY));re
 function backToMorning(){const d=readMorning();if(!d){titleScreen();return}try{localStorage.setItem(SAVE_KEY,JSON.stringify(d))}catch(e){}closeScreen();loadGame();toast(`${G.day}일차 아침으로 돌아왔다`,'gold')}
 function morningSms(){
   if(DEMO&&isRun()&&G.day>DEMO_DAYS){runOver('demo');return}
-  morningSnap();
+  morningSnap();stageNote();
   sms('safe','행정안전부',`${G.day}일차. 강남 일대 감염자 약 <b>${Z.length}명</b> 활동 추정. 외출을 자제하십시오.`);
   if(G.rain)sms('safe','기상청','서울 종일 비. 빗소리에 발소리가 묻히고, 빗물을 받아 마실 수 있습니다.');
   if(G.day===2)sms('safe','질병관리청','낮에는 감염자들이 건물 안 어두운 곳에 숨고, 해가 지면 거리로 나옵니다. 건물 수색은 조심하십시오.');
