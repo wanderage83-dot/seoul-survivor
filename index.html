@@ -126,7 +126,7 @@ body.touch #hotbar b{display:none}
 .dialogue .wbody{min-height:0;touch-action:pan-y}
 .portrait-frame.tagged{position:relative}
 .pf-tags{position:absolute;top:6px;bottom:6px;display:flex;flex-direction:column;justify-content:center;gap:3px;max-width:calc(50% - var(--portrait-size)/2 - 8px);pointer-events:none;z-index:1}
-.pf-tags.l{left:6px;align-items:flex-start}.pf-tags.r{right:6px;align-items:flex-end}
+.pf-tags[hidden]{display:none}.pf-tags.l{left:6px;align-items:flex-start}.pf-tags.r{right:6px;align-items:flex-end}
 .pf-cap{font-size:9.5px;letter-spacing:.04em;color:#9a9cb2;margin-bottom:1px}
 .pf-tag{font-size:11px;line-height:1.3;padding:2px 7px;border-radius:10px;background:rgba(10,14,22,.55);border:1px solid #8a8ca04d;color:#dfe0ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;animation:pfIn .35s ease-out both;animation-delay:calc(var(--i)*70ms + 120ms)}
 .pf-tag.cost{border-color:#c98a6a80;color:#ffd6c2}.pf-tag.gain{border-color:#7ab87a80;color:#d2f0cb}.pf-tag.warn{border-color:#e0605a;background:rgba(90,20,20,.6);color:#ffb3a8}.pf-tag.mood{color:#ffe6a8;border-color:#c9a65a70}.pf-tag.off{opacity:.5;text-decoration:line-through}
@@ -142,6 +142,7 @@ body.touch #hotbar b{display:none}
 .dialogue .wfoot button{min-height:40px}
 .night-dialogue{--portrait-size:clamp(70px,26dvh,152px);margin:0 0 9px}
 .night-dialogue .dialogue-text strong{display:block;color:#efbf96;font-size:12px}
+.night-dialogue.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;--portrait-size:clamp(46px,13dvh,92px)}.night-dialogue.pair .portrait-frame{grid-row:1;margin:0}.night-dialogue.pair .dialogue-text{grid-column:1/-1;grid-row:2;font-size:13px;line-height:1.5}.night-dialogue.pair .dialogue-text p{margin:0 0 4px}.night-dialogue.pair .dialogue-text strong{display:inline;margin-right:6px}
 @media(max-height:420px){.dialogue{--portrait-size:clamp(76px,33dvh,132px)}.dialogue .whead,.dialogue .wbody,.dialogue .wfoot{padding-block:6px}.portrait-frame{margin-bottom:5px}.dialogue-text{padding:7px 10px}}
 .whead small{color:var(--dim);font-size:12px}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
@@ -1660,13 +1661,13 @@ function openDialogue({id,name,role,lines,detail='',actions=[],onDismiss=talkEnd
   scene.querySelector('#dialogue-name').textContent=name;
   scene.querySelector('#dialogue-role').textContent=role;
   scene.querySelector('.portrait-frame img').alt=name+' 반신 초상';
-  DIALOGUE={scene,lines,actions,onDismiss,page:0};
+  DIALOGUE={scene,lines,actions,onDismiss,page:0,id};
   modal.classList.add('on');
   advanceDialogue();
 }
 function advanceDialogue(){
   const {scene,lines,actions,onDismiss,page}=DIALOGUE,lastPage=page===lines.length-1;
-  scene.querySelector('.dialogue-text').textContent=lines[page];
+  const L=lines[page];if(L&&typeof L==='object'){scene.querySelector('.dialogue-text').textContent=L.t;const sv=SURV[L.id];if(sv){scene.querySelector('#dialogue-name').textContent=sv.n;const im=scene.querySelector('.portrait-frame img');im.src=`art/portrait_${PORTRAIT_READY.has(L.id)?L.id:'wanderer'}.png`;im.alt=sv.n+' 반신 초상'}scene.querySelectorAll('.pf-tags').forEach(e=>e.hidden=L.id!==DIALOGUE.id)}else scene.querySelector('.dialogue-text').textContent=L;
   const detail=scene.querySelector('.dialogue-meta');if(detail)detail.hidden=!lastPage;
   const foot=scene.querySelector('.wfoot');foot.replaceChildren();
   const addButton=({label,run,primary,disabled})=>{
@@ -1762,6 +1763,7 @@ function allyUpdate(dt){
     if(a.stuckT>=1.4){allyNear(a,a.x-P.x,a.y-P.y);fx.push({k:'txt',x:a.x,y:a.y-34,vx:0,vy:-30,t:0,life:.6,txt:'…',col:'#9fd7ff'})}}}
   a.swing=(a.swing||0)-dt;
 }
+function chemBadge(x,y){const k=.5+.5*Math.sin(performance.now()/250);ctx.save();ctx.fillStyle=`rgba(255,120,150,${.65+.35*k})`;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('♥',x,y+4);ctx.restore()}
 function drawPerson(o,col,name,hp,max,sheetName=o.id&&'ally_'+o.id){
   if(sheetName&&drawSheet(sheetName,o,o.moving,o.hitT>0?.65:undefined)){const y=o.y-characterMark2D(50);ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(name,o.x+1,y+1);ctx.fillStyle='#9fd7ff';ctx.fillText(name,o.x,y);
     if(max){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(o.x-12,y-10,24,3);ctx.fillStyle='#7fbf6a';ctx.fillRect(o.x-12,y-10,24*Math.max(0,hp)/max,3)}return}
@@ -4516,12 +4518,14 @@ function nightTalk(){
   const cr=crew();if(!cr.length)return null;
   const pt=(G.pevTalk||[]).shift();if(pt&&cr.includes(pt))return {id:pt,line:PEV[pt].talk.slice(1,-1)};
   const rob=(G.cnt.rob||0)>(G.lastRob||0);G.lastRob=G.cnt.rob||0;
-  const id=cr[G.day%cr.length],lines=NIGHT_TALK[id];
-  return {id,line:rob?'오늘 그 사람한테 한 거… 그건 아니었어요.':lines[G.day%lines.length].slice(1,-1)};
+  if(!rob&&G.day%2===0){const p=chemPair();if(p)return {id:p.l[0][0],pair:p}}
+  const hc=homeCrewIds(),pool=hc.length?hc:cr,id=pool[G.day%pool.length];
+  return {id,line:rob?'오늘 그 사람한테 한 거… 그건 아니었어요.':chemLine(id)};
 }
 function nightDialogue(speech){
   if(!speech)return '';
   const name=SURV[speech.id].n;
+  if(speech.pair)return `<section class="night-dialogue pair" aria-label="밤 대화">${portraitFrame(speech.pair.a,'')}<div class="dialogue-text">${speech.pair.l.map(([w,t])=>`<p><strong>${SURV[w].n}</strong>${t}</p>`).join('')}</div>${portraitFrame(speech.pair.b,'')}</section>`;
   return `<section class="night-dialogue" aria-label="밤 대화">${portraitFrame(speech.id,name)}<p class="dialogue-text"><strong>${name}</strong>${speech.line}</p></section>`;
 }
 // 서하늘 상병: 남산 송신소 앞
@@ -4538,18 +4542,181 @@ function haneulTalk(after){
 const nearCrewHome=()=>inHome()?HOMECREW.find(c=>hyp(c.x-P.x,c.y-P.y)<48):null;
 function roomCrewTalk(id){
   const d=SURV[id],s=G.surv[id];if(!d||!s||s.st==='lost'||s.st==='left')return;
-  const m=moodOf(id),nl=NIGHT_TALK[id],line=nl[(G.day+((roomCrewTalk.k=(roomCrewTalk.k||0)+1)))%nl.length].slice(1,-1);
+  if(chemDue(id))return chemEvent(id);
+  chemTalkGain(id);
+  const m=moodOf(id),line=chemLine(id),p=s.st==='base'?chemPair(id):null;
   const moodLine=m>=60?'(표정이 밝다.)':m>=30?'(조금 지쳐 보인다.)':'(말수가 적다. 기분이 많이 상했다.)';
   const hurt=s.st==='hurt',on=G.follow===id,acts=[{label:'닫기',run:closeDialogue}];
   const low=!on&&moodLow(id);if(!d.noFollow)acts.push({label:hurt?'다쳐서 쉬는 중':on?'거점에 남기':low?'😞 기분이 상해 거절':'같이 나가기',primary:!hurt&&!low,disabled:hurt||low,run:()=>{G.follow=on?null:id;toast(on?`${d.n}은(는) 거점에 남는다`:`${d.n}이(가) 다음 외출에 같이 간다`,'green');closeDialogue()}});
-  openDialogue({id,name:d.n,role:`${d.role} · 옥탑방 · 기분 ${m}`,lines:[line,moodLine],detail:`거점 · ${d.base}<br>${d.noFollow?'거점에만 머문다':'같이 나가면 · '+d.field}`,actions:acts,tags:crewTags(id)});
+  const lines=p?[{id,t:line},...p.l.map(([w,t])=>({id:w,t})),{id,t:moodLine}]:[line,moodLine];
+  openDialogue({id,name:d.n,role:`${d.role} · 옥탑방 · 기분 ${m} · ♥ ${BOND_NAME[bondTier(id)]} ${bondOf(id)}`,lines,detail:`거점 · ${d.base}<br>${d.noFollow?'거점에만 머문다':'같이 나가면 · '+d.field}`,actions:acts,tags:crewTags(id)});
 }
 function baseCrewTalk(id){
   const survivor=SURV[id];if(!survivor||G.surv[id].st==='lost'||G.surv[id].st==='left')return;
-  const lines=NIGHT_TALK[id],exit=()=>{DIALOGUE=null;G.state='base';renderBase()};
-  openDialogue({id,name:survivor.n,role:survivor.role+(G.surv[id].st==='away'?' · 피난처':' · 옥탑방'),lines:[lines[G.day%lines.length].slice(1,-1)],tags:crewTags(id),
+  const exit=()=>{DIALOGUE=null;G.state='base';renderBase()};
+  if(chemDue(id))return chemEvent(id,exit);
+  chemTalkGain(id);
+  openDialogue({id,name:survivor.n,role:survivor.role+(G.surv[id].st==='away'?' · 피난처':' · 옥탑방')+` · ♥ ${BOND_NAME[bondTier(id)]} ${bondOf(id)}`,lines:[chemLine(id)],tags:crewTags(id),
     onDismiss:exit,actions:[{label:'돌아가기',primary:true,run:closeDialogue}]});
 }
+/* ───────── 동료 케미스트리: 친밀도·바뀌는 대화·둘이서 주고받기·개인 이벤트 ─────────
+   G.chem={bond:{id:0~100},bev:{id:끝낸 개인 이벤트 수},bevDay:{id:마지막 이벤트 날},heard:{id:[최근 들은 줄 키]},pair:[본 둘이 대화 키],pairDay,talk:{id:마지막으로 말 건 날}}.
+   친밀도: 거점에서 하룻밤 +3(먹었을 때)·같이 나간 날 +5·하루 첫 대화 +4·개인 이벤트 선택. 단계 BOND_EV(20·45·70)마다 개인 이벤트 하나(머리 위 ♥, 하루 하나).
+   말은 chemLine(id): 지금 상황 줄(CHEM_CTX) → 친밀도 단계 줄(BOND_LINES) → 평소 줄(NIGHT_TALK) 중 최근에 안 들은 것. 둘이 거점에 있으면 하루 한 번 CHEM_PAIR. */
+const BOND_GAIN={night:3,out:5,talk:4},BOND_EV=[20,45,70],BOND_NAME=['서먹함','익숙함','믿음','가족'],HEARD_KEEP=10;
+const CH=()=>{const c=G.chem||(G.chem={});for(const k of ['bond','bev','bevDay','heard','talk'])c[k]=c[k]||{};c.pair=c.pair||[];return c};
+const bondOf=id=>CH().bond[id]??10,bondTier=id=>{const b=bondOf(id);return b>=70?3:b>=45?2:b>=20?1:0};
+function bondAdd(id,n,show){if(!SURV[id]||!n)return;const c=CH(),b0=bondOf(id);c.bond[id]=clamp(b0+n,0,100);const t0=b0>=70?3:b0>=45?2:b0>=20?1:0,t1=bondTier(id);
+  if(show)toast(`♥ ${SURV[id].n} 친밀 ${n>0?'+':''}${n}`,n>0?'green':'red');if(t1>t0)toast(`♥ ${SURV[id].n}와(과) ${BOND_NAME[t1]} 사이가 됐다`,'gold')}
+const chemHome=()=>homeCrewIds().filter(id=>!crewHurt(id));
+const allLeft=()=>SURV_ORDER.filter(id=>G.surv[id]&&G.surv[id].st==='left');
+const stashFood=()=>['can','ramen','veg','rice','jerky','kjj','skewer','baeksuk'].reduce((s,k)=>s+(G.stash[k]||0),0);
+// 상황 줄: [누구, 조건, 말]. 조건이 참이고 최근에 안 들었으면 먼저 나온다.
+const CHEM_CTX=[
+  ['gangseok',()=>G.rain,'비 오는 날엔 놈들이 덜 듣는다. 빗소리에 묻히거든. 나갈 거면 오늘이다.'],
+  ['jisu',()=>G.rain,'비 맞고 들어오면 바로 말려요. 이 상황에 감기는 감기로 안 끝나요.'],
+  ['doyun',()=>G.rain,'비 오는 날 배달이 제일 많았어요. 다들 나가기 싫으니까. …이제 나가는 건 우리뿐이네요.'],
+  ['yuna',()=>G.rain,'비 오면 무전 잡음이 심해요. 지직거리는 거, 꼭 누가 우는 소리 같아서 싫어요.'],
+  ['malsun',()=>G.rain,'거 봐, 할미 무릎이 맞혔지? 빗물 통 넘치기 전에 하나 더 받쳐 놔.'],
+  ['gangseok',()=>P.hp<45,'얼굴이 하얗다. 오늘은 내가 문 본다. 토 달지 말고 누워.'],
+  ['jisu',()=>P.hp<45,'잠깐, 거기 앉아요. 이대로 나가면 다음엔 내가 못 꿰매 줘요. 진짜로.'],
+  ['doyun',()=>P.hp<45,'형… 아니, 괜찮아요? 많이 다쳤잖아요. 내일은 제가 대신 뛸게요.'],
+  ['yuna',()=>P.hp<45,'다쳤어요? 피… 아, 괜찮아요, 저 안 울어요. 그냥 놀라서 그래요.'],
+  ['malsun',()=>P.hp<45,'아이고, 이 꼴 좀 봐. 국 데워 줄 테니 그거 먹고 자. 할미 말 들어.'],
+  ['gangseok',()=>chemHome().length>0&&stashFood()<homeCrewIds().length*2,'창고 봤다. 이틀 버티면 끝이다. 내일은 먹을 것부터 챙기자.'],
+  ['malsun',()=>stashFood()<homeCrewIds().length*2,'쌀독에 거미줄 치게 생겼다. 할미가 아껴 쓸 테니 뭐든 들고 와.'],
+  ['doyun',()=>stashFood()<homeCrewIds().length*2,'창고가 좀 비었죠? 마트 뒷문 위치 제가 알아요. 거기 아직 남았을 수도 있어요.'],
+  ['jisu',()=>homeCrewIds().some(crewHurt),'누워 있는 사람 상처, 아까 봤어요. 열만 안 오르면 이틀이면 일어나요.'],
+  ['gangseok',()=>homeCrewIds().some(crewHurt),'다친 사람 몫까지 내가 선다. 그게 남은 사람 일이다.'],
+  ['gangseok',()=>allLeft().length>0,'나간 사람 원망하지 마라. 다들 자기 방식대로 살아남는 거다.'],
+  ['malsun',()=>allLeft().length>0,'짐 싸서 나간 그 사람… 밥은 챙겨 먹고 다니려나. 할미는 그게 걸리네.'],
+  ['yuna',()=>allLeft().length>0,'누가 떠나니까 방이 이상하게 넓어요. …저는 안 가요. 진짜로.'],
+  ['doyun',()=>G.seenNon&&!G.seenSin,'논현 가구거리 봤어요? 제 마지막 콜 가던 길이에요. 의자 가게가 아직 있더라고요.'],
+  ['jisu',()=>G.seenSin,'신사동 다녀왔죠. …가로수길 끝 건물, 제 병원이에요. 불은 꺼져 있었죠?'],
+  ['gangseok',()=>G.seenBri,'한남대교… 봤구나. 검문소 말뚝 아직 박혀 있지? 그거 내가 박은 거다.'],
+  ['yuna',()=>G.seenBri,'남산 탑이 보이는 데까지 갔다면서요. 거기 송신기만 살리면 진짜 다 들을 수 있어요.'],
+  ['malsun',()=>G.day>=7,'벌써 일주일이 넘었네. 그래도 다들 살아 있잖아. 그럼 된 거야.'],
+  ['gangseok',()=>G.raidWon&&G.raidWon>=G.day-1,'어젯밤 문 앞, 잘 버텼다. 못질 다시 한 게 먹혔어.'],
+  ['yuna',()=>G.raidWon&&G.raidWon>=G.day-1,'어젯밤 문 두드리는 소리… 아직 귀에서 안 떠나요. 그래도 우리가 이겼죠?'],
+];
+// 친밀도 단계 줄(서먹함·익숙함·믿음·가족)
+const BOND_LINES={
+  gangseok:[['…할 말 있으면 짧게 해. 문 봐야 한다.','너 이름 아직 안 물어봤네. 됐다, 살아남으면 그때 묻지.'],
+    ['오늘 칼 잡은 손목 봤다. 너무 꺾여. 이렇게 쥐어. …그래, 그거다.','교대 시간에 깨우면 바로 일어나더라. 그거 군대에선 칭찬이다.'],
+    ['너랑 나가면 등 뒤가 편하다. 이런 말 잘 안 한다, 나.','제대하면 동생이랑 낚시 가기로 했었다. …너도 같이 가자. 다 끝나면.'],
+    ['나는 이번엔 아무도 두고 안 간다. 너 포함해서. 알았지?','형이라고 불러도 된다. …아니다, 그냥 부르던 대로 불러. 어색하다.']],
+  jisu:[['손 내밀어 봐요. …됐어요. 아직은 서로 확인하는 게 맞아요.','저 원래 말 많은 편 아니에요. 오해하지 마요.'],
+    ['붕대 감는 거 많이 늘었네요. 처음엔 엉망이었는데.','오늘 웃었어요, 저. 강석 씨가 넘어질 뻔할 때. 들켰나?'],
+    ['당신이 나갈 때마다 문 앞에서 시계 봐요. 들어오면 그제야 숨 쉬어요.','의사가 이런 말 하면 안 되는데… 당신은 꼭 살았으면 좋겠어요. 환자로서가 아니라.'],
+    ['이제 상처 보여 달라고 안 해도 먼저 보여 주네요. 그게 좀 좋아요.','다 끝나면 제 병원 다시 열 거예요. 첫 손님은 당신. 공짜로.']],
+  doyun:[['아 네, 저 신경 쓰지 마세요. 그냥 구석에 있을게요.','물 한 모금만… 아, 괜찮아요. 아껴야죠.'],
+    ['오늘 걸음 빨랐어요. 배달 뛰어도 되겠던데요?','엄마가 그랬어요, 밥 같이 먹은 사람은 식구라고. 여기 사람들 이제 식구인가?'],
+    ['솔직히 혼자였으면 진작 포기했을 거예요. 진짜로요.','다음 외출 때 제가 앞장설게요. 이 동네는 제 앞마당이었거든요.'],
+    ['형… 아, 그냥 이렇게 불러도 돼요? 친형 같아서요.','엄마 가게 찾으면, 멸치볶음 레시피 제일 먼저 알려 줄게요. 약속.']],
+  yuna:[['…저 혼자서도 잘 버텼거든요? 도와줘서 고맙긴 한데.','어른들은 다 괜찮다고만 해요. 그거 안 괜찮을 때 하는 말인 거 알아요.'],
+    ['송신기 그림 봤어요? 아니 그거 낙서 아니고 회로도예요.','오늘 아침 문자에 마침표 하나였어요. 그 사람 오늘은 좀 괜찮은가 봐요.'],
+    ['솔직히 말해서… 처음 만난 날, 사람 목소리 듣고 엄청 울었어요. 비밀이에요.','제가 만든 폭죽, 오늘 쓴 거 맞죠? 어땠어요? 제대로 터졌어요?'],
+    ['남산 가는 날, 저 꼭 데려가요. 송신 버튼은 제가 누를 거예요.','언니… 아니 오빠? 뭐라고 부르든 그냥 옆에 있어 줘요.']],
+  malsun:[['밥은 먹었냐는 말이 할미 인사야. 대답 안 해도 돼.','이 나이 먹고 이런 꼴을 볼 줄 누가 알았겠어.'],
+    ['너는 김치를 좀 먹을 줄 아는구나. 그럼 됐다, 할미랑 통하겠어.','요새 젊은 애들은 밥을 너무 급하게 먹어. 천천히 씹어.'],
+    ['할미가 너 나갈 때마다 정화수 떠 놓는다. 웃지 마, 효험 있어.','우리 막내 손주가 꼭 너 같았어. 고집은 세도 속은 여렸지.'],
+    ['너는 이제 할미 손주야. 내 손주 몫까지 오래 살아.','나중에 시장 다시 열리면 할미 가게 자리 너 줄게. 장사 가르쳐 줄게.']],
+};
+// 둘이 주고받는 대화: 둘 다 거점에 있으면 하루 한 번(밤 대화나 옥탑방에서 말 걸 때).
+const CHEM_PAIR=[
+  {k:'gd1',a:'gangseok',b:'doyun',l:[['doyun','강석이 형, 제가 그 골목 담 넘으면 이 분 빠르다고 했잖아요.'],['gangseok','담 넘다가 발목 나가면 이 분이 아니라 이 주다.'],['doyun','…그래도 빠르잖아요.'],['gangseok','내일 같이 가 보자. 네가 먼저 넘어. 내가 받아 준다.']]},
+  {k:'jm1',a:'jisu',b:'malsun',l:[['malsun','의사 선생, 무릎 쑤실 땐 쑥뜸이 최고야.'],['jisu','할머니, 화상 입으시면 제가 또 붕대 써야 해요.'],['malsun','그럼 붕대 감아 주면 되지. 할미는 쑥뜸 할란다.'],['jisu','…하실 때 저 불러요. 옆에서 볼게요.']]},
+  {k:'yd1',a:'yuna',b:'doyun',l:[['yuna','도윤 오빠, 배달 앱 별점 몇이었어요?'],['doyun','4.9. 비 오는 날 국물 흘린 거 하나 빼고.'],['yuna','에이, 그럼 5점 아니네.'],['doyun','너는 게임 랭크 몇이었는데.'],['yuna','…그건 왜 물어요. 됐어요.']]},
+  {k:'gm1',a:'gangseok',b:'malsun',l:[['malsun','군인 양반, 밥 더 퍼. 덩치에 그게 뭐야.'],['gangseok','할머니, 아껴야 합니다. 저는 괜찮습니다.'],['malsun','괜찮긴. 짬밥 먹던 입이 할미 밥을 마다해?'],['gangseok','…한 숟갈만 더 받겠습니다.']]},
+  {k:'jy1',a:'jisu',b:'yuna',l:[['yuna','언니는 왜 의사 됐어요?'],['jisu','성적 맞춰서. 솔직하게 말하면.'],['yuna','헐, 저도 공대 성적 맞춰서 가려고 했는데.'],['jisu','그래도 막상 해 보면 좋아져. 네가 그 송신기 만지는 얼굴처럼.']]},
+  {k:'gy1',a:'gangseok',b:'yuna',l:[['gangseok','무전은 짧게. 「여기 옥탑. 이상 없음. 이상.」 이렇게.'],['yuna','이상이 없는데 왜 이상이라고 해요?'],['gangseok','…그건 끝났다는 뜻이다.'],['yuna','그럼 끝이라고 하면 되잖아요.'],['gangseok','군대에 물어봐라.']]},
+  {k:'dm1',a:'doyun',b:'malsun',l:[['malsun','너 시장 반찬가게 박 사장네 아들 아니냐?'],['doyun','어? 저희 엄마 아세요?'],['malsun','알다마다. 떡 사러 오면 멸치볶음 한 줌씩 얹어 줬지.'],['doyun','…엄마 그거 손님한테 다 그랬어요. 그래서 맨날 남는 게 없었어요.']]},
+  {k:'gj1',a:'gangseok',b:'jisu',l:[['jisu','강석 씨, 팔 걷어요. 아까 긁힌 거 봤어요.'],['gangseok','이 정도는 침 바르면 낫습니다.'],['jisu','침 바르면 감염돼요. 앉아요. 지금.'],['gangseok','…예.']]},
+  {k:'jd1',a:'jisu',b:'doyun',l:[['doyun','지수 누나, 저 물집 또 잡혔어요.'],['jisu','터뜨렸지?'],['doyun','…아뇨?'],['jisu','거짓말하면 발 냄새로 알아. 이리 와.']]},
+  {k:'ym1',a:'yuna',b:'malsun',l:[['malsun','손녀, 그 고물 상자는 뭐 하는 거냐?'],['yuna','송신기요, 할머니. 이거 고치면 서울 전체에 말할 수 있어요.'],['malsun','그럼 할미 목소리도 나가냐?'],['yuna','그럼요. 뭐라고 하실 거예요?'],['malsun','밥 먹으라고 해야지. 다들 굶고 있을 거 아냐.']]},
+  {k:'gd2',a:'gangseok',b:'doyun',min:2,l:[['doyun','형, 오늘 저 혼자 셋 잡았어요. 봤어요?'],['gangseok','봤다. 둘째 놈 때 등 보였다.'],['doyun','아…'],['gangseok','그래도 잘했다. 다음엔 내가 등 본다.']]},
+  {k:'jm2',a:'jisu',b:'malsun',min:2,l:[['malsun','선생은 밤에 왜 안 자고 앉아 있어.'],['jisu','…회복실 꿈 꿀까 봐요.'],['malsun','그럼 할미 옆에서 자. 할미가 꿈 쫓아 줄게.'],['jisu','……네. 고마워요, 할머니.']]},
+];
+// 개인 이벤트: 친밀도 BOND_EV 단계마다 하나. ch = [고르는 말, 친밀도, 기분, 받는 것(창고로), 그 뒤 한마디]
+const CHEM_EV={
+  gangseok:[
+    {t:'새벽 교대',l:['새벽 네 시. 강석이 문 앞에 앉아 있다. 눈이 벌겋다.','「…교대 시간 지났는데 안 깨웠다. 네가 너무 곯아떨어져서.」','「사흘째 이러고 있다. 잠이 안 와. 눈 감으면 다리 위가 보여서.」'],
+     ch:[['같이 앉아 있는다',8,6,null,'…그래. 둘이 보면 덜 무섭다. 말은 안 해도 된다.'],['이제 내가 볼게, 들어가 자',5,10,null,'명령조네. …알았다. 한 시간만 잔다. 한 시간.']]},
+    {t:'한남대교 검문소',l:['강석이 낡은 무전기를 만지작거린다.','「그날 다리 막으라는 명령이 내려왔다. 건너려는 사람들이 수백 명이었다.」','「물린 사람이 섞여 있다고 했다. 그래서 바리케이드를 내렸다. 내 손으로.」','「아이 안은 엄마가 철조망을 잡고 있었다. …나는 그 얼굴을 아직 못 잊는다.」'],
+     ch:[['명령이었잖아. 네 잘못 아니야',6,8,null,'…다들 그렇게 말해 주더라. 고맙다. 근데 그 말로는 잠이 안 온다.'],['그럼 이번엔 다 같이 건너자',12,6,{tape:2},'…그래. 이번엔 내가 바리케이드를 올린다. 너랑 같이. 이거 가져가, 다리 막을 때 쓰던 테이프다.']]},
+    {t:'인식표',l:['강석이 목에 걸린 인식표 두 개 중 하나를 뺀다.','「군인은 두 개를 건다. 죽으면 하나는 몸에, 하나는 가족한테.」','「내 가족은 연락이 안 된다. …그러니까 하나는 너한테 맡긴다.」'],
+     ch:[['받아 둔다. 근데 쓸 일은 없을 거야',10,10,{bandage:2,anti:1},'하. 그래, 쓸 일 없게 하자. 이건 내가 아껴 둔 약이다. 너 써.'],['네가 끝까지 차고 있어',8,12,{bandage:2,anti:1},'…너 고집 세다. 알았다, 내가 차고 있는다. 대신 이건 받아.']]},
+  ],
+  jisu:[
+    {t:'떨리는 손',l:['지수가 붕대를 감다가 멈춘다. 손이 떨린다.','「…미안해요. 원래 안 이랬어요. 수술할 때도 한 번도 안 떨렸는데.」','「그날 이후로 바늘만 잡으면 이래요.」'],
+     ch:[['손전등 비춰 줄게, 천천히 해',8,8,null,'……됐어요. 다 감았어요. 누가 옆에 있으면 좀 덜하네요.'],['오늘은 쉬어. 내가 감을게',5,6,{bandage:1},'서툴러도 괜찮아요. 제가 옆에서 볼게요. …이거, 여분 붕대.']]},
+    {t:'회복실',l:['지수가 신사동 쪽 창밖을 오래 본다.','「회복실에 환자 네 명이 있었어요. 마취 깨면 물 달라고 할 텐데, 약 가지러 나갔다가 못 돌아갔어요.」','「살았을 리 없다는 거 알아요. 그래도… 문은 닫아 주고 싶어요.」'],
+     ch:[['신사 가면 같이 가 보자',12,10,null,'…고마워요. 문만 닫고 나올게요. 울어도 모른 척해 줘요.'],['거긴 위험해. 잊어야 해',2,-6,null,'……알아요. 의사는 늘 그 말 하죠. 저도 환자한테 그렇게 말했어요.']]},
+    {t:'처방전',l:['지수가 수첩을 찢어 뭔가 적어 내민다. 반듯한 글씨다.','「처방전이에요. 환자: 당신. 처방: 살아 있을 것. 하루 세 번, 식후.」','「웃지 마요. 진지한 거예요.」'],
+     ch:[['평생 복용할게',10,12,{anti:2,bandage:2},'…좋아요. 약은 제가 챙길게요. 이거 비상용이에요. 몰래 모아 둔 거.'],['그럼 너도 같은 거 먹어',12,10,{anti:2,bandage:2},'……네. 같이 먹어요. 둘 다 끝까지. 이건 받아 둬요.']]},
+  ],
+  doyun:[
+    {t:'마지막 콜',l:['도윤이 꺼진 휴대폰을 계속 켜 보려 한다.','「배달 앱 마지막 콜이요. 논현 가구점, 의자 하나. 손님이 「급해요」라고 적었었어요.」','「웃기죠. 이 난리에 그게 계속 마음에 걸려요.」'],
+     ch:[['논현 가면 그 가게 들러 보자',10,8,null,'진짜요? …의자는 못 갖다줘도, 「죄송합니다」 쪽지라도 붙이고 싶어요.'],['이제 그런 건 신경 꺼',3,-4,null,'……네. 그렇죠. 알아요. 그냥 말해 봤어요.']]},
+    {t:'엄마 반찬가게',l:['도윤이 구겨진 사진 한 장을 보여 준다. 반찬가게 앞, 앞치마 두른 아주머니.','「엄마예요. 그날 아침에 「오늘 일찍 와라」 문자 왔는데 답 안 했어요. 콜 잡느라.」','「…답장 하나 하는 데 몇 초 걸린다고.」'],
+     ch:[['어머니는 다 아셨을 거야',8,10,null,'……그쵸? 엄마는 원래 답 안 해도 다 알았어요. 그쵸?'],['같이 찾자. 장터에 물어보자',12,8,{water:3},'네! …물 이거 제가 모아 둔 거예요. 찾으러 갈 때 써요.']]},
+    {t:'헬멧',l:['도윤이 자기 배달 헬멧을 닦아서 내민다. 스티커가 잔뜩 붙어 있다.','「제 거예요. 사고 두 번 났는데 두 번 다 살았어요. 행운 헬멧.」','「저는 이제 형 옆에 붙어 있으니까 필요 없어요. 형이 써요.」'],
+     ch:[['고맙다. 대신 넌 내 뒤에 있어',10,12,{wood:3,scrap:2},'헤헤, 네. 그리고 이거, 아침마다 주워 온 거 모아 둔 거예요.'],['네 행운은 네가 갖고 있어',8,10,{wood:3,scrap:2},'…그럼 둘이 반씩 나눠 쓰는 걸로 해요. 이거라도 받아요.']]},
+  ],
+  yuna:[
+    {t:'잡음 듣기',l:['밤. 유나가 이불을 뒤집어쓰고 라디오 잡음을 듣고 있다.','「…아, 깨웠어요? 미안해요. 그냥 이거 들으면 잠이 와서.」','「잡음 사이에 가끔 사람 목소리 같은 게 섞여요. 진짜예요. 들어 볼래요?」'],
+     ch:[['옆에 앉아 같이 듣는다',10,10,null,'……저기, 방금 들었죠? 들었죠?! …아님 말고요. 그래도 같이 들어 줘서 좋다.'],['내일 일찍 나가야 해, 자자',3,-3,null,'……네. 끌게요. 잘 자요.']]},
+    {t:'집 이야기',l:['유나가 처음으로 먼저 말을 꺼낸다.','「저 사실 그날 집 나와 있었어요. 엄마랑 싸워서. PC방에서 밤새고.」','「마지막으로 한 말이 「다신 안 들어가」였어요. …진짜 안 들어가게 됐네.」'],
+     ch:[['엄마도 그 말 안 믿으셨을 거야',10,10,null,'……그쵸. 엄마는 제가 맨날 그러는 거 알았으니까. 그쵸?'],['송신기 고치면 엄마한테 말하자',14,8,{battery:2},'…네. 「잘못했어요」라고 할 거예요. 제일 먼저. 이거 송신기용 배터리, 아껴 둔 거예요.']]},
+    {t:'공대 원서',l:['유나가 종이 한 장을 내민다. 송신기 회로도 옆에 삐뚤삐뚤 「공대 원서」라고 써 있다.','「끝나면 이거 낼 거예요. 추천서가 필요한데… 써 줄 사람이 없어요.」','「…써 줄래요? 「이 학생은 좀비 사태에서 송신기를 고쳤음」 이런 거.」'],
+     ch:[['최고의 추천서를 써 줄게',12,12,{battery:2,tape:1},'진짜요?! 약속했어요! …그럼 송신기 꼭 고쳐야겠다. 이거 부품이요.'],['네가 직접 고쳐서 증명해',8,10,{battery:2,tape:1},'치. …맞는 말이긴 한데. 두고 봐요. 이거 써요, 부품.']]},
+  ],
+  malsun:[
+    {t:'김장',l:['말순 할머니가 배추 겉잎을 다듬고 있다.','「이 난리에도 김치는 담가야지. 김치 없으면 밥이 안 넘어가.」','「할미 손이 예전 같지 않아서 그래. 좀 거들어 줄래?」'],
+     ch:[['소매 걷고 같이 버무린다',10,10,{kimchi:2},'아이고, 손이 야무지네. 이거 다 익으면 네 거 먼저 떠 줄게. 한 통 먼저 가져가.'],['저는 나가 봐야 해요',2,-4,null,'그래, 바쁘지. 할미가 혼자 하지 뭐. 원래 혼자 했어.']]},
+    {t:'순덕이',l:['할머니가 낡은 계모임 장부를 넘긴다.','「순덕이는 시장 떡집 하던 내 동무야. 오십 년을 같이 장사했어.」','「그날 「언니 먼저 가」 하고 가게 셔터를 내렸어. 그게 마지막이야.」'],
+     ch:[['장터에 아는 사람 있나 물어볼게요',12,10,null,'…그래 줄래? 살았든 아니든 소식만이라도. 할미는 그거면 돼.'],['곁에 앉아 장부를 같이 본다',8,12,null,'여기 봐, 이게 순덕이 글씨야. 맨날 「떡」을 「덕」으로 썼어. 웃기지?']]},
+    {t:'할미 반지',l:['할머니가 손가락에서 얇은 금반지를 뺀다.','「할아버지가 준 거야. 이제 할미한테는 너무 헐거워.」','「팔면 쌀 한 가마는 될 거다. 아니면 그냥 갖고 있어. 할미 생각나게.」'],
+     ch:[['이건 할머니가 끼고 계세요',12,14,{rice:3,veg:3},'…고집 센 건 우리 손주랑 똑같네. 그럼 이거라도 가져가. 할미가 아껴 둔 쌀이야.'],['받아서 꼭 간직할게요',10,10,{rice:3,veg:3},'그래, 잘 간직해. 그리고 이거, 쌀이랑 채소. 굶지 마.']]},
+  ],
+};
+const chemHeard=id=>CH().heard[id]||(CH().heard[id]=[]);
+function chemHear(id,k){const h=chemHeard(id);const i=h.indexOf(k);if(i>=0)h.splice(i,1);h.push(k);while(h.length>HEARD_KEEP)h.shift()}
+function chemLine(id){
+  const h=chemHeard(id),fresh=k=>!h.includes(k);
+  const ctx=CHEM_CTX.map((c,i)=>[c,'c'+i]).filter(([c,k])=>c[0]===id&&fresh(k)&&(()=>{try{return c[1]()}catch(e){return false}})());
+  if(ctx.length){const [c,k]=ctx[0];chemHear(id,k);return c[2]}
+  const pool=[],t=bondTier(id),bl=BOND_LINES[id]||[];
+  (bl[t]||[]).forEach((s,i)=>pool.push(['b'+t+'_'+i,s]));if(t>0)(bl[t-1]||[]).forEach((s,i)=>pool.push(['b'+(t-1)+'_'+i,s]));
+  (NIGHT_TALK[id]||[]).forEach((s,i)=>pool.push(['n'+i,s.slice(1,-1)]));
+  let cand=pool.filter(([k])=>fresh(k));if(!cand.length)cand=pool;
+  const pick=cand[(G.day*7+h.length*3+(CH().talk[id]||0))%cand.length];chemHear(id,pick[0]);return pick[1];
+}
+function chemPair(with_){
+  const hc=chemHome(),c=CH();if(hc.length<2||c.pairDay===G.day)return null;
+  const p=CHEM_PAIR.find(p=>!c.pair.includes(p.k)&&hc.includes(p.a)&&hc.includes(p.b)&&(!with_||p.a===with_||p.b===with_)&&(!p.min||Math.min(bondTier(p.a),bondTier(p.b))>=p.min));
+  if(!p)return null;c.pair.push(p.k);c.pairDay=G.day;bondAdd(p.a,2);bondAdd(p.b,2);G.mood[p.a]=Math.min(100,moodOf(p.a)+3);G.mood[p.b]=Math.min(100,moodOf(p.b)+3);return p;
+}
+// 이 동료가 지금 개인 이벤트를 꺼낼 차례인가(거점에 있고·다치지 않았고·하루 하나)
+function chemDue(id){const s=G.surv[id],c=CH();if(!s||s.st!=='base'||crewHurt(id))return false;const n=c.bev[id]||0;return n<3&&!!(CHEM_EV[id]||[])[n]&&bondOf(id)>=BOND_EV[n]&&c.bevDay[id]!==G.day}
+function chemEvent(id,back){
+  const c=CH(),n=c.bev[id]||0,ev=CHEM_EV[id][n],d=SURV[id];
+  openDialogue({id,name:d.n,role:`${d.role} · ♥ ${ev.t} (${n+1}/3)`,lines:ev.l,tags:crewTags(id),onDismiss:back||talkEnd,
+    actions:ev.ch.map(([lb,b,m,r,after])=>({label:lb,primary:true,run:()=>{
+      c.bev[id]=n+1;c.bevDay[id]=G.day;bondAdd(id,b);G.mood[id]=clamp(moodOf(id)+m,0,100);
+      if(r)for(const [k,v] of Object.entries(r))addTo(G.stash,k,v);cntAdd('bondev');sfx('done');
+      const got=r?' · 창고에 '+Object.entries(r).map(([k,v])=>ITEMS[k].n+' '+v).join(', '):'';
+      openDialogue({id,name:d.n,role:`${d.role} · ♥ ${ev.t}`,lines:[after,`(친밀 ${b>0?'+':''}${b} · 기분 ${m>0?'+':''}${m}${got})`],tags:crewTags(id),onDismiss:back||talkEnd,
+        actions:[{label:'닫기',primary:true,run:()=>{closeDialogue();saveGame()}}]});
+    }}))});
+}
+// 거점에서 하룻밤: 친밀도 오르고, 새 이벤트가 생기면 아침 기록에 알림.
+function chemNight(fed,log){
+  for(const id of homeCrewIds()){if(fed.has(id))bondAdd(id,BOND_GAIN.night);if(G.follow===id)bondAdd(id,BOND_GAIN.out)}
+  for(const id of homeCrewIds()){const due=chemDue(id);if(due&&CH().bevNote!==id+'_'+(CH().bev[id]||0)){CH().bevNote=id+'_'+(CH().bev[id]||0);log.push(`♥ ${SURV[id].n}이(가) 할 말이 있는 눈치다 — 옥탑방에서 말을 걸어 보자`)}}
+}
+function chemTalkGain(id){const c=CH();if(c.talk[id]===G.day)return;c.talk[id]=G.day;bondAdd(id,BOND_GAIN.talk)}
+
 /* ───────── 서브 퀘스트: 사람들의 슬픈 부탁 ─────────
    SQ[id]={t 제목, zone, day(나타나는 날), npc{n,role,col}, kind 'give'|'find'|'kill', need{아이템:개수}(give), item(find: 찾을 물건 이름), z{type,name}(kill),
            intro[] 처음 대화, wait 기다리는 말, done[] 끝낸 뒤 대화(슬픈 결말), r{아이템:개수} 보상(상급 장비는 여기서만), after 끝난 뒤 한마디}.
@@ -5728,6 +5895,7 @@ function sleep(){
   const fed=crewSleep(log);for(const id of [...fed])if(moodOf(id)<30){fed.delete(id);log.push(`<span class="no">${SURV[id].n}: 기분이 상해 오늘은 돕지 않는다 (기분 ${moodOf(id)})</span>`)}
   for(const id of homeCrewIds())if(moodOf(id)<=MOOD_LEAVE){fed.delete(id);crewLeave(id,log)}
   for(const id of homeCrewIds()){G.mood[id]=Math.min(100,moodOf(id)+8+(hasF('sofa')?5:0)+(hasF('lamp')?3:0));if(moodOf(id)<MOOD_WARN)log.push(`<span class="no">⚠ ${SURV[id].n}: 짐을 싸는 눈치다 (기분 ${moodOf(id)}) — 기분이 ${MOOD_LEAVE} 아래로 떨어지면 물건을 챙겨 떠난다</span>`)}
+  chemNight(fed,log);
   const hunger=fed.has('malsun')?18:25;
   P.food-=hunger;P.water-=25;
   if(P.food<0){P.hp+=P.food;P.food=0;P.cause='starve';log.push('<span class="no">굶주려 체력이 깎였다</span>')}
@@ -5925,7 +6093,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},tree:G.tree||[],bossDone:G.bossDone||{},homeNon:G.homeNon||0,mv:G.mv||null,stashes:G.stashes||{},stashAt:G.stashAt||'gangnam'},
+      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},tree:G.tree||[],bossDone:G.bossDone||{},homeNon:G.homeNon||0,mv:G.mv||null,stashes:G.stashes||{},stashAt:G.stashAt||'gangnam',chem:G.chem||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -7617,7 +7785,7 @@ function v3charMarks(ents){
   for(const [k,o] of ents){if(k===13)continue;const q=v3proj(o.x,o.y,v3CharacterHeight(k,o));if(q.x<-30||q.x>W+30||q.y<-30||q.y>H+30||!v3MarkerVisible(o.x,o.y))continue;
     if(k===3){if(o.hp<o.max){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-12,q.y,24,3);ctx.fillStyle='#d9534a';ctx.fillRect(q.x-12,q.y,24*o.hp/o.max,3)}if(o.state!=='idle'){ctx.font='bold 14px sans-serif';ctx.fillStyle=o.state==='chase'?'#ff5a4a':'#ffd76a';ctx.fillText(o.state==='chase'?'!':'?',q.x,q.y-4)}continue}
     let name=null,badge=null,hp=null;
-    if(k===7){name=SURV[o.id]?SURV[o.id].n:'';if(o===ALLY)hp=[o.hp,SURV[o.id].hp]}else if(k===8){name=SURV[o.id].n;badge='!'}else if(k===12){name=o.n;badge=o.badge??'?'}
+    if(k===7){name=SURV[o.id]?SURV[o.id].n:'';if(o===ALLY)hp=[o.hp,SURV[o.id].hp];if(o!==ALLY&&inHome()&&chemDue(o.id))badge='♥'}else if(k===8){name=SURV[o.id].n;badge='!'}else if(k===12){name=o.n;badge=o.badge??'?'}
     if(badge){const s=.5+.5*Math.sin(performance.now()/250);ctx.fillStyle=`rgba(255,215,106,${.6+.4*s})`;ctx.beginPath();ctx.arc(q.x,q.y-22,9,0,7);ctx.fill();ctx.fillStyle='#2a1f10';ctx.font='bold 13px sans-serif';ctx.fillText(badge,q.x,q.y-17)}
     if(name){ctx.font='bold 12px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(name,q.x,q.y-4);ctx.fillStyle='#cfe8ff';ctx.fillText(name,q.x,q.y-4)}
     if(hp&&hp[0]<hp[1]){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-14,q.y+2,28,3);ctx.fillStyle='#7fbf6a';ctx.fillRect(q.x-14,q.y+2,28*hp[0]/hp[1],3)}}
@@ -7980,7 +8148,7 @@ function winShafts3D(){const T3=V3.T;if(!V3.wsh){const g=new T3.ConeGeometry(1,1
     W.m.count=n;W.pm.count=n;W.m.instanceMatrix.needsUpdate=true;W.pm.instanceMatrix.needsUpdate=true}
   W.m.material.uniforms.col.value.setRGB(L.c[0]/255,L.c[1]/255,L.c[2]/255);W.m.material.uniforms.k.value=L.a*4.5;
   W.pm.material.color.setRGB(L.c[0]/255*L.a*3,L.c[1]/255*L.a*3,L.c[2]/255*L.a*3)}
-function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7)drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===13)drawCritter(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===17)drawStreetMotion2D(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
+function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7){drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,SURV[o.id].hp);if(inHome()&&chemDue(o.id))chemBadge(o.x,o.y-40)}else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===13)drawCritter(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===17)drawStreetMotion2D(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
 /* ───────── 화면 분위기: 무채색 + 네온 (?look=noir, &rain=1) ─────────
    1차로 땅·건물·차·나무를 그린 뒤 화면 전체 채도를 빼고, 2차로 간판·피·아이템 반짝임·사람/좀비만 원래 색으로 다시 그린다.
    밤에는 살아 있는 간판이 어둠을 뚫고 빛나며 바닥에 번진다(NEON). 일부 간판은 꺼져 있거나 깜박인다. */
