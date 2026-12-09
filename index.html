@@ -1463,12 +1463,22 @@ function enterFloor(b,f,fromAbove){
   const at=fromAbove?L.up:L.entry;P.x=(at.x+1.5)*T;P.y=(at.y+.5)*T;P.fx=1;P.fy=0;
   if(fromAbove){P.x=(at.x-.5)*T;P.fx=-1}
   for(const z of Z)z.state='idle';
-  placeNpcs(L);L.props=floorProps(L,conts,NPCS);if(ALLY)allyNear(ALLY,0,-1)
+  placeNpcs(L);L.props=floorProps(L,conts,NPCS);blockProps(L);if(ALLY)allyNear(ALLY,0,-1)
   flowD=null;flowT=0;
   toast(`${b.name} ${f}층${f===b.floors?' · 꼭대기':''}${b.big?(f===b.floors?(G.bossDone&&G.bossDone[floorKey(b,f)]?'':' · ⚠ 거대 감염자'):` · 대형 건물 ${b.floors}층`):''}`,f===b.floors&&b.big?'red':'gold');
   if(b.mind&&f===1){G.cnt=G.cnt||{};if(!G.cnt.mind){G.cnt.mind=1;sms('safe','당신의 정신건강의학과','대기실 테이블 위에 손글씨 메모가 남아 있다. 「오늘도 여기까지 잘 버텨 오셨어요. 숨 한 번 크게 쉬고 가세요.」');if(canCarry('anti')){addTo(P.bag,'anti');relayout();toast('진료실 서랍에서 항생제를 찾았다','green')}P.hp=Math.min(100,P.hp+10)}}
 }
 // 막힌 곳(차·화단·나무와 겹친 문 앞 등)에 서 있으면 가까운 빈자리로 옮긴다
+/* 실내 가구 충돌: 책상·소파·선반 같은 가구 칸은 지나갈 수 없다(solid, 시야는 그대로).
+   종이·젖은 바닥 표지·벽시계처럼 바닥·벽에 붙은 것은 통과(PROP_PASS). 막으면 입구에서 갈 수 있는 칸이 그 한 칸보다 더 줄어드는(길이 끊기는) 가구는 막지 않는다. */
+const PROP_PASS=new Set(['papers','wetFloor','wallClock','mirror','whiteboard','cinemaScreen','screen','cardboard']);
+function blockProps(L){
+  const W=MW,reach=()=>{const seen=new Uint8Array(MW*MH),st=[L.entry.y*W+L.entry.x];seen[st[0]]=1;let n=0;while(st.length){const q=st.pop();n++;for(const d of [1,-1,W,-W]){const v=q+d;if(!seen[v]&&!solid[v]){seen[v]=1;st.push(v)}}}return n};
+  const busy=new Set([...Z,P,...NPCS].map(o=>(o.y/T|0)*W+(o.x/T|0)));
+  let base=reach();
+  for(const p of L.props||[]){if(PROP_PASS.has(p.id))continue;const q=(p.y|0)*W+(p.x|0);if(solid[q]||tile[q]!==5||busy.has(q))continue;
+    solid[q]=1;const n=reach();if(n!==base-1){solid[q]=0;continue}base=n;p.block=1}
+}
 function freeSpot(e){if(!hitsSolid(e.x,e.y,e.r))return;for(let r=4;r<=72;r+=4)for(let a=0;a<16;a++){const x=e.x+Math.cos(a/16*Math.PI*2)*r,y=e.y+Math.sin(a/16*Math.PI*2)*r*(a<8?1:.8);if(!hitsSolid(x,y,e.r)&&walk(x/T|0,y/T|0)){e.x=x;e.y=y;return}}}
 function exitToStreet(){
   trapsLeave();
