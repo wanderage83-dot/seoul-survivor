@@ -20,6 +20,24 @@ ok(r.floors>=40&&r.blocked>r.floors,`가구 막힘 ${r.blocked}개 / ${r.floors}
 ok(r.reachOk,'입구·위 계단·모든 상자까지 길이 이어진다');
 ok(r.pass===0,'종이·젖은 바닥·벽시계 등은 통과');
 ok(r.walk===true,'막힌 가구 칸으로 걸어 들어가지 못한다');
+const st=await p.evaluate(()=>{const o={noPass:true,push:null,chase:[]};newGame('normal');SMSQ.length=0;G.state='field';
+ const bs=buildings.filter(b=>b.floors>=2&&!b.home).slice(0,60);
+ const bfs0=(L)=>{const W=MW,seen=new Uint8Array(MW*MH),st=[L.entry.y*W+L.entry.x];seen[st[0]]=1;while(st.length){const q=st.pop();for(const d of [1,-1,W,-W]){const v=q+d;if(!seen[v]&&!solid[v]){seen[v]=1;st.push(v)}}}return seen};
+ for(const b0 of bs){enterFloor(b0,1,false);const L=G.area.interior;
+  for(const p of L.props)if(!PROP_PASS.has(p.id)&&!solid[(p.y|0)*MW+(p.x|0)])o.noPass=false;
+  if(!o.push){const p=L.props.find(p=>p.block);if(p){Z.length=0;P.x=(p.x|0)*T+T/2;P.y=(p.y|0)*T+T/2;const x0=P.x,y0=P.y;unstick(P,.05);const first=hyp(P.x-x0,P.y-y0);let t=0;while(hitsSolid(P.x,P.y,P.r)&&t<3){unstick(P,.05);t+=.05}o.push={first,t,free:!hitsSolid(P.x,P.y,P.r)}}}
+  if(o.chase.length<6){const seen=bfs0(L);for(const p of L.props.filter(p=>p.block)){const tx=p.x|0,ty=p.y|0;let done=0;
+   for(const [dx,dy] of [[1,0],[0,1]]){const a=(ty-2*dy)*MW+tx-2*dx,b=(ty+2*dy)*MW+tx+2*dx,a1=(ty-dy)*MW+tx-dx,b1=(ty+dy)*MW+tx+dx;
+    if(!seen[a]||!seen[b]||solid[a1]||solid[b1])continue;
+    Z.length=0;P.x=(tx+2*dx+.5)*T;P.y=(ty+2*dy+.5)*T;P.hp=1e6;const z=spawnZ((tx-2*dx+.5)*T,(ty-2*dy+.5)*T,'walker');z.state='chase';z.sees=1;
+    let emb=0,best=1e9;for(let i=0;i<500&&best>=40;i++){flowD=bfs(P.x,P.y);updateZ(z,.05,false);unstick(z,.05);if(hitsSolid(z.x,z.y,z.r))emb++;best=Math.min(best,hyp(z.x-P.x,z.y-P.y))}
+    o.chase.push({best:Math.round(best),emb});done=1;break}
+   if(done||o.chase.length>=6)break}}
+  exitToStreet()}
+ return o});
+ok(st.noPass,'남은 가구는 모두 막힌다(통과되는 가구 없음)');
+ok(st.push&&st.push.first<6&&st.push.free&&st.push.t<2,'가구 속에 끼면 순간이동 없이 빈 쪽으로 서서히 밀려난다 '+JSON.stringify(st.push));
+ok(st.chase.length>=3&&st.chase.every(c=>c.best<60&&c.emb===0),'감염자가 가구를 돌아 다가오고 끼지 않는다 '+JSON.stringify(st.chase));
 const hc=await p.evaluate(()=>{const o={};newGame('normal');SMSQ.length=0;G.state='field';for(const id of SURV_ORDER)G.surv[id].st='base';
  const res=[];for(const set of [[],Object.keys(FURN).filter(k=>FURN[k].need)]){G.furn={};for(const k of set)G.furn[k]=1;G.stash={water:5,can:6,wood:6,bandage:3};enterHome(true);
   const rs=furnList().map(furnRect),ps=roomProps().filter(p=>!p.flat&&!p.wall).map(p=>[(HR.x+p.at[0])*T,(HR.y+p.at[1])*T]);

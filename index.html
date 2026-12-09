@@ -1474,11 +1474,22 @@ function enterFloor(b,f,fromAbove){
 const PROP_PASS=new Set(['papers','wetFloor','wallClock','mirror','whiteboard','cinemaScreen','screen','cardboard']);
 function blockProps(L){
   const W=MW,reach=()=>{const seen=new Uint8Array(MW*MH),st=[L.entry.y*W+L.entry.x];seen[st[0]]=1;let n=0;while(st.length){const q=st.pop();n++;for(const d of [1,-1,W,-W]){const v=q+d;if(!seen[v]&&!solid[v]){seen[v]=1;st.push(v)}}}return n};
-  const busy=new Set([...Z,P,...NPCS].map(o=>(o.y/T|0)*W+(o.x/T|0)));
   let base=reach();
-  for(const p of L.props||[]){if(PROP_PASS.has(p.id))continue;const q=(p.y|0)*W+(p.x|0);if(solid[q]||tile[q]!==5||busy.has(q))continue;
-    solid[q]=1;const n=reach();if(n!==base-1){solid[q]=0;continue}base=n;p.block=1}
+  for(const p of L.props||[]){if(PROP_PASS.has(p.id))continue;const q=(p.y|0)*W+(p.x|0);if(solid[q]||tile[q]!==5)continue;
+    solid[q]=1;const n=reach();if(n!==base-1){solid[q]=0;p.drop=1;continue}base=n;p.block=1}
+  L.props=(L.props||[]).filter(p=>!p.drop);
+  for(const o of [P,...Z,...NPCS])if(o&&hitsSolid(o.x,o.y,o.r||12))freeSpot(o);
 }
+/* 가구에 끼었을 때(최악의 경우): 빈 쪽으로 서서히 밀어낸다 */
+const UNSTICK_SPD=70;
+function unstick(e,dt){
+  const r=e.r||12;if(!hitsSolid(e.x,e.y,r)){e.stkT=0;return false}
+  e.stkT=(e.stkT||0)+dt;let best=null;
+  for(let d=4;d<=96&&!best;d+=4)for(let a=0;a<16;a++){const x=e.x+Math.cos(a/16*Math.PI*2)*d,y=e.y+Math.sin(a/16*Math.PI*2)*d;if(!hitsSolid(x,y,r)&&walk(x/T|0,y/T|0)){best=[x,y,d];break}}
+  if(!best){if(e.stkT>2)freeSpot(e);return true}
+  const k=Math.min(1,UNSTICK_SPD*dt/best[2]);e.x+=(best[0]-e.x)*k;e.y+=(best[1]-e.y)*k;return true
+}
+function clearPath(x0,y0,x1,y1,r){const d=hyp(x1-x0,y1-y0),n=Math.ceil(d/12);for(let i=1;i<n;i++){if(hitsSolid(lerp(x0,x1,i/n),lerp(y0,y1,i/n),r))return false}return true}
 function freeSpot(e){if(!hitsSolid(e.x,e.y,e.r))return;for(let r=4;r<=72;r+=4)for(let a=0;a<16;a++){const x=e.x+Math.cos(a/16*Math.PI*2)*r,y=e.y+Math.sin(a/16*Math.PI*2)*r*(a<8?1:.8);if(!hitsSolid(x,y,e.r)&&walk(x/T|0,y/T|0)){e.x=x;e.y=y;return}}}
 function exitToStreet(){
   trapsLeave();
@@ -5518,6 +5529,7 @@ function update(dt){
   flowT-=dt;if(flowT<=0||!flowD){flowD=bfs(P.x,P.y);flowT=.35}
   // 좀비
   for(const z of Z)updateZ(z,dt,night);
+  unstick(P,dt);for(const z of Z)if(!z.dead&&z.hp>0)unstick(z,dt);if(ALLY)unstick(ALLY,dt);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
   allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);nvTick();
@@ -5598,7 +5610,7 @@ function updateZ(z,dt,night){
   if(z.state!=='idle')z.sniffing=false;
   if(z.state==='chase'){
     spd=t.chase*(night?1.15:1)*DF().zs*(z.rage?1.35:1)*(1+ZT_SPD*(z.tier||0))*(z.surge>0?1.9:1);if(z.surge>0)z.surge-=dt;
-    if(z.sees&&d<240){vx=dx;vy=dy}else{const f=fieldDir(z,flowD,P.x,P.y);if(f){vx=f[0];vy=f[1]}else{vx=dx;vy=dy}}
+    if(z.sees&&d<240&&(!G.area||clearPath(z.x,z.y,P.x,P.y,z.r*.8))){vx=dx;vy=dy}else{const f=fieldDir(z,flowD,P.x,P.y);if(f){vx=f[0];vy=f[1]}else{vx=dx;vy=dy}}
     const ad=ALLY?hyp(ALLY.x-z.x,ALLY.y-z.y):1e9;
     if(ad<z.r+19&&ad<d&&z.atkCd<=0){z.atkCd=1.1;hurtAlly(z);vx=vy=0}
     else if(d<z.r+P.r+9&&z.atkCd<=0){z.atkCd=1.1;hurtPlayer(z);vx=vy=0}
@@ -5635,12 +5647,15 @@ function updateZ(z,dt,night){
   if(l>.01){
     z.step=(z.step||0)+dt*gait.rate*(z.state==='idle'?(dog?.78:.68):1);
     const phase=z.step*Math.PI*2,rhythm=1+gait.pulse*(Math.sin(phase)+.26*Math.sin(phase*2+.7));
-    const mx=vx/l*spd*dt*rhythm,my=vy/l*spd*dt*rhythm;
+    let mx=vx/l*spd*dt*rhythm,my=vy/l*spd*dt*rhythm;
+    if(z.slideT>0){z.slideT-=dt;const k=z.slideS;[mx,my]=[mx*.35-my*k*.95,my*.35+mx*k*.95]}
     if(!move(z,mx,my)){
       for(const a of [.8,-.8,1.6,-1.6]){const c=Math.cos(a),s=Math.sin(a);if(move(z,mx*c-my*s,mx*s+my*c))break}
       if(z.state==='idle'&&z.x===ox&&z.y===oy)z.wt=0;
     }
     const moved=hyp(z.x-ox,z.y-oy);z.moving=moved>0;
+    // 가구 모서리에 걸려 제자리면 옆으로 비켜 돈다
+    if(z.state!=='idle'&&moved<spd*dt*.25){z.jamT=(z.jamT||0)+dt;if(z.jamT>.5&&!(z.slideT>0)){const px=-vy/l,py=vx/l,ok=s=>!hitsSolid(z.x+px*s*T*.6,z.y+py*s*T*.6,z.r);z.slideS=ok(z.lastS||1)?(z.lastS||1):ok(-(z.lastS||1))?-(z.lastS||1):-(z.lastS||1);z.lastS=z.slideS;z.slideT=.7;z.jamT=0}}else z.jamT=Math.max(0,(z.jamT||0)-dt*2);
     if(z.moving){z.stepDistance=Math.min(42,(z.stepDistance||0)+moved);z.ph+=moved*.12;facingX=(z.x-ox)/moved;facingY=(z.y-oy)/moved}
   }else z.moving=false;
   if(z.state==='chase'&&z.sees&&d>0){facingX=dx/d;facingY=dy/d}
