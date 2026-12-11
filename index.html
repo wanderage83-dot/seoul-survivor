@@ -556,6 +556,7 @@ body.touch #play-dock>#bars b{font-size:12px;min-width:2.4ch}
 body.touch #play-dock>#bars .bar{height:7px}
 @media (max-height:500px){body.touch #play-dock>#bars{width:min(46vw,340px);padding:3px 8px;gap:3px 5px}body.touch #play-dock>#bars .bar{height:6px}}
 .endrec{margin:8px 0;padding:8px 10px;border:1px solid #ffffff22;border-radius:8px;font-size:12px;text-align:left;display:flex;flex-direction:column;gap:3px}.endrec .er{display:flex;flex-wrap:wrap;gap:4px}.endrec span{display:inline-block;margin:2px 6px 0 0;padding:1px 6px;border-radius:6px;background:#ffffff10;color:var(--dim)}.endrec span.on{background:#ffd36a33;color:#ffd36a}.endrec small{color:var(--dim)}.note.epi{font-size:12.5px;line-height:1.6}
+#bbhud{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:58;width:min(94vw,400px);display:none;background:rgba(20,16,10,.9);border:1px solid #d9a441;border-radius:10px;padding:7px 10px;color:#ffe;font-size:13px;pointer-events:none}#bbhud.on{display:block}#bbhud small{display:block;color:#ffd36a}#bbhud .bbc{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#bbhud .bbc span{font-size:11px;padding:1px 6px;border-radius:6px;background:#ffffff14}#bbhud .bbc span.down{color:#ff8a7a;text-decoration:line-through}body.bbing #goal{display:none!important}@media (max-height:500px){#bbhud{width:min(46vw,360px);padding:5px 8px}}.bbreq .it.ok b{color:#8fe08f}.bbreq .it.no b{color:#ff8a7a}.bbreq .it small{display:block;color:var(--dim)}
 </style>
 </head>
 <body>
@@ -1707,7 +1708,7 @@ function openDialogue({id,name,role,lines,detail='',actions=[],onDismiss=talkEnd
 }
 function advanceDialogue(){
   const {scene,lines,actions,onDismiss,page}=DIALOGUE,lastPage=page===lines.length-1;
-  const L=lines[page];if(L&&typeof L==='object'){scene.querySelector('.dialogue-text').textContent=L.t;const sv=SURV[L.id];if(sv){scene.querySelector('#dialogue-name').textContent=sv.n;const im=scene.querySelector('.portrait-frame img');im.src=`art/portrait_${PORTRAIT_READY.has(L.id)?L.id:'wanderer'}.png`;im.alt=sv.n+' 반신 초상'}scene.querySelectorAll('.pf-tags').forEach(e=>e.hidden=L.id!==DIALOGUE.id)}else scene.querySelector('.dialogue-text').textContent=L;
+  const L=lines[page];if(L&&typeof L==='object'){scene.querySelector('.dialogue-text').textContent=L.t;const sv=SURV[L.id]||(L.n?{n:L.n}:null);if(sv){scene.querySelector('#dialogue-name').textContent=sv.n;const im=scene.querySelector('.portrait-frame img');im.src=`art/portrait_${PORTRAIT_READY.has(L.id)?L.id:'wanderer'}.png`;im.alt=sv.n+' 반신 초상'}scene.querySelectorAll('.pf-tags').forEach(e=>e.hidden=L.id!==DIALOGUE.id)}else scene.querySelector('.dialogue-text').textContent=L;
   const detail=scene.querySelector('.dialogue-meta');if(detail)detail.hidden=!lastPage;
   const foot=scene.querySelector('.wfoot');foot.replaceChildren();
   const addButton=({label,run,primary,disabled})=>{
@@ -1976,6 +1977,7 @@ function travel(l){
   if(DEMO&&l.to!=='gangnam'){demoEnd();return}
   if(l.to==='final'){finalAsk(l);return}
   if(fsBlock(l))return;
+  if(BB&&l.to!=='namsan')bbEnd('abort');else if(BB)BB=null,HOMECREW=[];
   if(G.final){G.final=null;toast('송신이 끊겼다','red')}
   const oldCraftStage=craftStage();
   P.search=null;trapsLeave();stashZone();
@@ -2875,7 +2877,7 @@ function lightTick(dt,dark){
 /* ───────── 상태 ───────── */
 let G=null,P=null,Z=[],noises=[],fx=[],thrown=[],alarms=[];
 let flowD=null,flowT=0,shake=0,toastCD={};
-function newGame(diff){MQI=-1;TQI=-1;QF.length=0;SQPOS={};SQN={key:'',list:[]};sqStripLoot();
+function newGame(diff){BB=null;MQI=-1;TQI=-1;QF.length=0;SQPOS={};SQN={key:'',list:[]};sqStripLoot();
   G={diff:DIFFS[diff]?diff:'normal',day:1,t:0,state:'field',seed:(Math.random()*1e9)|0,stash:{water:2,can:2,cloth:1,battery:1,butane:1,rice:1,pipe:1,wood:1},fac:{rain:0,garden:0,barr:0,smoke:0,ratfarm:0},mood:{},furn:{},sk:{},task:0,trackSub:'task',cnt:{},req:null,drop:null,kills:0,spT:0,tab:'stat',floors:{},bodies:{},area:null,zone:'gangnam',final:null};STREET=null;ZC={};
   useMap('gangnam');gen(G.seed);placeSurvivors();ALLY=null;NPCS=[];
   P={x:(HOME_TILE.x+.5)*T,y:(HOME_TILE.y+.8)*T,r:10,fx:0,fy:1,hp:100,food:80,water:80,inf:0,weapon:{id:'nailbat',dur:24},bag:{water:1,can:1,knife:1,bandage:1},eq:{head:null,body:null,pack:null,light:'light'},bat:70,sta:100,tired:false,sneak:false,bleed:0,bleedT:0,cause:null,lightOn:false,lightManual:false,atkCd:0,hurt:0,run:false,search:null,stepT:0,swing:0,ph:0};
@@ -4541,6 +4543,116 @@ function fsEpilogue(){const f=G.fs||{};const a=[];
   if(f.taeEnd==='mercy')a.push('한남대교 점검로 철문 옆 콘크리트에는 지금도 긁힌 글씨가 남아 있다. 「여기서부턴 부수지 마라.」');
   else if(f.taeEnd==='leave'||f.taeEnd==='seen')a.push('반장이 돌아오지 않자 철거반은 하나둘 흩어졌다. 강남대로 북쪽 검문소의 바리케이드는 비바람에 무너졌다.');
   return a.join('<br>')}
+/* ───────── 한남대교 돌파전(2026-12-11): 레벨·장비 준비 → 동료 모두와 대규모 전투 → 동료들의 클라이맥스 ─────────
+   점검로(붕괴 구간 오른쪽, y 46~52) 남쪽 입구 y<53.5에 처음 들어서면 준비를 확인한다. 모자라면 되돌려 보내고 목록을 보여 준다.
+   준비가 되면 거점·피난처의 동료(다치거나 떠난 사람 제외)가 모두 다리 위로 와서 함께 싸운다(HOMECREW를 전투원으로 씀).
+   1단계 점검로(강석이 뒤를 막음) → 2단계 다리 북쪽(지수 치료·유나 폭죽 유인) → 3단계 북단 검문소 거대 감염자(도윤 지름길·말순 주먹밥·강석 합류) → 승리 대화. */
+const BB_REQ={lv:7,dmg:17,band:3,ammo:10};
+const BB_GATE_Y=53.5,BB_P2=44,BB_P3=30,BB_CAP=12,BB_BOSS_HP=480,BB_SPAWN=[2.6,2.1,2.3],BB_ZDMG=.6,BB_BOSS_DMG=.45;
+let BB=null;
+const bbDone=()=>!!(G&&(G.bb&&G.bb.won||G.seenNam));
+function bbReqs(){const w=WEAP[P.weapon.id]||WEAP.fist,am=w.ammo?(P.bag[w.ammo]||0):0,band=(P.bag.bandage||0)+(P.bag.cleanband||0),eq=P.eq||{};
+  return [[`레벨 ${BB_REQ.lv} 이상`,plLv()>=BB_REQ.lv,`지금 레벨 ${plLv()}`],
+    [`쓸 만한 무기 (공격력 ${BB_REQ.dmg} 이상${w.ammo?`, 탄 ${BB_REQ.ammo}발`:''})`,w.dmg>=BB_REQ.dmg&&(!w.ammo||am>=BB_REQ.ammo),`${w.n} · 공격력 ${w.dmg}${w.ammo?` · 탄 ${am}`:''}`],
+    ['방어구 (머리나 몸에 하나)',!!(eq.head||eq.body),eq.head||eq.body?[eq.head,eq.body].filter(Boolean).map(k=>ITEMS[k]?ITEMS[k].n:k).join('·'):'입은 것 없음'],
+    [`붕대 ${BB_REQ.band}개 (가방)`,band>=BB_REQ.band,`가방에 ${band}개`]]}
+const bbReady=()=>bbReqs().every(r=>r[1]);
+function bbAsk(){const rows=bbReqs();G.state='talk';P.search=null;GO=null;
+  $('#modal').innerHTML=`<div class="win"><div class="whead"><div><h2>⚔ 한남대교 돌파 준비</h2><small>점검로 남쪽 입구</small></div></div><div class="wbody">
+  <p>점검로 너머 북단까지 감염자가 빽빽하다. 한 번 들어서면 뒤로 돌아갈 틈이 없다. 준비가 될 때까지 다리를 건널 수 없다.</p>
+  <div class="list bbreq">${rows.map(r=>`<div class="it ${r[1]?'ok':'no'}"><b>${r[1]?'✓':'✗'} ${r[0]}</b><small>${r[2]}</small></div>`).join('')}</div>
+  <p style="color:var(--dim);font-size:12px;margin:6px 0 0">레벨은 감염자 처치·뒤지기·제작으로 오른다. 무기·방어구는 작업대·전문 작업대, 보조 퀘스트 보상으로 마련하자. 구한 동료는 모두 함께 싸운다.</p></div>
+  <div class="wfoot"><button class="pri" onclick="talkEnd()">돌아가 준비한다</button></div></div>`;$('#modal').classList.add('on')}
+function bbStepText(){if(bbDone())return '한남대교 돌파 — 동료들과 북단 검문소를 뚫었다';const n=bbReqs().filter(r=>r[1]).length;return `⚔ 한남대교 돌파 준비 ${n}/4 — 레벨 ${BB_REQ.lv}·무기 공격력 ${BB_REQ.dmg}+·방어구·붕대 ${BB_REQ.band} (점검로 입구에서 확인)`}
+// 동료 한마디: [있을 때 말, 효과]
+const BB_LINE={
+  start:{gangseok:'다리는 내가 안다. 점검로는 한 줄이야. 멈추면 끝이다.',jisu:'다치면 바로 말해요. 참지 말고요. 오늘은 다 같이 건너요.',doyun:'북단 검문소 막사 옆으로 빠지는 길 있어요. 따라만 와요.',malsun:'나 같은 늙은이도 왔어. 너희 등은 내가 본다.',yuna:'폭죽 여섯 개 챙겼어요. 시끄러운 건 제가 맡을게요.'},
+  guard:'점검로 입구는 내가 막는다. 뒤돌아보지 말고 가!',
+  heal:'잠깐! 소매 걷어요. …됐어요, 가요!',lure:'폭죽 던질게요! 저쪽, 저쪽 봐!',fast:'막사 옆 차 사이로! 거기 틈 있어요, 빨리!',food:'배고프면 못 싸워. 한 입씩 먹고 해!',back:'따라잡았다. 저 큰 놈은 같이 친다.',
+  down:{gangseok:'…가. 문은 내가 본다고 했잖아.',jisu:'괜찮아요, 나 신경 쓰지 말고 앞을 봐요!',doyun:'아, 다리… 금방 따라갈게요, 먼저 가요!',malsun:'에구, 늙은 다리가… 신경 쓰지 말고 가!',yuna:'으악— 괜찮아요! 진짜 괜찮아요! 가요!'},
+  win:{gangseok:['…끝났나. 그날 이 다리 앞에서 못 한 걸, 오늘은 했다.','그날 밤 이 다리 앞에서 문을 열어 준 사람들이 있었다. 오늘은 내가 열었다. …고맙다. 같이 와 줘서.'],
+    jisu:['다들 상처 보여 줘요. 남산 올라가기 전에 다 봐야 해요.','오늘은 아무도 두고 오지 않았어요. 회복실 꿈… 오늘 밤엔 안 꿀 것 같아요.'],
+    doyun:['다리 다 건넜어요! 지름길 맞았죠?','엄마가 남산 아래 있대요. 이제 진짜 가까워요. …같이 가 줘서 고마워요.'],
+    malsun:['아이고, 숨차라. 살았으면 됐어.','사십 년 시장에서 버틴 것보다 오늘이 더 힘들었다. 그래도 너희랑이라 버텼어.'],
+    yuna:['폭죽 다 썼어요. 그래도 송신기 회로도는 안 젖었어요!','서하늘 상병님 목소리, 이제 잡음 없이 들려요. 우리 진짜 왔어요.']}};
+function bbSay(id,t){const n=id&&SURV[id]?SURV[id].n:'서하늘(무전)';raidWaveShow(`💬 ${n}`,t);toast(`${n}: "${t}"`,'gold','bb'+(id||'ha'))}
+const bbHas=id=>HOMECREW.some(c=>c.id===id&&!c.down);
+function bbCrewIds(){return SURV_ORDER.filter(id=>{const s=G.surv&&G.surv[id];return s&&(s.st==='base'||s.st==='away')&&!crewHurt(id)})}
+function bbStart(){
+  const ids=bbCrewIds();Z=Z.filter(z=>!(z.x>31*T&&z.x<53*T&&z.y<BB_GATE_Y*T&&!z.bb));BB={t:0,ph:1,spT:1,k0:G.kills||0,boss:null,fol:G.follow||null,crew:ids.slice(),down:[]};ALLY=null;
+  HOMECREW=ids.map((id,i)=>{const a=(i/Math.max(1,ids.length))*Math.PI*2,c={id,x:P.x+Math.cos(a)*40,y:P.y+18+Math.abs(Math.sin(a))*30,r:10,fx:0,fy:-1,ph:0,hp:allyMax(id),max:allyMax(id),fight:1,atkCd:0,hitT:0};freeSpot(c);return c});
+  const g=HOMECREW.find(c=>c.id==='gangseok');if(g)g.post={x:50.5*T,y:56*T};
+  const lines=[{id:'haneul',n:'서하늘 상병 · 무전',t:'…다리 위 불빛, 당신 맞죠? 북단 검문소까지만 오면 돼요. 그 너머가 남산이에요. 많이… 많이 몰려와요.'}];
+  for(const id of ids)lines.push({id,t:BB_LINE.start[id]});
+  if(!ids.length)lines.push({id:'haneul',n:'서하늘 상병 · 무전',t:'혼자군요. …그래도 와 줘요. 제가 끝까지 말 걸어 줄게요.'});
+  openDialogue({id:ids[0]||'haneul',name:ids[0]?SURV[ids[0]].n:'서하늘 상병',role:'⚔ 한남대교 돌파전',lines,actions:[{label:'건너자',primary:true,run:()=>{talkEnd();raidWaveShow('⚔ 한남대교 돌파전','북단 검문소까지 뚫고 가라 — 1단계 점검로');sfx('alarm',{vol:.7});
+    if(g)bbSay('gangseok',BB_LINE.guard);else bbSay(null,'뒤에서도 몰려와요! 멈추지 말고 점검로로!');for(let i=0;i<3;i++)bbSpawn(i%2?'n':'s')}}],onDismiss:null});
+}
+function bbSpawn(side){if(!BB)return;const alive=Z.filter(z=>z.bb&&z.hp>0).length;if(alive>=BB_CAP)return;
+  for(let k=0;k<40;k++){let tx,ty;if(side==='n'){tx=34+(R()*16|0);ty=16+(R()*8|0)}else if(side==='s'){tx=34+(R()*16|0);ty=64+(R()*16|0)}else{tx=R()<.5?33:49;ty=24+(R()*20|0)}
+    if(!walk(tx,ty))continue;const x=(tx+.5)*T,y=(ty+.5)*T;if(hyp(x-P.x,y-P.y)<360)continue;
+    const r=R(),type=BB.ph>=3?(r<.3?'runner':r<.42?'spitter':undefined):BB.ph>=2?(r<.25?'runner':undefined):(r<.18?'runner':undefined);
+    const z=spawnZ(x,y,type&&ZT[type]?type:'walker');z.bb=1;z.state='chase';z.sees=1;return z}}
+function bbCrewTick(dt){
+  for(const c of HOMECREW){if(c.down)continue;const d=SURV[c.id];c.atkCd-=dt;c.hitT=(c.hitT||0)-dt;c.swing=(c.swing||0)-dt;
+    let b=null,bd=1e9;const ax=c.post?c.post.x:c.x,ay=c.post?c.post.y:c.y;
+    for(const z of Z){if(z.hp<=0||z.dead)continue;const e=hyp(z.x-c.x,z.y-c.y)*(z===BB.boss?.45:1);if(e<bd&&e<360&&(!c.post||hyp(z.x-ax,z.y-ay)<260)){bd=e;b=z}}if(b)bd=hyp(b.x-c.x,b.y-c.y);
+    const ox=c.x,oy=c.y,reach=Math.max(CREW_FIGHT.reach,(d.reach||40)*.8),sp=Math.max(CREW_FIGHT.spd,d.spd||0)*1.1*dt;
+    const go=(tx,ty)=>{const l=hyp(tx-c.x,ty-c.y)||1,mx=(tx-c.x)/l*sp,my=(ty-c.y)/l*sp;c.fx=mx/sp;c.fy=my/sp;if(!move(c,mx,my))for(const ang of [.8,-.8,1.6,-1.6]){const k=Math.cos(ang),q=Math.sin(ang);if(move(c,mx*k-my*q,mx*q+my*k))break}};
+    if(b){if(bd>reach)go(b.x,b.y);else{c.fx=(b.x-c.x)/(bd||1);c.fy=(b.y-c.y)/(bd||1);if(c.atkCd<=0){c.atkCd=Math.max(CREW_FIGHT.cd,d.cd||0);c.swing=.2;
+      const dmg=Math.max(9,d.dmg||8)*(.9+R()*.3)*(1+upv('crewarm'))*(b.type==='brute'?1.2:1);b.hp-=dmg;b.hitT=.15;fx.push({k:'txt',x:b.x,y:b.y-30,vx:0,vy:-40,t:0,life:.7,txt:Math.round(dmg)+'',col:'#9fd7ff'});sfx('hit',{x:b.x,y:b.y,vol:.5});
+      if(b.type!=='brute'){const l=bd||1;move(b,(b.x-c.x)/l*10,(b.y-c.y)/l*10)}if(b.hp<=0){killZ(b);Z=Z.filter(z=>z!==b)}}}}
+    else if(c.post){if(hyp(c.post.x-c.x,c.post.y-c.y)>14)go(c.post.x,c.post.y)}
+    else{const dp=hyp(P.x-c.x,P.y-c.y);if(dp>560){c.x=P.x;c.y=P.y+26;freeSpot(c)}else if(dp>80){const f=flowD&&fieldDir(c,flowD,P.x,P.y);if(f){const l=hyp(f[0],f[1])||1;go(c.x+f[0]/l*40,c.y+f[1]/l*40)}else go(P.x,P.y)}}
+    for(const z of Z){if(z.hp<=0||hyp(z.x-c.x,z.y-c.y)>z.r+c.r+8)continue;z.crewCd=(z.crewCd||0)-dt;if(z.crewCd>0)continue;z.crewCd=CREW_FIGHT.zcd;
+      c.hp-=ZT[z.type].dmg*(1+ZT_DMG*(z.tier||0))*.6;c.hitT=.15;for(let i=0;i<3;i++)fx.push({k:'blood',x:c.x,y:c.y-12,vx:(R()-.5)*100,vy:(R()-.5)*100,t:0,life:.45});
+      if(c.hp<=0){c.down=1;c.hp=0;BB.down.push(c.id);crewInjure(c.id,'한남대교 돌파전에서 쓰러졌다');bbSay(c.id,BB_LINE.down[c.id]);break}}
+    const mv=hyp(c.x-ox,c.y-oy);if(mv>.25){c.ph=(c.ph||0)+mv*.12;c.walkT=.12}c.walkT=(c.walkT||0)-dt;c.moving=c.walkT>0}
+  HOMECREW=HOMECREW.filter(c=>!c.down);
+}
+function bbTick(dt){
+  if(!G||G.zone!=='bridge'||G.area){if(BB)bbEnd('abort');return}
+  if(P.bbFast>0)P.bbFast-=dt;
+  if(!BB){if(bbDone()||G.state!=='field')return;
+    if(P.y<BB_GATE_Y*T&&P.y>40*T&&P.x>46*T){if(!bbReady()){P.y=(BB_GATE_Y+.7)*T;GO=null;if(!(G._bbAsk>performance.now())){G._bbAsk=performance.now()+3000;bbAsk()}}else bbStart()}
+    return}
+  if(G.state!=='field')return;
+  BB.t+=dt;bbCrewTick(dt);for(const z of Z)if(!z.bb&&z.x>31*T&&z.x<53*T&&z.y<86*T)z.bb=1;
+  if(P.y>84*T){bbEnd('abort');return}
+  // 단계
+  if(BB.ph===1&&P.y<BB_P2*T){BB.ph=2;raidWaveShow('⚔ 2단계','점검로를 건넜다 — 차량 사이를 지나 북단으로');
+    if(bbHas('jisu')){P.hp=Math.min(100,P.hp+35);P.bleed=0;for(const c of HOMECREW)c.hp=Math.min(c.max,c.hp+c.max*.4);bbSay('jisu',BB_LINE.heal)}
+    if(bbHas('yuna'))setTimeout(()=>{if(!BB)return;const lx=34.5*T,ly=36*T;for(const z of Z)if(z.hp>0&&z.type!=='brute'&&hyp(z.x-P.x,z.y-P.y)<520&&z.y<P.y){z.state='inv';z.goal={x:lx,y:ly,D:null};z.sees=0}noise(lx,ly,600,true);fx.push({k:'boom',x:lx,y:ly,t:0,life:.6});sfx('boom',{x:lx,y:ly,vol:.6});bbSay('yuna',BB_LINE.lure)},1600)}
+  if(BB.ph===2&&P.y<BB_P3*T){BB.ph=3;raidWaveShow('⚔ 3단계 · 북단 검문소','거대 감염자를 쓰러뜨려라');sfx('alarm',{vol:.8});shake=Math.max(shake,10);
+    BB.boss=spawnZ(41.5*T,18.5*T,'brute');BB.boss.hp=BB.boss.max=BB_BOSS_HP;BB.boss.bb=1;BB.boss.state='chase';BB.boss.sees=1;for(let i=0;i<3;i++)bbSpawn('n');
+    if(bbHas('doyun')){P.bbFast=8;bbSay('doyun',BB_LINE.fast)}
+    if(bbHas('malsun'))setTimeout(()=>{if(!BB)return;P.food=Math.min(100,P.food+15);P.hp=Math.min(100,P.hp+12);for(const c of HOMECREW)c.hp=Math.min(c.max,c.hp+c.max*.3);bbSay('malsun',BB_LINE.food)},2200);
+    const g=HOMECREW.find(c=>c.id==='gangseok');if(g){g.post=null;g.x=P.x;g.y=P.y+40;freeSpot(g);setTimeout(()=>{if(BB&&bbHas('gangseok'))bbSay('gangseok',BB_LINE.back)},4400)}}
+  if(BB.ph===3&&BB.boss&&!BB.half&&BB.boss.hp<BB.boss.max*.5){BB.half=1;bbSay(null,'거의 다 왔어요! 그 너머가 남산이에요, 버텨요!')}
+  // 증원: 북쪽·남쪽·난간
+  BB.spT-=dt;if(BB.spT<=0&&!(BB.ph===3&&BB.boss&&BB.boss.hp<=0)){BB.spT=BB_SPAWN[BB.ph-1];bbSpawn('n');if(R()<.45)bbSpawn('s');if(BB.ph>=2&&R()<.3)bbSpawn('w')}
+  if(BB.ph===3&&BB.boss&&(BB.boss.hp<=0||BB.boss.dead||!Z.includes(BB.boss)))bbWin();
+}
+function bbEnd(why){if(!BB)return;const b=BB;BB=null;HOMECREW=[];P.bbFast=0;for(const z of Z)if(z.bb&&z.state==='chase'&&hyp(z.x-P.x,z.y-P.y)>360)z.state='idle';
+  if(why==='abort'&&G.state!=='over')toast('후퇴했다 — 동료들도 거점으로 돌아갔다. 준비되면 다시 건너자','red','bbabort');
+  if(b.fol&&G.surv[b.fol]&&G.surv[b.fol].st==='base'){G.follow=b.fol;spawnAlly()}}
+function bbWin(){const b=BB;b.kills=(G.kills||0)-b.k0;const ids=b.crew;bbEnd('win');G.bb={won:1,day:G.day,kills:b.kills,crew:ids,down:b.down};
+  for(const z of Z)if(z.bb&&z.hp>0){z.state='idle';z.bb=0}Z=Z.filter(z=>!(z.hp>0&&hyp(z.x-P.x,z.y-P.y)<300&&z.type!=='brute'))
+  for(const id of ids){bondAdd(id,10);G.mood[id]=Math.min(100,moodOf(id)+10)}
+  skGain('melee',60);giveP('bandage',3);giveP('anti',1);cntAdd('bridgeWin');sfx('done');
+  const lines=[];for(const id of ids){const w=BB_LINE.win[id];if(!w)continue;const hi=bondTier(id)>=2||moodOf(id)>=80;lines.push({id,t:(b.down.includes(id)?'(부축을 받으며) ':'')+w[hi?1:0]})}
+  lines.push({id:'haneul',n:'서하늘 상병 · 무전',t:ids.length?'…다 건넜어요? 한 명도 빠짐없이요? …다리 북단에서 남산까지는 한 길이에요. 기다릴게요. 진짜로요.':'…건넜네요. 혼자서. 이제 남산까지는 한 길이에요. 기다릴게요.'});
+  openDialogue({id:ids[0]||'haneul',name:ids[0]?SURV[ids[0]].n:'서하늘 상병',role:'🏁 한남대교 돌파',lines,detail:`처치 ${b.kills} · 함께한 사람 ${ids.length}명${b.down.length?` · 쓰러진 사람 ${b.down.map(id=>SURV[id].n).join(', ')}(거점에서 쉰다)`:''}<br>받은 것: 경험치, 붕대 3, 항생제 1 · 동료 친밀도 +10`,
+    actions:[{label:'남산으로',primary:true,run:()=>{closeDialogue();questFlash('🏁 메인 퀘스트','한남대교 돌파','북단 → 남산 오르는 길','#ffd36a');saveGame()}}],onDismiss:null});
+  saveGame()}
+function bbHud(){let el=$('#bbhud');if(!BB||G.state==='over'){if(el)el.classList.remove('on');document.body.classList.remove('bbing');return}
+  document.body.classList.add('bbing');if(!el){el=document.createElement('div');el.id='bbhud';document.body.appendChild(el)}
+  const goal=BB.ph===1?'점검로를 건너라':BB.ph===2?'북단 검문소로':'거대 감염자를 쓰러뜨려라';
+  const h=`<b>⚔ 한남대교 돌파전 · ${BB.ph}/3</b><small>${goal}${BB.ph===3&&BB.boss?` · ${Math.max(0,Math.round(BB.boss.hp/BB.boss.max*100))}%`:''}</small><div class="bbc">${BB.crew.map(id=>{const c=HOMECREW.find(k=>k.id===id);return `<span class="${c?'':'down'}">${SURV[id].n.slice(-2)} ${c?Math.round(c.hp/c.max*100)+'%':'✕'}</span>`}).join('')}</div>`;
+  if(el._h!==h){el.innerHTML=h;el._h=h}el.classList.add('on');
+  // 좁은 화면: 숨긴 목표 칸 자리(왼쪽, 상태 막대 아래)에 둔다
+  if(innerWidth<=600){const bars=$('#bars'),lc=$('#lcol'),br=bars&&bars.offsetParent&&lc&&lc.contains(bars)?bars.getBoundingClientRect():null,lr=lc?lc.getBoundingClientRect():{left:8,top:8};
+    el.style.left=Math.max(6,lr.left)+'px';el.style.top=((br?br.bottom:lr.top)+6)+'px';el.style.transform='none';el.style.width='min(58vw,300px)'}else{el.style.left=el.style.top=el.style.transform=el.style.width=''}}
 /* 서하늘 무전(2026-12-11): 마지막 길(한남대교·남산) 첫 도착에 한 번씩 */
 const HA_RADIO={bridge:['📻 서하늘 · 무전','…들려요? 한남대교 쪽에서 손전등 신호 봤어요. 중앙은 끊겼어요, 오른쪽 점검로로! 검문소 막사에 군 보급 상자 남아 있어요 — 안테나 케이블도요.'],
   namsan:['📻 서하늘 · 무전','진짜 왔네요… 진짜로. 케이블카 매표소 지나 산길 따라 정상, 송신소예요. 부품·테이프·건전지·케이블만 있으면 돼요. 소리 내면 몰려와요, 조심해서 올라와요.']};
@@ -5526,7 +5638,7 @@ function useItem(id,s){
 }
 function hurtPlayer(z){if(Math.random()<.35)monoSay('hit');
   sfx('hurt');
-  const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1+ZT_DMG*(z.tier||0))*(1-gearDef())*DF().zd*(1-.06*skLv('tough'))*(1-upv('armor'));P.cause=z.type;P.hurt=.35;shake=7;
+  const t=ZT[z.type];if(t.boss){const dx=P.x-z.x,dy=P.y-z.y,l=hyp(dx,dy)||1;move(P,dx/l*34,dy/l*34);shake=Math.max(shake,10)}P.hp-=t.dmg*(1+(G.day-1)*.05)*(1+ZT_DMG*(z.tier||0))*(1-gearDef())*DF().zd*(1-.06*skLv('tough'))*(1-upv('armor'))*(z.bb?(ZT[z.type].boss?BB_BOSS_DMG:BB_ZDMG):1);P.cause=z.type;P.hurt=.35;shake=7;
   if(R()<(z.type==='dog'||z.type==='runner'?.3:.15)*(1-gearDef()*.5)*(1-treeVal('bleed'))){if(!P.bleed)toast('🩸 출혈! 붕대로 지혈하자 (멈추지 않으면 체력이 계속 준다)','red','bleed');P.bleed=Math.min(2,(P.bleed||0)+1);P.bleedT=60}
   if(z.type!=='dog'&&R()<.33*(1-gearBite())*(1-treeVal('bite'))){const a=9+(R()*7|0);P.inf=clamp(P.inf+a,0,100);toast(`물렸다! 감염 +${a}`,'red')}
   for(let i=0;i<6;i++)fx.push({k:'blood',x:P.x,y:P.y-12,vx:(R()-.5)*120,vy:(R()-.5)*120,t:0,life:.5});
@@ -5556,7 +5668,7 @@ function update(dt){
   if(mag>0){
     const l=hyp(mx,my);const ux=mx/l,uy=my/l;if(!closeView){P.fx=ux;P.fy=uy}
     const weak=P.food<=0||P.water<=0;
-    const load=bagWeight()/capKg(),spd=(run?150:sneak?55:95)*(1+treeVal('spd'))*(weak?.75:1)*(P.acidT>0?.6:1)*(0.5+.5*mag)*(1-.25*clamp((load-.6)/.4,0,1));
+    const load=bagWeight()/capKg(),spd=(P.bbFast>0?1.25:1)*(run?150:sneak?55:95)*(1+treeVal('spd'))*(weak?.75:1)*(P.acidT>0?.6:1)*(0.5+.5*mag)*(1-.25*clamp((load-.6)/.4,0,1));
     move(P,ux*spd*dt,uy*spd*dt);P.ph+=dt*spd*.12;
     P.stepT-=dt;if(P.stepT<=0){P.stepT=run?.35:sneak?.8:.6;noise(P.x,P.y,run?150:(sneak?12:42)*(1-.1*skLv('sneak')),run?1:0,'255,255,255');sfx('step',{run,vol:sneak?.35:1})}
   }
@@ -5570,7 +5682,7 @@ function update(dt){
   for(const z of Z)updateZ(z,dt,night);
   unstick(P,dt);for(const z of Z)if(!z.dead&&z.hp>0)unstick(z,dt);if(ALLY)unstick(ALLY,dt);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
+  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);bbTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);nvTick();
   for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
     const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
@@ -6235,7 +6347,7 @@ function saveGame(){
     const zones=Object.assign({},G.zoneSave||{});
     for(const id in ZONES){const L=zoneLists(id);if(L)zones[id]={conts:L.conts.map(c=>[c.empty?1:0,c.loot]),cars:L.cars.map(c=>c.fired?1:0)}}
     const d={v:2,at:Date.now(),
-      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,haRadio:G.haRadio||{},lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},tree:G.tree||[],bossDone:G.bossDone||{},homeNon:G.homeNon||0,mv:G.mv||null,stashes:G.stashes||{},stashAt:G.stashAt||'gangnam',chem:G.chem||{},bench:G.bench||{},up:G.up||{}},
+      G:{mode:G.mode||null,day:G.day,t:G.t,seed:G.seed,stash:G.stash,fac:G.fac,kills:G.kills,warned:G.warned||0,warn0:G.warn0||0,rain:!!G.rain,seenBri:G.seenBri||0,seenNon:G.seenNon||0,seenSin:G.seenSin||0,notes:G.notes||[],pev:G.pev||{},pevTalk:G.pevTalk||[],chap:G.chap||{},metHa:G.metHa||0,haRadio:G.haRadio||{},bb:G.bb||null,lastRob:G.lastRob||0,pevBarr:G.pevBarr||0,sq:G.sq||{},fs:G.fs||{},trackSub:G.trackSub||null,trackMain:G.trackMain??null,surv:G.surv,follow:G.follow||null,zone:G.zone,bodies:G.bodies,seenSub:G.seenSub||0,seenNam:G.seenNam||0,nest:G.nest||{},age:G.age||{},gas:G.gas||0,seen:G.seen||[],mood:G.mood||{},furn:G.furn||{},sk:G.sk||{},task:G.task,cnt:G.cnt||{},diff:G.diff||'normal',req:G.req||null,drop:G.drop||null,camps:G.camps||{},xp:G.xp||0,skp:G.skp||{},tree:G.tree||[],bossDone:G.bossDone||{},homeNon:G.homeNon||0,mv:G.mv||null,stashes:G.stashes||{},stashAt:G.stashAt||'gangnam',chem:G.chem||{},bench:G.bench||{},up:G.up||{}},
       P:{bleed:P.bleed||0,bleedT:P.bleedT||0,x:P.x,y:P.y,fx:P.fx,fy:P.fy,hp:P.hp,food:P.food,water:P.water,inf:P.inf,weapon:{id:P.weapon.id,dur:P.weapon.id==='fist'?0:P.weapon.dur},bag:P.bag,eq:P.eq,bat:P.bat,lay:P.lay},
       zones,floors,camera:{view:V3.view,yaw:V3.yaw,thirdView:V3.thirdView},area:G.area?{bx:G.area.b.x,by:G.area.b.y,f:G.area.f}:null,base:G.state==='base'};
     localStorage.setItem(SAVE_KEY,JSON.stringify(d));G.saveT=15;return true;
@@ -6387,6 +6499,7 @@ function goalSteps(){
     {t:'강남대로 북쪽 → 신사 가로수길',d:!!G.seenSin},
     {t:fsStepMkt(),d:fsKey()},
     {t:'신사 북쪽 끝 → 한남대교 건너기',d:!!G.seenBri},
+    {t:bbStepText(),d:bbDone()},
     {t:'한남대교 북단 → 남산 정상 송신소 찾기',d:!!G.seenNam},
     {t:`송신기 재료 — ${have.map(([k,h,v])=>`${ITEMS[k].n.replace('안테나 ','')} ${h}/${v}`).join(' · ')}${all('cable')?'':' (케이블은 한남대교 군 보급 상자)'}`,d:have.every(([k,h,v])=>h>=v)},
     {t:'송신소 📡에서 송신기 고치고 90초 버티기',d:false}];
@@ -6504,7 +6617,7 @@ function goalHud(){
 }
 // 나침반: 화면에서 북쪽(지도 위쪽, y가 작은 쪽)이 어느 방향인지. 2D는 늘 위, 3D는 카메라 회전만큼
 function compassTick(){const el=$('#compass');if(!el||!P)return;const a=v3on()?V3.yaw:0;const k=a.toFixed(3);if(el._k!==k){el._k=k;el.style.setProperty('--n',k+'rad')}}
-function hud(){viewSegSync();compassTick();
+function hud(){bbHud();viewSegSync();compassTick();
   enterBtnTick();bossBar();
   const tk=throwKind(),throwBtn=$('#bThrow'),throws=P.bag[tk]||0;
   const throwLabel=`던지기 · ${ITEMS[tk].n} ${throws}개`;

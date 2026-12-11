@@ -32,7 +32,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
     ok(Object.values(help).every(Boolean),`${vp.w}: 첫 시작에 게임 방법 ${JSON.stringify(help)}`);
     ok(await p.evaluate(()=>G&&G.state==='field'&&Z.length>0),`${vp.w}: 게임 시작·좀비 생성`);
     const goal=await p.evaluate(()=>{hud();const g=$('#goal'),r=g.getBoundingClientRect(),t=g.textContent;const o={show:r.height>0&&r.right<=innerWidth+1,first:t.includes('작업대'),sub:t.includes('첫날')&&!!$('#goal .qs')};
-      const f0=G.furn,s0=G.surv[SURV_ORDER[0]].st;G.furn={workbench:1};G.surv[SURV_ORDER[0]].st='base';G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=$('#goal .cur').textContent.includes('남산');G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;G.furn=f0;G.surv[SURV_ORDER[0]].st=s0;
+      const f0=G.furn,s0=G.surv[SURV_ORDER[0]].st;G.furn={workbench:1};G.surv[SURV_ORDER[0]].st='base';G.seenSub=1;hud();o.non=$('#goal .cur').textContent.includes('논현');G.seenNon=1;G.seenSin=1;G.seenBri=1;hud();o.next=/남산|돌파/.test($('#goal .cur').textContent);G.seenSub=0;G.seenBri=0;G.seenNon=0;G.seenSin=0;G.furn=f0;G.surv[SURV_ORDER[0]].st=s0;
       G.t=NIGHT+5;hud();o.night=/잠자기|자자/.test($('#goal').textContent);G.t=10;
       const open=GOALOPEN,toggle=$('#goal-toggle');toggle.click();o.toggle=GOALOPEN!==open;toggle.click();hud();return o});
     ok(Object.values(goal).every(Boolean),`${vp.w}: 목표 칸 ${JSON.stringify(goal)}`);
@@ -416,7 +416,7 @@ const url=process.argv[2]||'http://127.0.0.1:8795',out=process.argv[3];
       go('subway');Z=[];go('nonhyeon');r.non=G.zone==='nonhyeon'&&buildings.length>40&&buildings.some(b=>b.loot==='furn')&&buildings.some(b=>b.name==='영동시장');r.nReach0=reach();
       G.fs={};go('sinsa');r.gate=G.zone==='nonhyeon'&&G.state==='talk'&&$('#dialogue-name').textContent==='곽태수';closeDialogue();G.state='field';G.fs={paid:1,key:1};
       go('sinsa');r.sin=G.zone==='sinsa'&&trees.filter(t=>t.gk).length>20&&buildings.some(b=>b.loot==='clinic');r.siReach=reach();
-      {const gs=goalSteps();r.steps=gs.length===8&&gs[0].d&&gs[1].d&&gs[2].d}
+      {const gs=goalSteps();r.steps=gs.length===9&&gs[0].d&&gs[1].d&&gs[2].d}
       go('bridge');r.bridge=G.zone==='bridge';r.bReach=reach();
       go('namsan');r.nam=G.zone==='namsan';r.nReach=reach();
       saveGame();r.savedZone=readSave().G.zone==='namsan';
