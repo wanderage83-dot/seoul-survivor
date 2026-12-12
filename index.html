@@ -1491,6 +1491,40 @@ function blockProps(L){
 }
 /* 가구에 끼었을 때(최악의 경우): 빈 쪽으로 서서히 밀어낸다 */
 const UNSTICK_SPD=70;
+/* 몸끼리 통과하지 않기(2026-12-12): 나·동료·감염자·사람(NPC)이 서로의 반지름만큼 떨어진다.
+   w는 밀리는 몫: NPC 0(꿈쩍 않음), 나는 감염자·동료에게 밀리지 않는다. */
+function bodySep(){
+  const B=[],add=(o,k)=>{if(o&&Number.isFinite(o.x)&&!o.down&&!(o.hp<=0&&k==='z')){if(!o.r)o.r=k==='z'?11:10;B.push([o,k])}};
+  add(P,'p');if(ALLY)add(ALLY,'a');for(const c of HOMECREW||[])add(c,'c');for(const z of Z)if(z.hp>0)add(z,'z');
+  for(const n of [...(G.area?NPCS:[]),...sqNpcs(),...fsNpcs(),WANDER&&WANDER.zone===G.zone&&!G.area?WANDER:null,haneul()])add(n,'n');
+  const wt=(a,b)=>{if(a==='n')return 0;if(b==='n')return 1;if(a==='p')return b==='c'&&inHome()&&!RAID?.5:0;if(b==='p')return 1;return .5};
+  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const [a,ka]=B[i],[b,kb]=B[j];if(ka==='n'&&kb==='n')continue;
+    const dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r,dd=dx*dx+dy*dy;if(dd>=m*m)continue;
+    let d=Math.sqrt(dd),ux,uy;if(d<.01){const g=(i*7+j*13)%16/16*6.283;ux=Math.cos(g);uy=Math.sin(g);d=0}else{ux=dx/d;uy=dy/d}
+    const ov=m-d,wa=wt(ka,kb),wb=wt(kb,ka),s=wa+wb;if(!s)continue;
+    if(wa)move(a,-ux*ov*wa/s,-uy*ov*wa/s);if(wb)move(b,ux*ov*wb/s,uy*ov*wb/s)}
+}
+/* 거리 소품(가로등·벤치·볼라드·쓰레기봉투…)도 통과하지 않는다: 둘레 길이 끊기지 않는 칸만 막는다 */
+const DECO_FLAT=new Set(['pline','puddle','papers','wetFloor','cardboard']);
+const decoTall=id=>{if(DECO_FLAT.has(id))return false;const P2=DECO[id];if(!P2)return false;let top=0;for(const q of P2)top=Math.max(top,q[1]+q[4]);return top>=.3};
+let DECO_BLK={key:'',list:[]};const DECO_SETS={};const decoKey=()=>G?G.zone+'|'+G.seed:'';
+// 막아도 둘레(8칸)의 지나갈 수 있는 칸들이 서로 이어져 있으면 전체 길도 끊기지 않는다
+function simpleCell(q){const W=MW,x=q%W,y=q/W|0;if(x<1||y<1||x>=W-1||y>=MH-1)return false;
+  const ring=[q-W,q-W+1,q+1,q+W+1,q+W,q+W-1,q-1,q-W-1].map(v=>!solid[v]);
+  const seen=[0,0,0,0,0,0,0,0];let comp=0;
+  for(let e=0;e<8;e+=2){if(!ring[e]||seen[e])continue;comp++;const st=[e];seen[e]=1;while(st.length){const k=st.pop();for(const n of [(k+1)%8,(k+7)%8]){if(ring[n]&&!seen[n]&&(k%2===0||n%2===0)){seen[n]=1;st.push(n)}}}}
+  return comp<=1}
+function decorBlock(){if(G.area||!G.seed)return;const key=goKey()+'|'+G.seed;
+  DECO_C=null;const L=decorList(),list=[],keep=new Set(),ban=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)keep.add((y+j)*MW+x+i)};
+  // 뒤질 것·차·문·구역 연결점·출구 둘레는 막지 않는다
+  for(const c of conts){if(c.car){const k=c.car;for(let j=k.y-1;j<=k.y+(k.h||1);j++)for(let i=k.x-1;i<=k.x+(k.w||1);i++)keep.add(j*MW+i)}else ban(c.x/T|0,c.y/T|0,1)}
+  for(const b of buildings)if(b.door)ban(b.door.x,b.door.y,1);for(const l of links)ban(l.x,l.y,2);for(const e of exits||[])ban(e.x,e.y,2);
+  if(G.zone==='gangnam')ban(HOME_TILE.x,HOME_TILE.y,2);
+  for(const d of L){if(!decoTall(d.id))continue;const q=(d.y|0)*MW+(d.x|0);if(keep.has(q))continue;if(solid[q]){if((DECO_SETS[decoKey()]||new Set()).has(q))list.push(q);continue}
+    if(!simpleCell(q))continue;solid[q]=1;list.push(q);d.block=1}
+  DECO_BLK={key,list};const S2=DECO_SETS[decoKey()]||(DECO_SETS[decoKey()]=new Set());for(const q of list)S2.add(q);if(list.length){flowD=null;for(const o of [P,ALLY,...Z])if(o&&hitsSolid(o.x,o.y,o.r||12))freeSpot(o)}}
+function decorBlockTick(dt){if(!G||G.area)return;DECO_BLK.t=(DECO_BLK.t||0)-dt;if(DECO_BLK.t>0)return;DECO_BLK.t=.5;
+  const key=goKey()+'|'+G.seed;if(DECO_BLK.key!==key||DECO_BLK.list.some(q=>!solid[q]))decorBlock()}
 function unstick(e,dt){
   const r=e.r||12;if(!hitsSolid(e.x,e.y,r)){e.stkT=0;return false}
   e.stkT=(e.stkT||0)+dt;let best=null;
@@ -2937,6 +2971,11 @@ function hitsSolid(x,y,r){
   }
   return false;
 }
+// 벽만(거리 소품은 넘어간다): 침 같은 날아가는 것
+function hitsWall(x,y,r){const DB=!G.area&&DECO_SETS[decoKey()];if(!DB||!DB.size)return hitsSolid(x,y,r);
+  const x0=(x-r)/T|0,x1=(x+r)/T|0,y0=(y-r)/T|0,y1=(y+r)/T|0;
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){if(tx<0||ty<0||tx>=MW||ty>=MH)return true;const q=ty*MW+tx;
+    if(solid[q]&&!DB.has(q)){const nx=clamp(x,tx*T,tx*T+T),ny=clamp(y,ty*T,ty*T+T);if((x-nx)**2+(y-ny)**2<r*r)return true}}return false}
 function move(e,dx,dy){let ok=0;if(dx&&!hitsSolid(e.x+dx,e.y,e.r)){e.x+=dx;ok++}if(dy&&!hitsSolid(e.x,e.y+dy,e.r)){e.y+=dy;ok++}return ok}
 function los(x0,y0,x1,y1){
   const d=hyp(x1-x0,y1-y0),n=Math.ceil(d/10);
@@ -3060,7 +3099,7 @@ document.getElementById('cv').addEventListener('pointermove',e=>{
   const dx=e.clientX-TAPD.x,dy=e.clientY-TAPD.y;
   if(TAPD.yaw!==null){
     if(!TAPD.drag&&hyp(dx,dy)<6)return;
-    TAPD.drag=1;setOrbit(TAPD.yaw-dx*.012);
+    TAPD.drag=1;setOrbit(TAPD.yaw+dragDir()*dx*.012);
     return;
   }
   if(!TAPD.drag&&hyp(dx,dy)<14)return;TAPD.drag=1;
@@ -3076,6 +3115,10 @@ document.getElementById('cv').addEventListener('lostpointercapture',tapEnd);
 document.getElementById('cv').addEventListener('contextmenu',e=>e.preventDefault());
 const orbitControls=$('#cam-controls'),orbitAngle=$('#cam-angle');
 const ORBIT_STEP=Math.PI/12;
+// 시점 끌기 방향(2026-12-12): 기본은 끄는 쪽으로 화면이 따라 도는 방향(예전과 반대), 설정에서 바꾼다
+const DRAG_KEY='seoul-survivor-dragdir';let DRAG_REV=(()=>{try{return localStorage.getItem(DRAG_KEY)!=='old'}catch(e){return true}})();
+const dragDir=()=>DRAG_REV?1:-1;
+function dragSet(rev){DRAG_REV=!!rev;try{localStorage.setItem(DRAG_KEY,rev?'rev':'old')}catch(e){}}
 function setOrbit(yaw){
   const turn=2*Math.PI;
   V3.yaw=((yaw%turn)+turn)%turn;
@@ -3109,7 +3152,7 @@ function orbitDrag(target,button){
     if(!drag.moved&&Math.abs(dx)<5)return;
     drag.moved=true;
     if(button===0)angleDragged=true;
-    setOrbit(drag.yaw-dx*.012);
+    setOrbit(drag.yaw+dragDir()*dx*.012);
   });
   const stop=e=>{if(drag?.id===e.pointerId)drag=null};
   target.addEventListener('pointerup',stop);
@@ -5435,7 +5478,7 @@ function spitTick(dt){
   if(Z.some(z=>z.blown&&z.hp<=0))Z=Z.filter(z=>!(z.blown&&z.hp<=0));
   if(!SPIT.length)return;const k=goKey();
   for(const s of SPIT){if(s.key!==k){s.life=0;continue}s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
-    if(hitsSolid(s.x,s.y+10,3)){s.life=0;decals.push({x:s.x,y:s.y+10,r:7,a:0,acid:1});continue}
+    if(hitsWall(s.x,s.y+10,3)){s.life=0;decals.push({x:s.x,y:s.y+10,r:7,a:0,acid:1});continue}
     if(hyp(P.x-s.x,P.y-10-s.y)<P.r+6){s.life=0;const dm=11*(1+(G.day-1)*.05)*(s.zt||1)*(1-gearDef())*DF().zd*(1-.06*skLv('tough'))*(1-upv('armor'));P.hp-=dm;P.hurt=.3;P.cause='spitter';
       P.acidT=2;if(R()<.75*(1-gearBite())){P.inf=clamp(P.inf+6,0,100);toast('산성 침에 맞았다! 감염 +6 · 걸음이 느려진다','red','spit')}else toast('산성 침에 맞았다! 걸음이 느려진다','red','spit');
       for(let i=0;i<6;i++)fx.push({k:'spark',x:P.x,y:P.y-12,vx:(R()-.5)*90,vy:(R()-.5)*90,t:0,life:.35,col:'#9be05a'});sfx('hurt')}}
@@ -5704,11 +5747,7 @@ function update(dt){
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
   allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);bbTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);nvTick();
-  for(let i=0;i<Z.length;i++)for(let j=i+1;j<Z.length;j++){
-    const a=Z[i],b=Z[j],dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);
-    if(d>0&&d<22){const p=(22-d)/2,ux=dx/d,uy=dy/d;move(a,-ux*p,-uy*p);move(b,ux*p,uy*p)}
-  }
-  for(const z of Z){const dx=z.x-P.x,dy=z.y-P.y,d=hyp(dx,dy);if(d>0&&d<20){move(z,dx/d*(20-d),dy/d*(20-d))}}
+  bodySep();decorBlockTick(dt);
   // 소리 표시
   for(const n of noises)n.t+=dt;noises=noises.filter(n=>n.t<.8);
   // 폭죽
@@ -5857,6 +5896,7 @@ function settingsScreen(back){
   ${row('소리',SND.on?'켜짐':'꺼짐','setSound(!SND.on)')}
   ${volume('music','배경음악')}
   ${volume('effects','효과음')}
+  ${row('시점 끌기 방향',DRAG_REV?'끄는 쪽으로 돌기':'반대로 돌기','dragSet(!DRAG_REV)')}
   ${row('자동 공격',AUTO.on?'켜짐':'꺼짐','autoSet(!AUTO.on)')}
   ${row('놀래키기(호러)',HORROR.on?'켜짐':'꺼짐','horrorSet(!HORROR.on)')}
   ${row('혼잣말',MONO.on?'켜짐':'꺼짐','monoSet(!MONO.on)')}
@@ -7862,7 +7902,7 @@ let DECO_C=null;
 function decorList(){
   const key=goKey()+'|'+G.seed+'|'+decals.length;if(DECO_C&&DECO_C.key===key)return DECO_C.list;
   if(G.area){DECO_C={key,list:G.area.interior?.props||[]};return DECO_C.list}
-  const o=[],H=(x,y,s)=>hashF(x*1.37+s*7.1,y*2.11+s*3.3),at=(x,y)=>x<0||y<0||x>=MW||y>=MH?-1:tile[y*MW+x],sd=(x,y)=>x<0||y<0||x>=MW||y>=MH||solid[y*MW+x];
+  const DB=DECO_SETS[decoKey()]||new Set(),o=[],H=(x,y,s)=>hashF(x*1.37+s*7.1,y*2.11+s*3.3),at=(x,y)=>x<0||y<0||x>=MW||y>=MH?-1:tile[y*MW+x],sd=(x,y)=>x<0||y<0||x>=MW||y>=MH||solid[y*MW+x]&&!DB.has(y*MW+x);
   const bad=new Set(),ban=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)bad.add((y+j)*MW+x+i)};
   for(const c of conts)ban(c.x/T|0,c.y/T|0,1);for(const b of buildings)if(b.door)ban(b.door.x,b.door.y,1);for(const l of links)ban(l.x,l.y,2);for(const e of exits)ban(e.x,e.y,2);
   if(!G.area&&G.zone==='gangnam')ban(HOME_TILE.x,HOME_TILE.y,2);if(!G.area)for(const n of nests())ban(n.x/T|0,n.y/T|0,1);
@@ -7903,7 +7943,7 @@ function decorList(){
   }
   const district=o.slice();
   for(let y=1;y<MH-1;y++)for(let x=1;x<MW-1;x++){const i=y*MW+x;if(bad.has(i))continue;const t=tile[i],h=H(x,y,1),h2=H(x,y,2);
-    if(solid[i])continue;
+    if(solid[i]&&!DB.has(i))continue;
     if(isStreet()){
       if(t===1){const rd=roadDir(x,y,[0,4]);
         if(rd>=0){if(h<.32&&spaced('L',x,y,6))add('lamp',x,y,rd);else if(h<.36&&spaced('S',x,y,14))add('signal',x,y,rd);else if(at(x,y+1)===4||at(x,y-1)===4||at(x-1,y)===4||at(x+1,y)===4){if(h<.5&&spaced('B',x,y,16))add('busstop',x,y,(rd+2)%4)}else if(h<.385)add('bollard',x,y);else if(h<.405)add('hydrant',x,y)}
