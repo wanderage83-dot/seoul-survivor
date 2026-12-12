@@ -11,7 +11,7 @@ const r=await p.evaluate(async()=>{const r={};newGame('normal');SMSQ.length=0;sm
   const ids=['box','firepit','workbench','wbench','sewbench','gunbench','medbench'];
   r.models=ids.every(id=>VOX3D.has(id)&&Array.isArray(VOXF[id])&&VOXF[id].length>=10);
   // 모델이 가구 칸 안에 들어간다(바닥 위, 칸 반쯤 넘침까지)
-  r.fit=ids.every(id=>{const a=FURN[id].at;return VOXF[id].every(q=>q[1]>=0&&q[0]>=-a[2]/2-.1&&q[0]+q[3]<=a[2]/2+.1&&q[2]>=-a[3]/2-.1&&q[2]+q[5]<=a[3]/2+.1&&q[1]+q[4]<1.8)});
+  r.fit=ids.every(id=>{const a=FURN[id].at;return voxFit(id).every(q=>q[1]>=0&&q[0]>=-a[2]/2-.1&&q[0]+q[3]<=a[2]/2+.1&&q[2]>=-a[3]/2-.1&&q[2]+q[5]<=a[3]/2+.1&&q[1]+q[4]<1.8)});
   r.glow=VOXF.firepit.some(q=>q[7]);
   G.furn={workbench:1,wbench:1,sewbench:1,gunbench:1,medbench:1};enterHome();r.ready=await __until(()=>V3.ready&&V3.props,8000);
   await new Promise(z=>setTimeout(z,300));

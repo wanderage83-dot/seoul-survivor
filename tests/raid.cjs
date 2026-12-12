@@ -13,9 +13,9 @@ for(const [w,h] of [[390,844],[844,390],[1280,720]]){const errs=[];const p=await
     const q=hud.getBoundingClientRect();r.hudFit=q.left>=0&&q.right<=innerWidth+1&&q.top>=0&&q.bottom<innerHeight*.6;
     RAID.t=RAID.lead;// 바로 올라오게
     const t0=performance.now();while(!(RAID&&RAID.at)&&performance.now()-t0<15000)await wait(100);
-    r.banging=!!(RAID&&RAID.at);const z=Z.find(z=>z.raid&&z.y>d.y*T);r.seen=!!z&&sightB[(z.y/T|0)*MW+(z.x/T|0)]===0;
+    r.banging=!!(RAID&&RAID.at);const z=Z.filter(z=>z.raid&&z.y>d.y*T).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];r.seen=!!z&&sightB[(z.y/T|0)*MW+(z.x/T|0)]===0;
     // 문틈 찌르기
-    if(z){z.hp=999;z.max=999;P.fx=0;P.fy=1;P.atkCd=0;P.sta=100;attack();r.stab=z.hp<999}
+    if(z){z.hp=999;z.max=999;{const k=Math.hypot(z.x-P.x,z.y-P.y)||1;P.fx=(z.x-P.x)/k;P.fy=(z.y-P.y)/k}P.atkCd=0;P.sta=100;attack();r.stab=z.hp<999}
     // 문틈으로도 감염자가 나를 못 친다(거리)
     r.safe=Z.filter(z=>z.raid).every(z=>hyp(z.x-P.x,z.y-P.y)>z.r+P.r+9);
     // 가방 나무판으로 덧대기

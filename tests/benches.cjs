@@ -42,9 +42,10 @@ ok(atk,`${w}: 날 세우기가 근접 피해에 반영`);
 // 화면: 건설 탭 「작업대·강화」 — 가로로 넘치지 않고 단추가 보임, 방에서 작업대 누르면 그 화면
 const ui=await p.evaluate(async()=>{const o={};enterHome(true);await new Promise(z=>setTimeout(z,100));o.furn=['wbench','gunbench','medbench','sewbench'].every(id=>furnList().includes(id));
  const rs=['wbench','gunbench','medbench','sewbench','workbench','box','bed','firepit'].map(furnRect);o.noOverlap=rs.every((a,i)=>rs.every((c,j)=>i===j||a.x+a.w<=c.x||c.x+c.w<=a.x||a.y+a.h<=c.y||c.y+c.h<=a.y));
- useFurn('gunbench');await new Promise(z=>setTimeout(z,100));o.tab=G.tab==='fac'&&G.bcat==='upg'&&!!document.querySelector('.it.bench');
- o.rows=document.querySelectorAll('.it.bench').length===5&&document.querySelectorAll('.it.upg').length===8;
+ useFurn('gunbench');await new Promise(z=>setTimeout(z,100));o.tab=G.station==='gunbench'&&G.tab==='craft'&&!!document.querySelector('.it.bench');
+ o.rows=document.querySelectorAll('.it.bench').length===1&&document.querySelectorAll('.it.upg').length===Object.values(UPG).filter(u=>u.b==='gunbench').length&&!/건설/.test(document.querySelector('#modal').innerText.split('\n').slice(0,6).join(' '));
  o.noX=[...document.querySelectorAll('.it.bench,.it.upg')].every(e=>{const r=e.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=-1})&&document.documentElement.scrollWidth<=innerWidth+1;
+ leaveBase();useFurn('box');G.tab='fac';G.bcat='upg';renderBase();o.box=document.querySelectorAll('.it.bench').length===5&&document.querySelectorAll('.it.upg').length===8;o.next=[...document.querySelectorAll('.it.bench small')].every(e=>(e.textContent.match(/Lv\d/g)||[]).length<=1);
  const btn=[...document.querySelectorAll('.it.upg button')].find(b=>!b.disabled&&b.textContent==='강화');const before=JSON.stringify(G.up);btn&&btn.click();o.click=!!btn&&JSON.stringify(G.up)!==before;
  return o});
 ok(Object.values(ui).every(Boolean),`${w}: 작업대·강화 화면 ${JSON.stringify(ui)}`);
