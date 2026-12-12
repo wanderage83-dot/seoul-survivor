@@ -2097,7 +2097,7 @@ const TALL_H=50,TALL_FRAME_H=52;
 const streetCharacters=()=>G&&!G.area&&isStreet();
 // 인물 크기: 거리는 차·상가에 맞춰, 실내·지하는 벽(높이 1.6)보다 작게
 const indoorCharacters=()=>G&&(G.area||G.zone==='subway');
-const INDOOR_CAM=.42,INDOOR_ZOOM2D=1.35;// 실내·지하: 3D 카메라 거리 ×.42, 2D 확대 ×1.35
+const INDOOR_CAM=.42,INDOOR_ZOOM2D=1.35,INDOOR_PORT={pitch:.6,dist:1.05,ahead:.24};// 실내·지하: 3D 카메라 거리 ×.42, 2D 확대 ×1.35
 const characterScale2D=()=>streetCharacters()?.64:indoorCharacters()?.8:1;
 const characterScale3D=()=>streetCharacters()?.43:indoorCharacters()?.46:1;
 const characterMark2D=h=>h-TALL_H*(1-characterScale2D());
@@ -8115,11 +8115,13 @@ function v3PlayerCamera(tx,tz){
   if(camera.fov!==fov||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()}
   let dist,aimX,aimY,aimZ;
   if(view==='orbit'){
-    dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(home?.5:indoorCharacters()?INDOOR_CAM:1);// 실내는 비율은 그대로 두고 카메라를 당겨 인물을 크게
-    const pitch=home?.92:.79,rx=home?0:-.12*dist,rz=Math.cos(pitch)*dist;
+    // 세로 화면 실내(2026-12-12): 카메라를 낮추고(pitch↓) 앞을 겨눠 내가 화면 아래쪽에 오고 앞쪽이 멀리 보이게
+    const port=!home&&indoorCharacters()&&W<H,pk=port?INDOOR_PORT:null;
+    dist=clamp(Math.max(11/(.536*W/H),30),24,52)/ZL*(home?.5:indoorCharacters()?INDOOR_CAM:1)*(pk?pk.dist:1);// 실내는 비율은 그대로 두고 카메라를 당겨 인물을 크게
+    const pitch=home?.92:pk?pk.pitch:.79,rx=home?0:-.12*dist,rz=Math.cos(pitch)*dist,ahead=pk?pk.ahead*dist:.6;
     const sx=(R()-.5)*shake*.02,sz=(R()-.5)*shake*.02;
     camera.position.set(tx+rx*co+rz*si+sx,Math.sin(pitch)*dist,tz+rz*co-rx*si+sz);
-    aimX=tx-.6*si;aimY=.15;aimZ=tz-.6*co;
+    aimX=tx-ahead*si;aimY=.15;aimZ=tz-ahead*co;
   }else{
     const first=view==='first',height=first?(streetCharacters()?.93:1.15):2.15;
     let x=tx,z=tz;
