@@ -16,7 +16,7 @@ for(const [w,h,mob] of [[390,844,1],[1280,720,0]]){const errs=[];const p=await b
     // 지도 누르기
     GO=null;openMap();const cv=$('#mapc'),cr=cv.getBoundingClientRect();const tx=(P.x/T+6)/MW,ty=(P.y/T)/MH;cv.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:cr.left+tx*cr.width,clientY:cr.top+ty*cr.height}));r.tapGo=G.state==='field'&&!!GO;GO=null;
     // 다른 구역: 돌아가는 길
-    G.fs={paid:1,key:1};travel(links.find(l=>l.to==='nonhyeon'));Z=[];G.state='field';openMap();const bb=[...document.querySelectorAll('#modal .mapbtns button')].find(x=>x.textContent.includes('거점 쪽'));r.backBtn=!!bb;if(bb){bb.click();r.backGo=!!GO}GO=null;
+    G.fs={paid:1,key:1};travel((links.find(l=>l.to==='nonhyeon')||{to:'nonhyeon',dest:'nG'}));Z=[];G.state='field';openMap();const bb=[...document.querySelectorAll('#modal .mapbtns button')].find(x=>x.textContent.includes('거점 쪽'));r.backBtn=!!bb;if(bb){bb.click();r.backGo=!!GO}GO=null;
     // 건물 안에서는 단추 없음
     return r});
   const bad=Object.entries(r).filter(([k,v])=>!v);console.log((bad.length||errs.length?'✗ ':'✓ ')+w+' '+JSON.stringify(r)+(errs.length?' '+errs.slice(0,2).join(' | '):''));if(bad.length||errs.length)fail++;await p.close()}

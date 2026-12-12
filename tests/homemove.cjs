@@ -17,7 +17,7 @@ const r=await p.evaluate(async()=>{const o={};newGame('normal');
  P.bag={water:1};relayout();
  o.s0=mvStep();G.furn.workbench=1;o.s1=mvStep();G.fac.barr=2;G.surv.yuna.st='base';o.s2=mvStep();
  o.choice=subChoices().includes('move');G.trackSub='move';o.info=subInfo('move').t;
- const l=links.find(l=>l.to==='nonhyeon');travel(l);o.zone=G.zone;const nb=nhomeB();o.nb=!!nb&&nb.floors>=2;o.tgt=!!sqTarget();
+ const l=(links.find(l=>l.to==='nonhyeon')||{to:'nonhyeon',dest:'nG'});travel(l);o.zone=G.zone;const nb=nhomeB();o.nb=!!nb&&nb.floors>=2;o.tgt=!!sqTarget();
  enterFloor(nb,nb.floors,false);Z.length=0;taskTick();o.clear=mvStep();
  exitToStreet&&exitToStreet();o.out=!G.area;
  P.x=(nb.door.x+.5)*T;P.y=(nb.door.y+.8)*T;o.noKit=enterTarget()&&!enterTarget().move;
@@ -30,7 +30,7 @@ const r=await p.evaluate(async()=>{const o={};newGame('normal');
  // 저장·불러오기: 논현 거점 방 안에서
  enterHome();saveGame();loadGame();o.loadZone=G.zone;o.loadHome=inHome();homeOut();o.loadOut=G.zone==='nonhyeon'&&nearHome();
  // 강남 문도 그대로
- travel(links.find(l=>l.to==='gangnam'));o.gz=G.zone;P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;o.gHome=nearHome();enterHome();o.gStash=G.stash.can===7&&!G.stash.anti&&G.stashAt==='gangnam';openBase();G.tab='pack';renderBase();o.who=/강남 창고/.test($('#modal').textContent)&&/논현 창고/.test($('#modal').textContent);$('#modal').classList.remove('on');G.state='field';homeOut();travel(links.find(l=>l.to==='nonhyeon'));{const b=nhomeB();P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T}enterHome();o.nStash=G.stash.anti===2&&!G.stash.can;homeOut();
+ travel(links.find(l=>l.to==='gangnam')||{to:'gangnam',dest:'gN'});o.gz=G.zone;P.x=(HOME_TILE.x+.5)*T;P.y=(HOME_TILE.y+.8)*T;o.gHome=nearHome();enterHome();o.gStash=G.stash.can===7&&!G.stash.anti&&G.stashAt==='gangnam';openBase();G.tab='pack';renderBase();o.who=/강남 창고/.test($('#modal').textContent)&&/논현 창고/.test($('#modal').textContent);$('#modal').classList.remove('on');G.state='field';homeOut();travel(links.find(l=>l.to==='nonhyeon'));{const b=nhomeB();P.x=(b.door.x+.5)*T;P.y=(b.door.y+.8)*T}enterHome();o.nStash=G.stash.anti===2&&!G.stash.can;homeOut();
  o.done=!subChoices().includes('move');
  return o});
 console.log(vp.width,JSON.stringify(r));

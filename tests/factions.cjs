@@ -10,7 +10,7 @@ const r=await p.evaluate(async(route)=>{const r={};try{newGame('normal');SMSQ.le
  const pages=()=>{while(DIALOGUE&&DIALOGUE.page<DIALOGUE.lines.length-1){DIALOGUE.page++;advanceDialogue()}};
  const btn=t=>[...document.querySelectorAll('#modal .wfoot button')].find(b=>b.textContent.includes(t));
  const talk=id=>{const o=fsNpcs().find(o=>o.id===id);P.x=o.x;P.y=o.y+20;G.state='field';interact();pages();return G.state==='talk'&&$('#dialogue-name').textContent};
- travel(links.find(l=>l.to==='nonhyeon'));Z=[];r.non=G.zone==='nonhyeon';
+ travel((links.find(l=>l.to==='nonhyeon')||{to:'nonhyeon',dest:'nG'}));Z=[];r.non=G.zone==='nonhyeon';
  const ns=fsNpcs();r.npcs=['tae','gang','misuk'].every(id=>ns.some(o=>o.id===id))&&ns.every(o=>walk(o.x/T|0,o.y/T|0));
  r.step=goalSteps().some(s=>s.t.includes('철거반')&&!s.d);
  // 길이 막혀 있다

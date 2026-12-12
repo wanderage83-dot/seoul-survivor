@@ -26,6 +26,6 @@ const r=await p.evaluate(()=>{const r={};try{
  }catch(e){r.err=e.message+' @'+(e.stack||'').split('\n')[1]}return r});
 // 개발판(?demo 없음)은 제한 없음
 await p.goto(URL+'/?view=2d');await p.waitForFunction(()=>typeof newGame==='function');
-r.dev=await p.evaluate(()=>{newGame('normal');SMSQ.length=0;smsNext();G.state='field';const l=links.find(l=>l.to==='nonhyeon');if(!l)return DEMO===false;travel(l);return DEMO===false&&G.state!=='over'});
+r.dev=await p.evaluate(()=>{newGame('normal');SMSQ.length=0;smsNext();G.state='field';const l=(links.find(l=>l.to==='nonhyeon')||{to:'nonhyeon',dest:'nG'});travel(l);return DEMO===false&&G.state!=='over'});
 const bad=Object.entries(r).filter(([k,v])=>!v||k==='err');console.log((bad.length||errs.length?'✗ ':'✓ ')+w+'x'+h+' '+JSON.stringify(r)+(errs.length?' '+errs.slice(0,3).join(' | '):''));if(bad.length||errs.length)fail++;await p.close()}
 await b.close();if(fail){console.log('체험판 실패');process.exit(1)}console.log('체험판 통과')})();

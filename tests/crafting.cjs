@@ -58,7 +58,7 @@ async function checkCrafting(page) {
 
     leaveBase();
     G.fs = {paid: 1, key: 1};
-    travel(links.find(l => l.to === 'nonhyeon'));
+    travel(links.find(l => l.to === 'nonhyeon')||{to:'nonhyeon',dest:'nG'});
     result.shortcut = craftStage() === 2 && !G.seenSub;
     Z = [];
     prepare({wood:5, scrap:3, tape:2, fitting:1, cloth:5}, G.stash);
