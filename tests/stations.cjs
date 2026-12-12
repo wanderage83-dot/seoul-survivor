@@ -16,8 +16,14 @@ const r=await p.evaluate(async()=>{const r={},wait=ms=>new Promise(z=>setTimeout
  r.fireList=craftList(false).length>=0&&RECIPES.filter(x=>stationOk(x)).every(x=>x.c==='food'||x.c==='prep');
  const wbn=await open('wbench');r.benchOnly=!wbn.tabs.length&&q('.it.bench').length===1&&RECIPES.filter(x=>stationOk(x)).every(x=>x.bench&&x.bench[0]==='wbench');
  leaveBase();
- // 작업대 줄: 아래 한 줄, 문 왼쪽, 한 칸짜리
- const rs=['workbench','wbench','sewbench'].map(furnRect);r.row=rs.every(a=>a.y===rs[0].y)&&['wbench','sewbench','gunbench','medbench'].every(id=>FURN[id].at[2]===1&&FURN[id].at[3]===1&&FURN[id].at[1]===FURN.workbench.at[1]);
+ // 작업대: 벽에 붙지 않고(둘레 한 칸 비움) 서로 한 칸 넘게 떨어져 있다
+ const B=['workbench','wbench','sewbench','gunbench','medbench'].map(id=>FURN[id].at);
+ r.row=B.every(a=>a[0]>=1&&a[1]>=1&&a[0]+a[2]<=HR.w-1&&a[1]+a[3]<=HR.h-1)&&B.every((a,i)=>B.every((c,j)=>i===j||a[0]+a[2]+1<=c[0]||c[0]+c[2]+1<=a[0]||a[1]+a[3]+1<=c[1]||c[1]+c[3]+1<=a[1]));
+ // 동료가 돌아다닌다: 걷다가 가구 앞에 멈춰 머물고(이모지), 가구·벽 칸에 들어가지 않는다
+ for(const id of ['gangseok','malsun','jisu'])G.surv[id]&&(G.surv[id].st='base');homeCrew();{const st=HOMECREW.map(c=>[c.x,c.y]);let at=0,bad=0;
+  for(let i=0;i<60*40;i++){crewIdle(1/60);for(const c of HOMECREW){if(c.emo)at=1;if(hitsSolid(c.x,c.y,8))bad++}}
+  r.wander=HOMECREW.every((c,i)=>c.goal)&&HOMECREW.some((c,i)=>hyp(c.x-st[i][0],c.y-st[i][1])>T)&&at&&!bad}
+ G.surv.malsun.st='lost';G.surv.jisu.st='lost';
  // 동료: 눌러도 대화가 열리지 않고, 「대화」 단추가 뜬다
  G.surv.gangseok.st='base';homeCrew();await wait(60);const c=HOMECREW[0];r.crew=!!c;
  if(c){P.x=c.x+30;P.y=c.y;const t=pickTarget({x:c.x,y:c.y-6});r.pickCrew=!!t&&!!t.crew;actDo(t);r.noTalk=G.state==='field';const et=enterTarget();r.talkBtn=!!et&&et.crew&&/대화/.test(et.name);

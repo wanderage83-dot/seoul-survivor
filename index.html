@@ -3329,7 +3329,7 @@ function goTo(sx,sy,run){
   t.run=!!run;t.key=goKey();t.re=.3;t.st=0;t.lx=P.x;t.ly=P.y;t.born=performance.now();GO=t;return true;
 }
 // 눌러서 간 곳에 닿았을 때: 동료면 곁에 멈추기만(대화는 「💬 대화」 단추로), 가구면 그 가구, 그 밖은 interact
-function actDo(t){if(t.crew){const c=nearCrewHome();if(c&&!RAID){const d=hyp(c.x-P.x,c.y-P.y)||1;P.fx=(c.x-P.x)/d;P.fy=(c.y-P.y)/d}return}if(t.furn&&inHome()){if(nearDoor()){raidRepair();return}useFurn(t.furn);return}interact()}
+function actDo(t){if(t.crew){const c=nearCrewHome();if(c&&!RAID){c.talkT=4;const d=hyp(c.x-P.x,c.y-P.y)||1;P.fx=(c.x-P.x)/d;P.fy=(c.y-P.y)/d}return}if(t.furn&&inHome()){if(nearDoor()){raidRepair();return}useFurn(t.furn);return}interact()}
 function goStep(dt){
   const t=GO;if(t.key!==goKey()){GO=null;return null}
   if(t.kind==='z'){
@@ -3995,7 +3995,7 @@ function furnArt(id){
 function drawFArt(id,cx,by,S=2){const c=furnArt(id);if(!c)return;ctx.imageSmoothingEnabled=false;ctx.drawImage(c,Math.round(cx-c.width*S/2),Math.round(by-c.height*S),c.width*S,c.height*S)}
 // 방 소품: 늘 있는 장식 + 창고에 있는 만큼 보이는 것
 const ROOM_PROPS=[
-  {id:'rug',at:[6.2,3.4],flat:1},{id:'plant',at:[14.4,1.2]},{id:'poster',at:[4.5,-.6],wall:1},{id:'chair',at:[1,7.3],need:()=>hasF('workbench')},{id:'trash',at:[14.5,4.6]},
+  {id:'rug',at:[6.2,3.4],flat:1},{id:'plant',at:[14.4,1.2]},{id:'poster',at:[4.5,-.6],wall:1},{id:'chair',at:[2.6,6.4],need:()=>hasF('workbench')},{id:'trash',at:[14.5,4.6]},
   {id:'jugs',at:[13.6,7.4],need:()=>(G.stash.water||0)>=3},{id:'cans',at:[12,7.5],need:()=>((G.stash.can||0)+(G.stash.ramen||0)+(G.stash.spam||0))>=4},
   {id:'lumber',at:[10.4,7.5],need:()=>(G.stash.wood||0)>=5},{id:'medbox',at:[8.6,-.5],wall:1,need:()=>((G.stash.bandage||0)+(G.stash.anti||0))>=2}
 ];
@@ -4010,7 +4010,7 @@ const FURN={
   bed:{n:'침낭',ic:'🛏',at:[1,0,2,1],col:'#4a5a7a',use:'sleep',d:'잠자기'},
   box:{n:'창고 상자',ic:'📦',at:[7,0,1,1],col:'#8a6a44',use:'pack',d:'창고·상태'},
   firepit:{n:'간이 화로',ic:'🔥',at:[11,0,1,1],col:'#6a4a3a',use:'cook',d:'손질·요리'},
-  workbench:{n:'작업대',ic:'🛠',at:[0,8,2,1],col:'#7a5a36',use:'craft',d:'무기·도구·방어·의료 제작, 시설 짓기',need:{wood:2,scrap:1}},
+  workbench:{n:'작업대',ic:'🛠',at:[1,5,2,1],col:'#7a5a36',use:'craft',d:'무기·도구·방어·의료 제작, 시설 짓기',need:{wood:2,scrap:1}},
   stove:{n:'가스레인지',ic:'🍳',at:[12,0,2,1],col:'#9aa0a6',use:'cook',d:'부탄가스 1통으로 요리 4번(화로 3번)',need:{scrap:3,parts:1,butane:1}},
   bed2:{n:'매트리스 침대',ic:'🛌',at:[1,2,2,2],col:'#7a8aa8',use:'sleep',d:'잘 때 체력 +10 더',need:{cloth:4,wood:2,nail:2}},
   shelf:{n:'찬장',ic:'🗄',at:[9,0,2,1],col:'#6a5038',use:'pack',d:'창고 음식이 하룻밤 늦게 상한다',need:{wood:3,nail:2}},
@@ -4019,10 +4019,10 @@ const FURN={
   bunk:{n:'이층 침대',ic:'🛏',at:[13,2,2,2],col:'#6a7a5a',use:null,d:'동료 잠자리 +2',need:{wood:4,cloth:3,nail:3}},
   radio:{n:'무전기',ic:'📻',at:[13,5,1,1],col:'#3a4a3a',use:'ally',d:'생존자 신호를 하루 먼저 듣는다',need:{parts:2,battery:1,tape:1}},
   // 전문 작업대: 작업대에서 만든 가공 재료로 짓고, 레벨을 올리며 강화(UPG)를 연다. req={작업대 id: 필요 레벨}
-  wbench:{n:'무기 작업대',sn:'무기대',ic:'🗡',at:[2,8,1,1],col:'#6a4a3a',use:'upg',bench:1,d:'근접 무기·동료 무기 강화 · 야구방망이·삽·도끼 제작',need:{blank:3,fitting:1,scrap:3,nail:3},req:{workbench:1}},
-  sewbench:{n:'재봉 작업대',sn:'재봉대',ic:'🧵',at:[3,8,1,1],col:'#5a4a6a',use:'upg',bench:1,d:'방어구·동료 보호대 보강 · 패딩·헬멧·배낭·조끼 제작',need:{cloth:5,paddingkit:1,binding:2,wood:2},req:{workbench:1}},
-  gunbench:{n:'총기 작업대',sn:'총기대',ic:'🔫',at:[4,8,1,1],col:'#4a5058',use:'upg',bench:1,d:'총·활 손질과 탄약 압착 · 권총·산탄총 제작',need:{fitting:2,parts:3,scrap:3,tape:2},req:{workbench:2,wbench:1}},
-  medbench:{n:'의무 작업대',sn:'의무대',ic:'💊',at:[5,8,1,1],col:'#7a8a8a',use:'upg',bench:1,d:'응급 처치·면역 강화 · 소독 붕대·항생제 조제',need:{scrap:2,parts:2,cloth:3,bandage:2},req:{workbench:2}}
+  wbench:{n:'무기 작업대',sn:'무기대',ic:'🗡',at:[4,5,1,1],col:'#6a4a3a',use:'upg',bench:1,d:'근접 무기·동료 무기 강화 · 야구방망이·삽·도끼 제작',need:{blank:3,fitting:1,scrap:3,nail:3},req:{workbench:1}},
+  sewbench:{n:'재봉 작업대',sn:'재봉대',ic:'🧵',at:[1,7,1,1],col:'#5a4a6a',use:'upg',bench:1,d:'방어구·동료 보호대 보강 · 패딩·헬멧·배낭·조끼 제작',need:{cloth:5,paddingkit:1,binding:2,wood:2},req:{workbench:1}},
+  gunbench:{n:'총기 작업대',sn:'총기대',ic:'🔫',at:[3,7,1,1],col:'#4a5058',use:'upg',bench:1,d:'총·활 손질과 탄약 압착 · 권총·산탄총 제작',need:{fitting:2,parts:3,scrap:3,tape:2},req:{workbench:2,wbench:1}},
+  medbench:{n:'의무 작업대',sn:'의무대',ic:'💊',at:[5,7,1,1],col:'#7a8a8a',use:'upg',bench:1,d:'응급 처치·면역 강화 · 소독 붕대·항생제 조제',need:{scrap:2,parts:2,cloth:3,bandage:2},req:{workbench:2}}
 };
 /* 작업대 레벨·강화: G.bench={id:레벨}(지으면 1, 최대 BENCH_MAX), G.up={강화 id:단계}. 강화 상한 = 그 작업대 레벨×2(최대 10).
    비용은 레벨·단계가 오를수록 늘어난다(benchCost·upCost). 효과는 upv(k)=단계×per. */
@@ -4155,6 +4155,26 @@ function crewSpots(n){
   while(out.length<n)out.push({x:(HR.x+4+out.length*2.2)*T,y:(HR.y+3.5)*T});
   return out;
 }
+// 옥탑방 동료가 돌아다닌다(2026-12-12): 작업대·화로·소파·창고 앞이나 빈 자리로 걸어가 몇 초 머물고 다시 움직인다. 습격 중엔 멈춘다.
+const CREW_IDLE={spd:44,stay:[5,11],emo:{workbench:'🔨',wbench:'🗡',sewbench:'🧵',gunbench:'🔧',medbench:'💊',firepit:'🍲',stove:'🍳',shelf:'🥫',box:'📦',radio:'📻',sofa:'☕',lamp:'💡'},
+  pref:{gangseok:['workbench','wbench','gunbench','box'],jisu:['medbench','sewbench','shelf'],doyun:['workbench','sewbench','radio'],yuna:['radio','gunbench','sofa'],malsun:['firepit','stove','shelf']}};
+function crewFront(id){const a=FURN[id].at,cx=HR.x+a[0],cy=HR.y+a[1],c=[];for(let i=0;i<a[2];i++)c.push([cx+i,cy-1]);for(let i=0;i<a[2];i++)c.push([cx+i,cy+a[3]]);for(let j=0;j<a[3];j++)c.push([cx-1,cy+j],[cx+a[2],cy+j]);
+  return c.filter(([x,y])=>x>=HR.x&&x<HR.x+HR.w&&y>=HR.y&&y<HR.y+HR.h&&!solid[y*MW+x])}
+function crewPick(c){const taken=HOMECREW.filter(o=>o!==c&&o.goal).map(o=>o.goal.k),door=doorTile(),pr=CREW_IDLE.pref[c.id]||[],opts=[];
+  for(const id of furnList()){if(!CREW_IDLE.emo[id]||id==='lamp')continue;const f=crewFront(id)[0];if(!f)continue;const k=f[0]+','+f[1];if(taken.includes(k)||(c.goal&&c.goal.id===id))continue;opts.push({id,x:f[0],y:f[1],k,w:pr.includes(id)?4:1})}
+  for(let n=0;n<14&&opts.filter(o=>!o.id).length<2;n++){const x=HR.x+(R()*HR.w|0),y=HR.y+1+(R()*(HR.h-2)|0),k=x+','+y;if(solid[y*MW+x]||taken.includes(k)||hyp(x-door.x,y-door.y)<2.5)continue;opts.push({x,y,k,w:1.2})}
+  if(!opts.length)return null;let t=R()*opts.reduce((a,o)=>a+o.w,0);for(const o of opts){t-=o.w;if(t<=0)return o}return opts[0]}
+function crewIdle(dt){if(!inHome()||RAID||!HOMECREW.length)return;
+  for(const c of HOMECREW){c.r=c.r||10;if(c.down||c.inj){c.moving=false;continue}
+    if(c.talkT>0){c.talkT-=dt;c.moving=false;const d=hyp(P.x-c.x,P.y-c.y)||1;c.fx=(P.x-c.x)/d;c.fy=(P.y-c.y)/d;continue}
+    if(c.stay>0){c.stay-=dt;c.moving=false;continue}
+    if(!c.goal||c.arr){const g=crewPick(c);c.arr=0;if(!g){c.stay=3;continue}c.goal=g;c.emo='';c.D=bfs((g.x+.5)*T,(g.y+.5)*T);c.stk=0}
+    const g=c.goal,gx=(g.x+.5)*T,gy=(g.y+.5)*T,dd=hyp(gx-c.x,gy-c.y);
+    if(dd<4){c.arr=1;c.moving=false;const st=CREW_IDLE.stay;c.stay=st[0]+R()*(st[1]-st[0]);c.emo=g.id?CREW_IDLE.emo[g.id]:'';
+      if(g.id){const r=furnRect(g.id),fx=r.x+r.w/2-c.x,fy=r.y+r.h/2-c.y,k=hyp(fx,fy)||1;c.fx=fx/k;c.fy=fy/k}else{c.fx=0;c.fy=1}continue}
+    let v=fieldDir(c,c.D,gx,gy)||[gx-c.x,gy-c.y];const k=hyp(v[0],v[1])||1,sp=Math.min(dd,CREW_IDLE.spd*dt),ox=c.x,oy=c.y;c.fx=v[0]/k;c.fy=v[1]/k;
+    if(!move(c,c.fx*sp,c.fy*sp)){for(const a of [.7,-.7,1.5,-1.5]){const q=Math.cos(a),w=Math.sin(a);if(move(c,(c.fx*q-c.fy*w)*sp,(c.fx*w+c.fy*q)*sp))break}}
+    const m=hyp(c.x-ox,c.y-oy);c.moving=m>.2;c.ph=(c.ph||0)+dt*9;c.stk=m<sp*.25?(c.stk||0)+dt:0;if(c.stk>1.5){c.arr=1;c.stay=1}}}
 function homeCrew(){const ids=homeCrewIds(),sp=crewSpots(ids.length);HOMECREW=ids.map((id,i)=>({id,x:sp[i].x,y:sp[i].y,fx:0,fy:1,ph:0,hp:SURV[id].hp||1,down:crewHurt(id)?1:0,inj:crewHurt(id)?1:0}))}
 
 // 가구 제작법(작업대 말고는 작업대가 있어야 만든다)
@@ -5816,7 +5836,7 @@ function update(dt){
   for(const z of Z)updateZ(z,dt,night);
   unstick(P,dt);for(const z of Z)if(!z.dead&&z.hp>0)unstick(z,dt);if(ALLY)unstick(ALLY,dt);
   {let dead=0;for(const z of Z)if(z.burnT>0){z.burnT-=dt;z.hp-=9*dt;if(R()<.4)fx.push({k:'spark',x:z.x+(R()-.5)*10,y:z.y-14-R()*10,vx:(R()-.5)*20,vy:-50,t:0,life:.35,col:R()<.5?'#ff8a3a':'#ffd76a'});if(z.hp<=0){killZ(z);dead=1}}if(dead)Z=Z.filter(z=>z.hp>0)}
-  allyUpdate(dt);finalTick(dt);nestTick(dt);fsTick(dt);snTick(dt);bbTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
+  allyUpdate(dt);crewIdle(dt);finalTick(dt);nestTick(dt);fsTick(dt);snTick(dt);bbTick(dt);lurkTick(dt);horrorTick(dt);autoAtk();critterTick(dt);trapTick(dt);raidTick(dt);campRaidTick(dt);spitTick(dt);campStill(dt);dropTick(dt);wanderTick(dt);
   lightTick(dt,G.t>NIGHT-15||!!G.area||!!ZONES[G.zone].dark);nvTick();
   bodySep();decorBlockTick(dt);
   // 소리 표시
@@ -8182,7 +8202,7 @@ function v3charMarks(ents){
   for(const [k,o] of ents){if(k===13)continue;const q=v3proj(o.x,o.y,v3CharacterHeight(k,o));if(q.x<-30||q.x>W+30||q.y<-30||q.y>H+30||!v3MarkerVisible(o.x,o.y))continue;
     if(k===3){if(o.hp<o.max){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-12,q.y,24,3);ctx.fillStyle='#d9534a';ctx.fillRect(q.x-12,q.y,24*o.hp/o.max,3)}if(o.state!=='idle'){ctx.font='bold 14px sans-serif';ctx.fillStyle=o.state==='chase'?'#ff5a4a':'#ffd76a';ctx.fillText(o.state==='chase'?'!':'?',q.x,q.y-4)}continue}
     let name=null,badge=null,hp=null;
-    if(k===7){name=SURV[o.id]?SURV[o.id].n:'';if(o===ALLY)hp=[o.hp,allyMax(o.id)];if(o!==ALLY&&inHome()&&chemDue(o.id))badge='♥'}else if(k===8){name=SURV[o.id].n;badge='!'}else if(k===12){name=o.n;badge=o.badge??'?'}
+    if(k===7){name=SURV[o.id]?SURV[o.id].n+(o.emo&&o!==ALLY?' '+o.emo:''):'';if(o===ALLY)hp=[o.hp,allyMax(o.id)];if(o!==ALLY&&inHome()&&chemDue(o.id))badge='♥'}else if(k===8){name=SURV[o.id].n;badge='!'}else if(k===12){name=o.n;badge=o.badge??'?'}
     if(badge){const s=.5+.5*Math.sin(performance.now()/250);ctx.fillStyle=`rgba(255,215,106,${.6+.4*s})`;ctx.beginPath();ctx.arc(q.x,q.y-22,9,0,7);ctx.fill();ctx.fillStyle='#2a1f10';ctx.font='bold 13px sans-serif';ctx.fillText(badge,q.x,q.y-17)}
     if(name){ctx.font='bold 12px sans-serif';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(name,q.x,q.y-4);ctx.fillStyle='#cfe8ff';ctx.fillText(name,q.x,q.y-4)}
     if(hp&&hp[0]<hp[1]){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(q.x-14,q.y+2,28,3);ctx.fillStyle='#7fbf6a';ctx.fillRect(q.x-14,q.y+2,28*hp[0]/hp[1],3)}}
@@ -8547,7 +8567,7 @@ function winShafts3D(){const T3=V3.T;if(!V3.wsh){const g=new T3.ConeGeometry(1,1
     W.m.count=n;W.pm.count=n;W.m.instanceMatrix.needsUpdate=true;W.pm.instanceMatrix.needsUpdate=true}
   W.m.material.uniforms.col.value.setRGB(L.c[0]/255,L.c[1]/255,L.c[2]/255);W.m.material.uniforms.k.value=L.a*4.5;
   W.pm.material.color.setRGB(L.c[0]/255*L.a*3,L.c[1]/255*L.a*3,L.c[2]/255*L.a*3)}
-function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7){drawPerson(o,SURV[o.id].col,SURV[o.id].n,o.hp,allyMax(o.id));if(inHome()&&chemDue(o.id))chemBadge(o.x,o.y-40)}else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===13)drawCritter(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===17)drawStreetMotion2D(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
+function drawObj(k,o){if(k===0)drawBuilding(o);else if(k===1)drawCar(o);else if(k===2)drawTree(o);else if(k===3)drawZombie(o);else if(k===4)drawPlayer();else if(k===6)drawExit(o);else if(k===7){drawPerson(o,SURV[o.id].col,SURV[o.id].n+(o.emo&&o!==ALLY?' '+o.emo:''),o.hp,allyMax(o.id));if(inHome()&&chemDue(o.id))chemBadge(o.x,o.y-40)}else if(k===8)drawNpc(o);else if(k===12)drawWander(o);else if(k===13)drawCritter(o);else if(k===9)drawProp(o.k,o.x,o.y);else if(k===11)drawHomeObj(o);else if(k===14)drawInteriorProp(o);else if(k===15)drawFall(o);else if(k===17)drawStreetMotion2D(o);else if(k===16){const q=o;ctx.fillStyle='rgba(120,220,70,.35)';ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill();ctx.fillStyle='#b8ff6a';ctx.beginPath();ctx.arc(q.x,q.y,4,0,7);ctx.fill()}else drawFire(o)}
 /* ───────── 화면 분위기: 무채색 + 네온 (?look=noir, &rain=1) ─────────
    1차로 땅·건물·차·나무를 그린 뒤 화면 전체 채도를 빼고, 2차로 간판·피·아이템 반짝임·사람/좀비만 원래 색으로 다시 그린다.
    밤에는 살아 있는 간판이 어둠을 뚫고 빛나며 바닥에 번진다(NEON). 일부 간판은 꺼져 있거나 깜박인다. */
