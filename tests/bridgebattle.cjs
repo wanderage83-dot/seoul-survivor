@@ -11,12 +11,12 @@ const r=await p.evaluate(()=>{const r={};newGame('normal');SMSQ.length=0;G.state
  const gate=()=>{P.x=50.5*T;P.y=53.2*T;GO=null};
  const step=(n=1,dt=.05)=>{for(let i=0;i<n;i++){P.hp=100;P.inf=0;P.food=P.water=100;if(G.state==='field')update(dt)}};
  // 1) 준비 안 됨 → 되돌려 보냄 + 목록
- r.stepTxt=bbStepText().includes('0/4')||bbStepText().includes('/4');
+ r.stepTxt=/돌파 준비 [0-9]+\/8/.test(bbStepText());
  gate();step();r.push=P.y>=53.5*T&&G.state==='talk'&&$('#modal .bbreq')&&$('#modal').querySelectorAll('.bbreq .it.no').length>=3&&!BB;
  const rc=$('#modal .win').getBoundingClientRect();r.fitAsk=rc.left>=0&&rc.right<=innerWidth+1&&rc.bottom<=innerHeight+1;
  talkEnd();
  // 2) 준비 완료 → 시작 대화(동료 다섯)
- G.xp=lvXp(8);P.weapon={id:'axe',dur:50};P.eq.body='vest';P.bag.bandage=3;relayout();for(const id of SURV_ORDER)G.surv[id].st='base';G.surv.malsun.st='away';
+ G.xp=lvXp(17);P.weapon={id:'axe',dur:50};P.eq.body='vest';P.bag.bandage=5;relayout();G.fac.barr=4;G.furn={...(G.furn||{}),wbench:1,sewbench:1};G.bench={...(G.bench||{}),wbench:3,sewbench:3};G.up={...(G.up||{}),blade:4,armor:4};(G.cnt=G.cnt||{}).raid=5;for(const id of SURV_ORDER)G.surv[id].st='base';G.surv.malsun.st='away';
  r.ready=bbReady();G._bbAsk=0;gate();step();
  r.intro=G.state==='talk'&&!!BB&&HOMECREW.length===5&&DIALOGUE.lines.length===6;r.names=[];
  for(let i=0;i<DIALOGUE.lines.length;i++){r.names.push($('#dialogue-name').textContent);if(i<DIALOGUE.lines.length-1){DIALOGUE.page++;advanceDialogue()}}
