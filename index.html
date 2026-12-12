@@ -110,7 +110,7 @@ body.touch #hotbar b{display:none}
   #play-dock{gap:4px}
 }
 #hud button:focus-visible,#play-dock button:focus-visible{outline:2px solid #ffdbab;outline-offset:1px}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0;font-size:13px;text-align:left}.stats div{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08)}.stats b{color:var(--accent)}.best{font-size:12px;color:#ffd76a;margin:6px 0}.ach{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 8px}.ach i{font-style:normal;font-size:11px;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.06);color:#777}.ach i.on{background:rgba(230,185,76,.25);color:#ffd76a}.btn.diff b,.btn.diff small{display:block}.btn.diff small{font-size:11px;opacity:.75;font-weight:normal;margin-top:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0;font-size:13px;text-align:left}.stats div{display:flex;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.08)}.stats b{color:var(--accent)}.best{font-size:12px;color:#ffd76a;margin:6px 0}.ach{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 8px}.ach i{font-style:normal;font-size:11px;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.06);color:#777}.ach i.on{background:rgba(230,185,76,.25);color:#ffd76a}.btn.diff b,.btn.diff small{display:block}.btn.diff small{font-size:11px;opacity:.75;font-weight:normal;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.diff b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.diff b i{font-style:normal;font-weight:normal;font-size:.82em;opacity:.8}.diff b i.warn{color:#ffb38a;opacity:1}@media (max-width:420px){.diff small{font-size:10.5px}.diff b{font-size:13.5px}}
 #modal,#screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:rgba(0,0,0,.55);padding:10px}
 #modal.on,#screen.on{display:flex}
 .win{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -421,7 +421,7 @@ body.touch #mini{display:block;position:fixed;right:max(10px,env(safe-area-inset
 /* 생존 기록 */
 .runsetup .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:4px 0 8px}
 .runsetup .ru{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;min-width:0;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05)}
-.runsetup .ru small{font-size:11px;color:var(--dim);white-space:normal;line-height:1.3}
+.runsetup .ru small{font-size:11px;color:var(--dim);white-space:normal;line-height:1.3}.ru b,.ru small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.runsetup .ru small{display:block!important;white-space:nowrap!important}.ru b i{font-style:normal;font-weight:normal;font-size:.85em;color:#ffd36a}@media (max-width:420px){.runsetup .ru b{font-size:12.5px}.runsetup .ru small{font-size:10.5px}}@media (max-width:360px){.runsetup .ru{padding-left:6px;padding-right:6px}.runsetup .ru b{font-size:11.5px}.runsetup .ru small{font-size:10px}}
 .runsetup .ru.on{border-color:#ffd36a;background:rgba(255,211,106,.14)}
 .runsetup .ru.lock{opacity:.85}.runsetup .ru.lock:disabled{opacity:.45}
 .runsetup .rsec{font-weight:bold;margin-top:4px}.runsetup .rsec small{color:var(--dim);font-weight:normal;margin-left:6px}
@@ -723,9 +723,9 @@ const Z_GAIT={
 // 전용 그림을 읽는 동안에는 기존 도트를 색·크기만 바꿔 보여 준다.
 const ZVIS={spitter:{art:'z_screamer',filter:'hue-rotate(75deg) saturate(1.7)',tint:0xb8ff8a,s:1.05},bomber:{art:'z_runner',filter:'sepia(.5) hue-rotate(-20deg) saturate(2.4) brightness(1.08)',tint:0xffa070,s:1.22},brute:{art:'z_walker',filter:'brightness(.72) saturate(1.5) hue-rotate(-12deg)',tint:0xd07070,s:1.8}};
 const zArt=t=>ART['z_'+t]?'z_'+t:ZVIS[t]?ZVIS[t].art:'z_'+t;
-const DIFFS={easy:{n:'쉬움',d:'물건이 많고 좀비가 적고 느리고 약하다. 배고픔·갈증이 천천히 준다.',loot:1.25,zn:.85,zs:.92,zd:.8,zh:.9,hun:.85},
-  normal:{n:'보통',d:'좀비가 많고 질기다. 무기 없이 버티기는 어렵다.',loot:.9,zn:1.15,zs:1.05,zd:1.15,zh:1.2,hun:1.05},
-  hard:{n:'어려움',d:'물건이 적고 좀비가 많고 빠르고 세다. 배고픔·갈증이 빨리 준다.',loot:.7,zn:1.45,zs:1.15,zd:1.4,zh:1.45,hun:1.25}};
+const DIFFS={easy:{n:'쉬움',d:'물건 많고 좀비 적고 약하다 · 배고픔 천천히',loot:1.25,zn:.85,zs:.92,zd:.8,zh:.9,hun:.85},
+  normal:{n:'보통',d:'좀비가 많고 질기다 · 무기 없인 힘들다',loot:.9,zn:1.15,zs:1.05,zd:1.15,zh:1.2,hun:1.05},
+  hard:{n:'어려움',d:'물건 적고 좀비 빠르고 세다 · 배고픔 빨리',loot:.7,zn:1.45,zs:1.15,zd:1.4,zh:1.45,hun:1.25}};
 // 날짜에 따라 5단계로 서서히 어려워진다(2026-12-09 「초반이 어렵다」): 1일 1단계 · 2일 2 · 3~4일 3 · 5~6일 4 · 7일부터 5(=고른 난이도 그대로)
 const STAGES=[{zn:.6,zh:.7,zd:.62,zs:.9,loot:1.3,hun:.85},{zn:.7,zh:.8,zd:.74,zs:.93,loot:1.2,hun:.9},{zn:.82,zh:.88,zd:.85,zs:.96,loot:1.1,hun:.95},{zn:.92,zh:.95,zd:.94,zs:.98,loot:1.04,hun:1},{zn:1,zh:1,zd:1,zs:1,loot:1,hun:1}];
 const stage=()=>{const d=(G&&G.day)||1;return d<=1?1:d<=2?2:d<=4?3:d<=6?4:5};
@@ -4335,12 +4335,12 @@ const META_KEY='seoul-survivor-meta';
 const isRun=()=>!!(G&&G.mode==='run');
 const runK=()=>isRun()?1.15+.1*(G.day-1):1;
 const RUN_UNL=[
-  {id:'clerk',k:'job',n:'편의점 알바',ic:'🏪',c:15,d:'통조림 3·라면 2·생수 2를 들고 시작',give:{can:3,ramen:2,water:2}},
-  {id:'nurse',k:'job',n:'간호사',ic:'🩺',c:25,d:'붕대 3·항생제 2·소독 붕대 1을 들고 시작',give:{bandage:3,anti:2,cleanband:1}},
-  {id:'rider',k:'job',n:'배달 라이더',ic:'🛵',c:35,d:'배낭을 메고(가방 8×5) 생수 2를 들고 시작',give:{water:2},eq:{pack:'backpack'}},
-  {id:'guard',k:'job',n:'건물 경비원',ic:'🪖',c:45,d:'쇠파이프를 들고 헬멧을 쓰고 시작',weapon:'pipe',eq:{head:'helmet'}},
-  {id:'stock',k:'perk',n:'옥상 비축분',ic:'📦',c:20,d:'창고에 나무판 4·고철 3·천 2가 더 있다',stash:{wood:4,scrap:3,cloth:2}},
-  {id:'neighbor',k:'perk',n:'믿을 만한 이웃',ic:'🤝',c:60,d:'최강석이 처음부터 옥탑방에 있다',ally:'gangseok'}];
+  {id:'clerk',k:'job',n:'편의점 알바',ic:'🏪',c:15,d:'통조림 3·라면 2·생수 2',give:{can:3,ramen:2,water:2}},
+  {id:'nurse',k:'job',n:'간호사',ic:'🩺',c:25,d:'붕대 3·항생제 2·소독붕대',give:{bandage:3,anti:2,cleanband:1}},
+  {id:'rider',k:'job',n:'배달 라이더',ic:'🛵',c:35,d:'배낭(가방 8×5)·생수 2',give:{water:2},eq:{pack:'backpack'}},
+  {id:'guard',k:'job',n:'건물 경비원',ic:'🪖',c:45,d:'쇠파이프·헬멧',weapon:'pipe',eq:{head:'helmet'}},
+  {id:'stock',k:'perk',n:'옥상 비축분',ic:'📦',c:20,d:'나무판 4·고철 3·천 2 더',stash:{wood:4,scrap:3,cloth:2}},
+  {id:'neighbor',k:'perk',n:'믿을 만한 이웃',ic:'🤝',c:60,d:'최강석이 처음부터 함께',ally:'gangseok'}];
 function runMeta(){let m=null;try{m=JSON.parse(localStorage.getItem(META_KEY))}catch(e){}m=m&&typeof m==='object'?m:{};m.mem=m.mem|0;m.unl=Array.isArray(m.unl)?m.unl:[];m.runs=m.runs|0;m.job=m.job||null;return m}
 function runMetaSet(m){try{localStorage.setItem(META_KEY,JSON.stringify(m))}catch(e){}}
 function runSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_RUN));return d&&d.v===2&&d.G&&d.G.mode==='run'?d:null}catch(e){return null}}
@@ -4348,16 +4348,16 @@ function runScore(){if(!G)return 0;const days=(G.day-1)*100+Math.floor(Math.min(
 const runMemOf=sc=>Math.floor(sc/40);
 function modePick(){const sv=(SAVE_KEY=SAVE_STORY,readSave()),rv=runSave(),m=runMeta();
   showScreen(`<div class="win big modepick"><h2>새로 시작</h2>
-   <button class="btn pri diff" onclick="${sv?"if(confirm('이야기 저장이 지워집니다. 새로 시작할까요?')){SAVE_KEY=SAVE_STORY;clearSave();diffPick()}":'diffPick()'}"><b>📖 이야기</b><small>강남에서 남산까지. 동료를 모으고 구조 신호를 보낸다.${sv?` (지금 저장 ${sv.G.day}일차는 지워진다)`:''}</small></button>
-   <button class="btn diff" onclick="runSetup()"><b>⏱ 생존 기록</b><small>강남에서 며칠 버티나. 날마다 더 몰려온다. 죽으면 끝 — 대신 「기억」이 남아 다음 판을 연다. ${m.best?`최고 ${m.best.score}점(${m.best.day}일차) · `:''}기억 ${m.mem}</small></button>
+   <button class="btn pri diff" onclick="${sv?"if(confirm('이야기 저장이 지워집니다. 새로 시작할까요?')){SAVE_KEY=SAVE_STORY;clearSave();diffPick()}":'diffPick()'}"><b>📖 이야기${sv?` <i class="warn">· 저장 ${sv.G.day}일차 지워짐</i>`:''}</b><small>강남에서 남산까지, 동료와 구조 신호를</small></button>
+   <button class="btn diff" onclick="runSetup()"><b>⏱ 생존 기록 <i>· 🧠 ${m.mem}${m.best?` · 최고 ${m.best.score}점`:''}</i></b><small>며칠 버티나 · 죽으면 「기억」으로 다음 판을</small></button>
    ${rv?`<button class="btn diff" onclick="runContinue()"><b>▶ 생존 기록 이어하기</b><small>${rv.G.day}일차부터</small></button>`:''}
    <button class="btn" onclick="titleScreen()">← 처음 화면</button></div>`)}
 function runSetup(){const m=runMeta(),jobs=RUN_UNL.filter(u=>u.k==='job'),perks=RUN_UNL.filter(u=>u.k==='perk'),own=id=>m.unl.includes(id);
   if(m.job&&!own(m.job))m.job=null;
   const card=u=>own(u.id)?(u.k==='job'?`<button class="btn ru${m.job===u.id?' on':''}" onclick="runJob('${u.id}')"><b>${u.ic} ${u.n}</b><small>${u.d}</small></button>`:`<div class="ru on"><b>${u.ic} ${u.n} ✓</b><small>${u.d}</small></div>`)
-    :`<button class="btn ru lock" ${m.mem<u.c?'disabled':''} onclick="runBuy('${u.id}')"><b>🔒 ${u.n} · 기억 ${u.c}</b><small>${u.d}</small></button>`;
+    :`<button class="btn ru lock" ${m.mem<u.c?'disabled':''} onclick="runBuy('${u.id}')"><b>🔒 ${u.n} <i>🧠${u.c}</i></b><small>${u.d}</small></button>`;
   showScreen(`<div class="win big runsetup"><h2>⏱ 생존 기록</h2><p class="rmeta">🧠 기억 <b>${m.mem}</b> · 도전 ${m.runs}번${m.best?` · 최고 ${m.best.score}점(${m.best.day}일차)`:''}</p>
-   <div class="rsec">시작 직업 <small>하나 고른다</small></div><div class="rgrid"><button class="btn ru${!m.job?' on':''}" onclick="runJob('')"><b>🙂 맨몸</b><small>못방망이·생수·통조림·붕대 하나씩</small></button>${jobs.map(card).join('')}</div>
+   <div class="rsec">시작 직업 <small>하나 고른다</small></div><div class="rgrid"><button class="btn ru${!m.job?' on':''}" onclick="runJob('')"><b>🙂 맨몸</b><small>못방망이·물·통조림·붕대</small></button>${jobs.map(card).join('')}</div>
    <div class="rsec">혜택 <small>열면 매번 적용</small></div><div class="rgrid">${perks.map(card).join('')}</div>
    <div class="rbtns"><button class="btn" onclick="modePick()">← 돌아가기</button><button class="btn pri" onclick="runStart()">▶ 시작${runSave()?' <small>(이어하던 기록은 지워진다)</small>':''}</button></div></div>`)}
 function runJob(id){const m=runMeta();m.job=id||null;runMetaSet(m);runSetup()}
